@@ -9,44 +9,114 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5M10 12.5h4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.8 1.8 0 0 0 1.8 1.6h5.8a1.8 1.8 0 0 0 1.8-1.6l.8-12"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6.2A2.2 2.2 0 0 0 13.3 4H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7.5 11 12 15.5l4.5-4.5M4.5 19.5h15"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6.2v5.3c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6.2Z"/><path d="m9.2 12 2 2 3.8-3.8"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h12.5v14H6a1.5 1.5 0 0 0-1.5 1.5Zm0 14A1.5 1.5 0 0 0 6 21h12.5v-3"/></symbol>
+    <symbol id="i-rewind" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8"/><path d="M12 8v4.3l2.8 1.7"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 4h4v4M20 4l-5.5 5.5M4 20l6.2-6.2M16 20h4v-4M20 20 4 4"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 4.5h11v15.5L12 16l-5.5 4Z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4M4 20l1-4.6L16 4.4a1.4 1.4 0 0 1 2 0l1.6 1.6a1.4 1.4 0 0 1 0 2L8.6 19Z"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5 11 13M17 14v4a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V9.5a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v5M12 16.2v.1"/></symbol>
+  </svg>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="nav-brand">
+        <span class="brand-mark" aria-hidden="true"><svg class="ic"><use href="#i-archive"/></svg></span>
+        <span class="brand-name">threads-cli</span>
+      </div>
+      <div class="nav-actions">
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle light / dark theme" title="Light / Dark">
+          <svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+          <svg class="ic ic-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        </button>
+        <button type="button" id="lang-toggle" class="text-btn" aria-label="Switch language">EN</button>
+        <a class="icon-btn" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+          <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
   <div class="app-shell">
-    <div id="webview-banner" class="banner banner-warn hidden" role="alert">
+    <div id="webview-banner" class="banner hidden" role="alert">
+      <svg class="ic banner-ic" aria-hidden="true"><use href="#i-alert"/></svg>
       <div class="banner-body">
         <strong data-i18n="webviewTitle">检测到内置浏览器</strong>
         <p data-i18n="webviewDesc">Threads / 微信 / Instagram 内嵌页面可能限制文件选择或本地存储。请点击右上角菜单，选择「在系统浏览器中打开」（Safari / Chrome / Edge）。</p>
       </div>
-      <button type="button" id="dismiss-webview" class="btn btn-ghost btn-sm" data-i18n="dismiss">知道了</button>
+      <button type="button" id="dismiss-webview" class="text-btn text-btn-sm" data-i18n="dismiss">知道了</button>
     </div>
 
-    <header class="topbar">
-      <div class="topbar-row">
-        <div class="brand-title-row">
-          <h1 data-i18n="appTitle">Threads 离线搜藏</h1>
-          <span class="badge badge-safe" data-i18n="offlineBadge">100% 离线 · 零上传</span>
+    <section class="profile" id="profile" aria-labelledby="profile-title">
+      <div class="profile-top">
+        <div class="profile-id">
+          <h1 class="profile-title" id="profile-title" data-i18n="appTitle">Threads 离线搜藏</h1>
+          <p class="profile-handle">
+            <span data-i18n="offlineBadge">100% 离线 · 零上传</span>
+            <span class="handle-pill">threads-cli</span>
+          </p>
         </div>
-        <div class="topbar-actions">
-          <button type="button" id="lang-toggle" class="btn btn-outline btn-sm" aria-label="Switch language">EN</button>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <div class="profile-avatar" aria-hidden="true">
+          <svg class="ic"><use href="#i-rewind"/></svg>
         </div>
       </div>
-      <p class="subtitle" data-i18n="appSubtitle">在手机浏览器本地解析 Meta 官方导出 ZIP，毫秒检索收藏、点赞与原创帖。</p>
-    </header>
+      <p class="profile-bio" data-i18n="appSubtitle">在手机浏览器本地解析 Meta 官方导出 ZIP，毫秒检索收藏、点赞与原创帖。</p>
+      <p id="profile-span" class="profile-span hidden"></p>
+      <div id="stats-grid" class="profile-metrics hidden" aria-label="Archive statistics">
+        <span class="metric"><b id="stat-total">0</b> <span data-i18n="statTotal">条回忆</span></span>
+        <span class="metric"><b id="stat-saved">0</b> <span data-i18n="statSaved">收藏</span></span>
+        <span class="metric"><b id="stat-liked">0</b> <span data-i18n="statLiked">点赞</span></span>
+        <span class="metric"><b id="stat-threads">0</b> <span data-i18n="statThreads">原创</span></span>
+        <span class="metric"><b id="stat-authors">0</b> <span data-i18n="statAuthors">位作者</span></span>
+      </div>
+      <ul class="privacy-strip" aria-label="Privacy guarantees">
+        <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="cspLock">CSP connect-src 'none' 网络已锁死</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="skipDm">自动跳过私信 messages/inbox/*</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="fixMojibake">自动修复 Meta 导出中文乱码</span></li>
+      </ul>
+    </section>
 
-    <section class="privacy-strip" aria-label="Privacy guarantees">
-      <span class="pill-info" data-i18n="cspLock">CSP connect-src 'none' 网络已锁死</span>
-      <span class="pill-info" data-i18n="skipDm">自动跳过私信 messages/inbox/*</span>
-      <span class="pill-info" data-i18n="fixMojibake">自动修复 Meta 导出中文乱码</span>
+    <section class="import-card" id="drop-zone">
+      <input type="file" id="file-input" accept=".zip,.json,application/zip,application/json" multiple class="sr-only">
+      <div class="import-hero">
+        <p class="import-title" data-i18n="importTitle">把你的 Threads 回忆带回本地</p>
+        <p class="import-hint" data-i18n="dropHint">支持 Meta 官方导出 .zip 或单独的 saved_threads.json / liked_threads.json / threads_and_replies.json（可拖拽至此）。</p>
+      </div>
+      <div class="import-main">
+        <button type="button" id="pick-file-btn" class="btn btn-primary">
+          <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="pickFile">选择导出 ZIP / JSON</span>
+        </button>
+        <button type="button" id="clear-data-btn" class="btn btn-quiet-danger hidden">
+          <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearAll">清空本地数据</span>
+        </button>
+      </div>
+      <div id="status-line" class="status-line hidden" aria-live="polite"></div>
     </section>
 
     <details class="guide-card" id="export-guide">
       <summary class="guide-summary">
-        <span data-i18n="guideTitle">手机图文教程：5 步导出官方 JSON ZIP</span>
-        <span class="chevron" aria-hidden="true">▾</span>
+        <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>
+        <span class="guide-summary-text" data-i18n="guideTitle">手机图文教程：5 步导出官方 JSON ZIP</span>
+        <svg class="ic chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
       </summary>
       <ol class="guide-steps">
         <li data-i18n="guideStep1">打开 Threads App → 右上角菜单「设置」→ 顶部「Meta 账户」→「你的信息和权限」→「导出你的信息」（勿点最底部「应用连接」）。</li>
         <li data-i18n="guideStep2">点「创建导出任务」→ 仅选 Threads 主页（自动进入「导出到设备 · 一次」）→ 务必把「格式」从默认 HTML 改为 JSON（日期范围可改全部时间、画质选低）→ 开始导出。</li>
-        <li data-i18n="guideStep3">收到通知后下载 ZIP 到手机，回到本页点下方「选择导出 ZIP / JSON」，即可在飞行模式下本地秒搜。</li>
+        <li data-i18n="guideStep3">收到通知后下载 ZIP 到手机，回到本页点「选择导出 ZIP / JSON」，即可在飞行模式下本地秒搜。</li>
       </ol>
       <p class="guide-gallery-hint" data-i18n="guideGalleryHint">左右滑动查看 5 步真机图示 · 点击可放大</p>
       <div class="guide-gallery" role="list" aria-label="Visual export steps">
@@ -73,61 +143,41 @@
       </div>
     </details>
 
-    <section class="import-card" id="drop-zone">
-      <input type="file" id="file-input" accept=".zip,.json,application/zip,application/json" multiple class="sr-only">
-      <div class="import-main">
-        <button type="button" id="pick-file-btn" class="btn btn-primary btn-lg" data-i18n="pickFile">选择导出 ZIP / JSON</button>
-        <button type="button" id="clear-data-btn" class="btn btn-danger-outline hidden" data-i18n="clearAll">清空本地数据</button>
-      </div>
-      <p class="import-hint" data-i18n="dropHint">支持 Meta 官方导出 .zip 或单独的 saved_threads.json / liked_threads.json / threads_and_replies.json（可拖拽至此）。</p>
-      <div id="status-line" class="status-line hidden" aria-live="polite"></div>
-      <div id="stats-grid" class="stats-grid hidden" aria-label="Archive statistics">
-        <div class="stat-box">
-          <span class="stat-num" id="stat-total">0</span>
-          <span class="stat-label" data-i18n="statTotal">去重总帖</span>
-        </div>
-        <div class="stat-box">
-          <span class="stat-num" id="stat-saved">0</span>
-          <span class="stat-label" data-i18n="statSaved">收藏</span>
-        </div>
-        <div class="stat-box">
-          <span class="stat-num" id="stat-liked">0</span>
-          <span class="stat-label" data-i18n="statLiked">点赞</span>
-        </div>
-        <div class="stat-box">
-          <span class="stat-num" id="stat-threads">0</span>
-          <span class="stat-label" data-i18n="statThreads">原创</span>
-        </div>
-      </div>
-    </section>
-
     <section class="search-panel" id="search-panel">
       <div class="search-box-wrap">
+        <svg class="ic search-ic" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜索关键词或 @作者（支持简繁）…" data-i18n-placeholder="searchPlaceholder">
-        <button type="button" id="clear-query-btn" class="icon-clear hidden" aria-label="Clear query">×</button>
+        <button type="button" id="clear-query-btn" class="icon-clear hidden" aria-label="Clear query">
+          <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
       </div>
 
-      <div class="filter-row">
-        <div class="scope-tabs" role="tablist" aria-label="Scope filter">
-          <button type="button" class="chip active" data-scope="all" role="tab" aria-selected="true" data-i18n="scopeAll">全部</button>
-          <button type="button" class="chip" data-scope="saved" role="tab" aria-selected="false" data-i18n="scopeSaved">收藏</button>
-          <button type="button" class="chip" data-scope="liked" role="tab" aria-selected="false" data-i18n="scopeLiked">点赞</button>
-          <button type="button" class="chip" data-scope="threads" role="tab" aria-selected="false" data-i18n="scopeThreads">原创</button>
-        </div>
+      <div class="scope-tabs" role="tablist" aria-label="Scope filter">
+        <button type="button" class="tab active" data-scope="all" role="tab" aria-selected="true" data-i18n="scopeAll">全部</button>
+        <button type="button" class="tab" data-scope="saved" role="tab" aria-selected="false" data-i18n="scopeSaved">收藏</button>
+        <button type="button" class="tab" data-scope="liked" role="tab" aria-selected="false" data-i18n="scopeLiked">点赞</button>
+        <button type="button" class="tab" data-scope="threads" role="tab" aria-selected="false" data-i18n="scopeThreads">原创</button>
+      </div>
 
+      <div class="toolbar">
+        <div class="result-meta" id="result-meta"></div>
         <div class="action-bar">
-          <button type="button" id="copy-ai-btn" class="btn btn-secondary btn-sm" disabled data-i18n="copyForAi">复制筛选结果给 AI</button>
-          <button type="button" id="download-md-btn" class="btn btn-outline btn-sm" disabled data-i18n="downloadMd">导出 .md</button>
+          <button type="button" id="copy-ai-btn" class="btn btn-pill" disabled>
+            <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyForAi">复制给 AI</span>
+          </button>
+          <button type="button" id="download-md-btn" class="btn btn-pill" disabled>
+            <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="downloadMd">导出 .md</span>
+          </button>
         </div>
       </div>
-
-      <div class="result-meta" id="result-meta"></div>
     </section>
+
+    <aside id="memory-spark" class="spark hidden" aria-live="polite"></aside>
 
     <main id="results-list" class="results-list" aria-live="polite"></main>
 
     <div id="load-more-wrap" class="load-more-wrap hidden">
-      <button type="button" id="load-more-btn" class="btn btn-outline" data-i18n="loadMore">加载更多</button>
+      <button type="button" id="load-more-btn" class="btn btn-pill" data-i18n="loadMore">加载更多</button>
     </div>
 
     <footer class="footer">
@@ -140,7 +190,7 @@
   <dialog id="lightbox-dialog" class="lightbox-dialog" aria-labelledby="lightbox-caption">
     <div class="lightbox-head">
       <span id="lightbox-caption" class="lightbox-caption"></span>
-      <button type="button" id="lightbox-close" class="btn btn-outline btn-sm" data-i18n="closeLightbox">关闭</button>
+      <button type="button" id="lightbox-close" class="text-btn text-btn-sm" data-i18n="closeLightbox">关闭</button>
     </div>
     <div class="lightbox-body">
       <img id="lightbox-img" class="lightbox-img" alt="">
