@@ -1,4 +1,4 @@
-/* Offline Threads Archive Web UI (zero network calls, IndexedDB persistence). */
+/* Offline Threads Archive Web UI (zero network calls, IndexedDB persistence, strict CSP). */
 (function () {
   "use strict";
 
@@ -8,12 +8,26 @@
   const STORE_POSTS = "posts";
   const STORE_META = "meta";
   const PAGE_SIZE = 50;
+
   const THEME_KEY = "threads-cli-theme";
   const LANG_KEY = "threads-cli-lang";
   const SPARK_DISMISS_KEY = "threads-cli-spark-dismissed";
+  const OB_SEEN_KEY = "threads_onboarding_seen_v1";
+  const OB_MUTE_KEY = "threads_onboarding_mute_v1";
+
   const SVG_NS = "http://www.w3.org/2000/svg";
   const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const SCOPE_ICON = { saved: "i-bookmark", liked: "i-heart", threads: "i-pen" };
+  const IMPORT_STAGES = ["read", "extract", "merge", "save"];
+  const GUIDE_ASSET_RE = /^\.\/assets\/guide-step-[1-5]\.webp$/;
+
+  // 3 seamlessly stitched cubic Bezier vine segments (all start x=17 y=0, end x=17 y=100)
+  const VINE_VARIANTS = [
+    { d: "M 17 0 C 22 28, 12 72, 17 100", cp1x: 22, cp2x: 12 },
+    { d: "M 17 0 C 12 30, 22 70, 17 100", cp1x: 12, cp2x: 22 },
+    { d: "M 17 0 C 20 34, 14 66, 17 100", cp1x: 20, cp2x: 14 },
+  ];
+  const VINE_TAIL_D = "M 17 0 C 18.5 10, 15.5 18, 17 28";
 
   const I18N = {
     zh: {
@@ -28,25 +42,57 @@
       webviewDesc:
         "Threads / 微信 / Instagram 内嵌页面可能限制文件选择或本地存储。请点击右上角菜单，选择「在系统浏览器中打开」（Safari / Chrome / Edge）。",
       dismiss: "知道了",
-      guideTitle: "手机图文教程：5 步导出官方 JSON ZIP",
-      guideStep1:
-        "打开 Threads App → 右上角菜单「设置」→ 顶部「Meta 账户」→「你的信息和权限」→「导出你的信息」（勿点最底部「应用连接」）。",
-      guideStep2:
-        "点「创建导出任务」→ 仅选 Threads 主页（自动进入「导出到设备 · 一次」）→ 务必把「格式」从默认 HTML 改为 JSON（日期范围可改全部时间、画质选低）→ 开始导出。",
-      guideStep3:
-        "收到通知后下载 ZIP 到手机，回到本页点「选择导出 ZIP / JSON」，即可在飞行模式下本地秒搜。",
-      guideGalleryHint: "左右滑动查看 5 步真机图示 · 点击可放大",
+      guideOpenBtn: "导出教程",
+      emptyGuideLink: "还没导出？看 5 步截图指南 →",
       guideShot1: "设置 → Meta 账户",
       guideShot2: "信息与权限 → 导出",
       guideShot3: "仅选 Threads 主页",
       guideShot4: "点「格式」(默认HTML)",
       guideShot5: "务必改选 JSON 保存",
+      obSteps: [
+        {
+          title: "第 1 步 · 进入 Meta 账户中心",
+          desc: "打开 Threads App，点右上角菜单进入「设置」，点击顶部的「Meta 账户」。",
+          warn: "",
+        },
+        {
+          title: "第 2 步 · 打开「导出你的信息」",
+          desc: "在「你的信息和权限」中点击「导出你的信息」（注意不要点最底部的「应用连接」）。",
+          warn: "",
+        },
+        {
+          title: "第 3 步 · 仅勾选 Threads 主页",
+          desc: "点击「创建导出任务」，只勾选你的 Threads 个人主页，再选「导出到设备」（或绑定 Google Drive）。",
+          warn: "",
+        },
+        {
+          title: "第 4 步 · 在配置页点击「格式」",
+          desc: "进入导出配置页后，建议把「日期范围」改为全部时间、「影音质量」改为低质量，然后点开「格式」。",
+          warn: "防踩坑：Meta 默认导出格式是 HTML，直接点开始导出会导致手机无法秒搜，请务必进入「格式」切换为 JSON。",
+        },
+        {
+          title: "第 5 步 · 改选 JSON 并开始导出",
+          desc: "勾选「JSON」后点保存并开始导出。收到通知下载 ZIP 到手机后，直接点击下方按钮导入本地检索。",
+          warn: "再次确认：已选中 JSON（而非 HTML）。下载好的 .zip 无需解压，直接在本页选择即可 100% 离线解析。",
+        },
+      ],
+      obBrowse: "先逛逛",
+      obPrev: "上一步",
+      obNext: "下一步",
+      obFinishPick: "选择导出 ZIP",
+      obDirectPick: "已下好 ZIP？立即选择文件",
+      obMute: "下次不再自动弹出",
+      obMutedToast: "已设置不再自动弹出，可随时点顶栏「导出教程」重开。",
       closeLightbox: "关闭",
       importTitle: "把你的 Threads 回忆带回本地",
       pickFile: "选择导出 ZIP / JSON",
       clearAll: "清空本地数据",
       dropHint:
         "支持 Meta 官方导出 .zip 或单独的 saved_threads.json / liked_threads.json / threads_and_replies.json（可拖拽至此）。",
+      stageRead: "读取文件",
+      stageExtract: "解压筛选",
+      stageMerge: "修复合并",
+      stageSave: "本地索引",
       statTotal: "条回忆",
       statSaved: "收藏",
       statLiked: "点赞",
@@ -54,16 +100,25 @@
       statAuthors: "位作者",
       spanLine: (from, to, months) => `${from} — ${to} · 跨越 ${months} 个月`,
       searchPlaceholder: "搜索关键词或 @作者（支持简繁）…",
+      quickSearchHint: "搜索关键词或 @作者…",
       scopeAll: "全部",
       scopeSaved: "收藏",
       scopeLiked: "点赞",
       scopeThreads: "原创",
+      viewTimeline: "时间轴",
+      viewDeck: "抽卡",
+      timeJumpShort: "时光跳跃",
+      timeJumpTitle: "时光跳跃",
+      topAuthorsLabel: "高频作者（点选即筛）",
+      clearAuthorFilter: "清除筛选",
+      monthHeatmapLabel: "按年月直达",
+      monthsTotalMeta: (n) => `共 ${n} 个月份`,
       copyForAi: "复制给 AI",
       downloadMd: "导出 .md",
       loadMore: "加载更多",
       footerNote:
         "开源项目 threads-cli · 纯静态前端零后端 · 所有数据仅保存在当前浏览器 IndexedDB，随时可一键清空。",
-      emptyNoArchive: "尚未导入数据。请选择 Meta 官方导出的 Threads ZIP 或 JSON 文件，所有解析均在本地完成。",
+      emptyNoArchive: "尚未导入数据。选择 Meta 官方导出的 Threads JSON ZIP，即可在本地展开回忆时间藤蔓。",
       emptyNoMatch: "当前筛选条件下没有匹配的帖子，试试更短的关键词或切换上方范围。",
       parsing: "正在本地离线解析 ZIP/JSON…",
       importDone: (s) =>
@@ -74,17 +129,25 @@
       copiedMsg: (n) => `已复制 ${n} 条精简 Markdown 结果，可直接粘贴给 AI。`,
       copyFailMsg: "系统剪切板受限，请改用「导出 .md」下载。",
       downloadedMsg: (n) => `已导出 ${n} 条记录为 Markdown 文件。`,
-      resultMeta: (shown, total, ms) => `命中 ${total} 条（显示前 ${shown} 条）· 本地耗时 ${ms} ms`,
+      metaPrefix: "命中 ",
+      metaMid: (shown) => ` 条（显示 ${shown}）· `,
+      metaUnit: " ms",
       openOriginal: "原帖",
       noTextMetaOnly: "（仅点赞元数据，官方导出未包含正文）",
       scopeLabel: { saved: "收藏", liked: "点赞", threads: "原创" },
-      selfName: "我",
+      selfName: "我发布的",
+      excerptName: "收藏摘录",
+      showMore: "展开全文",
+      showLess: "收起",
       monthLabel: (y, m) => `${y} 年 ${m} 月`,
+      monthShort: (m) => `${m} 月`,
+      monthCompact: (y, m) => `${y}.${pad2(m)}`,
       monthCount: (n) => `· ${n} 条`,
       undated: "未标注时间",
       agoThisMonth: "本月",
       agoMonths: (n) => `${n} 个月前`,
       agoYears: (n) => `${n} 年前`,
+      daysAgo: (n) => (n <= 0 ? "今天" : `${n} 天前`),
       postTime: (d) => `${d.getMonth() + 1}月${d.getDate()}日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
       fullDate: (d) => `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`,
       sparkTitle: "往日拾遗",
@@ -94,6 +157,13 @@
       sparkUndated: (scope) => `随手翻到的一条${scope}`,
       sparkShuffle: "换一条",
       sparkDismiss: "收起往日拾遗",
+      deckPrev: "上一条",
+      deckNext: "下一条",
+      deckShuffle: "随机一张",
+      deckLocate: "在时间轴定位",
+      deckHint: "左右滑切卡片 · 键盘 ← / → 翻阅",
+      deckCounter: (cur, tot) => `第 ${cur} / ${tot} 张回忆`,
+      deckEmpty: "当前筛选条件下没有可抽卡的帖子。",
       themeToDark: "切换到深色模式",
       themeToLight: "切换到浅色模式",
     },
@@ -109,25 +179,57 @@
       webviewDesc:
         "In-app browsers (Threads, Instagram, WeChat) may restrict file picking or IndexedDB storage. Tap the top-right menu and choose Open in System Browser (Safari / Chrome / Edge).",
       dismiss: "Dismiss",
-      guideTitle: "Visual Guide: Export Threads JSON ZIP (5 Steps)",
-      guideStep1:
-        "Open Threads → Settings → Meta Accounts Center → Your information and permissions → Export your information (not App connections at the bottom).",
-      guideStep2:
-        "Tap Create export → select only your Threads profile (locked to Export to device · Once) → switch Format from default HTML to JSON (optionally set Date range to All time and Low media quality) → Start export.",
-      guideStep3:
-        "Download the ZIP to your phone, return here, and tap Select Export ZIP / JSON — works even in airplane mode.",
-      guideGalleryHint: "Swipe 5 visual steps · Tap any image to zoom",
+      guideOpenBtn: "Guide",
+      emptyGuideLink: "Need your ZIP? View 5-step guide →",
       guideShot1: "Settings → Meta Account",
       guideShot2: "Permissions → Export",
       guideShot3: "Pick Threads profile",
       guideShot4: "Tap Format (default HTML)",
       guideShot5: "Select JSON & Save",
+      obSteps: [
+        {
+          title: "Step 1 · Open Meta Accounts Center",
+          desc: "Open Threads → tap the menu for Settings → tap Meta Accounts Center at the top.",
+          warn: "",
+        },
+        {
+          title: "Step 2 · Tap Export your information",
+          desc: "Under Your information and permissions, choose Export your information (not App connections at the bottom).",
+          warn: "",
+        },
+        {
+          title: "Step 3 · Select only your Threads profile",
+          desc: "Tap Create export, select your Threads profile only, and pick Export to device (or link Google Drive).",
+          warn: "",
+        },
+        {
+          title: "Step 4 · Open Format in export settings",
+          desc: "Optionally set Date range to All time and Media quality to Low, then tap Format.",
+          warn: "Important: Meta defaults to HTML. You must open Format and switch to JSON so this offline page can index and cross-merge posts.",
+        },
+        {
+          title: "Step 5 · Pick JSON and Start export",
+          desc: "Select JSON, tap Save, and start export. Once downloaded, return here and pick the ZIP directly (no unzip needed).",
+          warn: "Double-check JSON is selected (not HTML). Pick the .zip directly below — 100% processed locally offline.",
+        },
+      ],
+      obBrowse: "Browse first",
+      obPrev: "Previous",
+      obNext: "Next",
+      obFinishPick: "Select Export ZIP",
+      obDirectPick: "Already have the ZIP? Pick file now",
+      obMute: "Don't show automatically",
+      obMutedToast: "Auto-popup muted. Tap Guide in the top bar anytime.",
       closeLightbox: "Close",
       importTitle: "Bring your Threads memories home",
       pickFile: "Select Export ZIP / JSON",
       clearAll: "Clear Local Data",
       dropHint:
         "Supports official Meta .zip exports or individual saved_threads.json / liked_threads.json / threads_and_replies.json files.",
+      stageRead: "Read",
+      stageExtract: "Extract",
+      stageMerge: "Merge",
+      stageSave: "Index",
       statTotal: "memories",
       statSaved: "saved",
       statLiked: "liked",
@@ -135,16 +237,25 @@
       statAuthors: "authors",
       spanLine: (from, to, months) => `${from} — ${to} · ${months} ${months === 1 ? "month" : "months"}`,
       searchPlaceholder: "Search keywords or @handle locally in ms…",
+      quickSearchHint: "Search memories…",
       scopeAll: "All",
       scopeSaved: "Saved",
       scopeLiked: "Liked",
       scopeThreads: "Authored",
-      copyForAi: "Copy for AI (MD)",
+      viewTimeline: "Timeline",
+      viewDeck: "Deck",
+      timeJumpShort: "Jump",
+      timeJumpTitle: "Time Jump",
+      topAuthorsLabel: "Top Authors (tap to filter)",
+      clearAuthorFilter: "Clear filter",
+      monthHeatmapLabel: "Jump by Month",
+      monthsTotalMeta: (n) => `${n} ${n === 1 ? "month" : "months"}`,
+      copyForAi: "Copy for AI",
       downloadMd: "Export .md",
       loadMore: "Load More",
       footerNote:
         "Open-source threads-cli · Zero-backend static page · All data stays inside your browser IndexedDB and can be wiped anytime.",
-      emptyNoArchive: "No local archive yet. Pick your official Meta Threads export ZIP or JSON — 100% processed locally.",
+      emptyNoArchive: "No local archive yet. Pick your official Meta Threads JSON ZIP to grow your offline memory vine.",
       emptyNoMatch: "No archived posts match your current query or scope filter.",
       parsing: "Parsing ZIP/JSON locally offline…",
       importDone: (s) =>
@@ -155,17 +266,25 @@
       copiedMsg: (n) => `Copied ${n} compact Markdown items for AI.`,
       copyFailMsg: "Clipboard blocked by browser; use Export .md instead.",
       downloadedMsg: (n) => `Downloaded ${n} items as Markdown.`,
-      resultMeta: (shown, total, ms) => `${total} matches (showing ${shown}) · ${ms} ms offline`,
+      metaPrefix: "",
+      metaMid: (shown) => ` matches (${shown} shown) · `,
+      metaUnit: " ms",
       openOriginal: "Open",
       noTextMetaOnly: "(Like metadata only — official Meta export omits caption text)",
       scopeLabel: { saved: "Saved", liked: "Liked", threads: "Authored" },
-      selfName: "You",
+      selfName: "My thread",
+      excerptName: "Saved excerpt",
+      showMore: "Show more",
+      showLess: "Show less",
       monthLabel: (y, m) => `${MONTHS_EN[m - 1]} ${y}`,
+      monthShort: (m) => MONTHS_EN[m - 1],
+      monthCompact: (y, m) => `${MONTHS_EN[m - 1]} ${y}`,
       monthCount: (n) => `· ${n} ${n === 1 ? "post" : "posts"}`,
       undated: "Undated",
       agoThisMonth: "This month",
       agoMonths: (n) => `${n} ${n === 1 ? "month" : "months"} ago`,
       agoYears: (n) => `${n} ${n === 1 ? "year" : "years"} ago`,
+      daysAgo: (n) => (n <= 0 ? "today" : `${n}d ago`),
       postTime: (d) => `${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
       fullDate: (d) => `${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
       sparkTitle: "Memory Spark",
@@ -175,6 +294,13 @@
       sparkUndated: (scope) => `A quiet ${scope.toLowerCase()} memory`,
       sparkShuffle: "Another",
       sparkDismiss: "Hide Memory Spark",
+      deckPrev: "Prev",
+      deckNext: "Next",
+      deckShuffle: "Random",
+      deckLocate: "Locate in timeline",
+      deckHint: "Swipe left / right · Keyboard ← / →",
+      deckCounter: (cur, tot) => `Memory ${cur} / ${tot}`,
+      deckEmpty: "No posts match the current filter.",
       themeToDark: "Switch to dark mode",
       themeToLight: "Switch to light mode",
     },
@@ -182,6 +308,14 @@
 
   function pad2(n) {
     return n < 10 ? `0${n}` : String(n);
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
   function storageGet(store, key) {
@@ -196,7 +330,7 @@
     try {
       window[store].setItem(key, value);
     } catch (_) {
-      /* storage blocked (private mode / in-app webview) — keep in-memory only */
+      /* storage unavailable in private mode / webview */
     }
   }
 
@@ -208,25 +342,45 @@
     filtered: [],
     scope: "all",
     query: "",
+    viewMode: "timeline", // "timeline" | "deck"
+    deckIndex: 0,
     renderedCount: 0,
     lastSearchMs: 0,
     lastSummary: null,
     monthCounts: new Map(),
+    monthOrder: [],
+    topAuthors: [],
+    activeMonthKey: "",
     sparkPost: null,
     sparkDismissed: storageGet("sessionStorage", SPARK_DISMISS_KEY) === "1",
+    isComposing: false,
+    importSeq: 0,
+    obStep: 0,
+    timeJumpOpen: false,
+    chromeState: "expanded", // "expanded" | "reading-compact" | "quick-search"
   };
 
   const els = {
+    topNav: document.getElementById("top-nav"),
+    guideOpenBtn: document.getElementById("guide-open-btn"),
+    themeToggle: document.getElementById("theme-toggle"),
+    langToggle: document.getElementById("lang-toggle"),
+    quickBar: document.getElementById("quick-bar"),
+    quickMonthBtn: document.getElementById("quick-month-btn"),
+    quickMonthSlot: document.getElementById("quick-month-slot"),
+    quickSearchBtn: document.getElementById("quick-search-btn"),
+    quickSearchText: document.getElementById("quick-search-text"),
+    quickTopBtn: document.getElementById("quick-top-btn"),
     webviewBanner: document.getElementById("webview-banner"),
     dismissWebview: document.getElementById("dismiss-webview"),
-    langToggle: document.getElementById("lang-toggle"),
-    themeToggle: document.getElementById("theme-toggle"),
     profileTitle: document.getElementById("profile-title"),
     profileSpan: document.getElementById("profile-span"),
     dropZone: document.getElementById("drop-zone"),
     fileInput: document.getElementById("file-input"),
     pickFileBtn: document.getElementById("pick-file-btn"),
     clearDataBtn: document.getElementById("clear-data-btn"),
+    emptyGuideTrigger: document.getElementById("empty-guide-trigger"),
+    importProgress: document.getElementById("import-progress"),
     statusLine: document.getElementById("status-line"),
     statsGrid: document.getElementById("stats-grid"),
     statTotal: document.getElementById("stat-total"),
@@ -236,57 +390,68 @@
     statAuthors: document.getElementById("stat-authors"),
     searchInput: document.getElementById("search-input"),
     clearQueryBtn: document.getElementById("clear-query-btn"),
+    scopeTabs: document.getElementById("scope-tabs"),
+    scopeIndicator: document.getElementById("scope-indicator"),
     scopeButtons: Array.from(document.querySelectorAll(".tab[data-scope]")),
+    viewSwitch: document.getElementById("view-switch"),
+    viewIndicator: document.getElementById("view-indicator"),
+    viewButtons: Array.from(document.querySelectorAll(".view-btn[data-view]")),
+    timejumpOpenBtn: document.getElementById("timejump-open-btn"),
     copyAiBtn: document.getElementById("copy-ai-btn"),
     downloadMdBtn: document.getElementById("download-md-btn"),
     resultMeta: document.getElementById("result-meta"),
     spark: document.getElementById("memory-spark"),
+    memoryDeck: document.getElementById("memory-deck"),
+    deckCounter: document.getElementById("deck-counter"),
+    deckLocateBtn: document.getElementById("deck-locate-btn"),
+    deckStage: document.getElementById("deck-stage"),
+    deckCard: document.getElementById("deck-card"),
+    deckPrevBtn: document.getElementById("deck-prev-btn"),
+    deckShuffleBtn: document.getElementById("deck-shuffle-btn"),
+    deckNextBtn: document.getElementById("deck-next-btn"),
     resultsList: document.getElementById("results-list"),
     loadMoreWrap: document.getElementById("load-more-wrap"),
     loadMoreBtn: document.getElementById("load-more-btn"),
+    vineCursor: document.getElementById("vine-mouse-cursor"),
+    timejumpSheet: document.getElementById("timejump-sheet"),
+    tjDragHandle: document.getElementById("tj-drag-handle"),
+    tjCloseBtn: document.getElementById("tj-close-btn"),
+    tjBody: document.getElementById("tj-body"),
+    tjAuthorsSection: document.getElementById("tj-authors-section"),
+    tjAuthors: document.getElementById("tj-authors"),
+    tjClearAuthor: document.getElementById("tj-clear-author"),
+    tjMonthsMeta: document.getElementById("tj-months-meta"),
+    tjMonths: document.getElementById("tj-months"),
+    onboardingDialog: document.getElementById("onboarding-dialog"),
+    obProgress: document.getElementById("ob-progress"),
+    obSegments: Array.from(document.querySelectorAll(".ob-seg[data-step]")),
+    obCounter: document.getElementById("ob-counter"),
+    obCloseBtn: document.getElementById("ob-close-btn"),
+    obViewport: document.getElementById("ob-viewport"),
+    obTrack: document.getElementById("ob-track"),
+    obSlides: Array.from(document.querySelectorAll(".ob-slide")),
+    obArrowPrev: document.getElementById("ob-arrow-prev"),
+    obArrowNext: document.getElementById("ob-arrow-next"),
+    obStepTitle: document.getElementById("ob-step-title"),
+    obStepDesc: document.getElementById("ob-step-desc"),
+    obWarnBox: document.getElementById("ob-warn-box"),
+    obWarnText: document.getElementById("ob-warn-text"),
+    obPrevBtn: document.getElementById("ob-prev-btn"),
+    obNextBtn: document.getElementById("ob-next-btn"),
+    obDirectPick: document.getElementById("ob-direct-pick"),
+    obMuteBtn: document.getElementById("ob-mute-btn"),
     toast: document.getElementById("toast"),
-    guideShotButtons: Array.from(document.querySelectorAll(".guide-shot-btn")),
     lightboxDialog: document.getElementById("lightbox-dialog"),
     lightboxImg: document.getElementById("lightbox-img"),
     lightboxCaption: document.getElementById("lightbox-caption"),
     lightboxClose: document.getElementById("lightbox-close"),
   };
 
-  // ---------- Theme (Light / Dark, persisted; defaults to OS preference) ----------
-
-  function effectiveTheme() {
-    const pinned = document.documentElement.getAttribute("data-theme");
-    if (pinned === "light" || pinned === "dark") return pinned;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  function t(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
   }
 
-  function syncThemeToggleLabel() {
-    if (!els.themeToggle) return;
-    const label = effectiveTheme() === "dark" ? t("themeToLight") : t("themeToDark");
-    els.themeToggle.setAttribute("aria-label", label);
-    els.themeToggle.setAttribute("title", label);
-  }
-
-  function initTheme() {
-    const saved = storageGet("localStorage", THEME_KEY);
-    if (saved === "light" || saved === "dark") {
-      document.documentElement.setAttribute("data-theme", saved);
-    }
-    if (window.matchMedia) {
-      const mq = window.matchMedia("(prefers-color-scheme: dark)");
-      const onChange = () => syncThemeToggleLabel();
-      if (typeof mq.addEventListener === "function") mq.addEventListener("change", onChange);
-    }
-  }
-
-  function toggleTheme() {
-    const next = effectiveTheme() === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    storageSet("localStorage", THEME_KEY, next);
-    syncThemeToggleLabel();
-  }
-
-  // ---------- Small DOM helpers ----------
+  // ---------- Small DOM helpers (strictly zero innerHTML / zero HTML style attr) ----------
 
   function svgIcon(id, extraClass) {
     const svg = document.createElementNS(SVG_NS, "svg");
@@ -323,16 +488,217 @@
     return d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}` : "undated";
   }
 
+  function formatMonthCompact(key) {
+    if (!key || key === "undated") return t("undated");
+    const [ys, ms] = key.split("-");
+    return t("monthCompact")(Number(ys), Number(ms));
+  }
+
+  // ---------- P0: Semantic 3-state identity + clean avatarGlyph (zero ? / zero @unknown) ----------
+
   function isSelfPost(p) {
-    return p.username === "self" && Array.isArray(p.scopes) && p.scopes.includes("threads");
+    return p && p.username === "self" && Array.isArray(p.scopes) && p.scopes.includes("threads");
   }
 
-  function displayName(p) {
-    if (isSelfPost(p)) return t("selfName");
-    return p.username ? `@${p.username}` : "@unknown";
+  function avatarGlyph(username) {
+    const cleaned = String(username || "").replace(/^[_.\-@]+/, "");
+    const m = cleaned.match(/[\p{L}\p{N}]/u);
+    if (!m) return "";
+    const ch = m[0];
+    return /^[a-z]$/.test(ch) ? ch.toUpperCase() : ch;
   }
 
-  // Build text with <mark> highlights using text nodes only (no innerHTML).
+  function identityOf(p) {
+    if (isSelfPost(p)) {
+      return { kind: "self", label: t("selfName"), glyph: "" };
+    }
+    if (p && p.username) {
+      return { kind: "author", label: `@${p.username}`, glyph: avatarGlyph(p.username) };
+    }
+    return { kind: "excerpt", label: t("excerptName"), glyph: "" };
+  }
+
+  function buildIdentityNode(p) {
+    const id = identityOf(p);
+    if (id.kind === "self") {
+      const node = el("span", "vine-node is-self");
+      node.setAttribute("aria-hidden", "true");
+      node.appendChild(svgIcon("i-at-mouse", "ic-thin"));
+      return node;
+    }
+    if (id.kind === "excerpt") {
+      const node = el("span", "vine-node is-excerpt");
+      node.setAttribute("aria-hidden", "true");
+      node.appendChild(svgIcon("i-vine-leaf", "ic-thin"));
+      return node;
+    }
+    const tone = hashString(String(p.username || "")) % 8;
+    const node = el("span", `vine-node tone-${tone}`);
+    node.setAttribute("aria-hidden", "true");
+    if (id.glyph) {
+      node.textContent = id.glyph;
+    } else {
+      const fallbackIcon = Array.isArray(p.scopes) && p.scopes.includes("saved") ? "i-vine-leaf" : "i-heart";
+      node.appendChild(svgIcon(fallbackIcon, "ic-thin"));
+    }
+    return node;
+  }
+
+  // ---------- Bidirectional Circular Reveal Theme Toggle (NeriPlayer-inspired, #87) ----------
+
+  let themeTransitionActive = false;
+
+  function effectiveTheme() {
+    const pinned = document.documentElement.getAttribute("data-theme");
+    if (pinned === "light" || pinned === "dark") return pinned;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function syncThemeToggleLabel() {
+    if (!els.themeToggle) return;
+    const label = effectiveTheme() === "dark" ? t("themeToLight") : t("themeToDark");
+    els.themeToggle.setAttribute("aria-label", label);
+    els.themeToggle.setAttribute("title", label);
+  }
+
+  function initTheme() {
+    const saved = storageGet("localStorage", THEME_KEY);
+    if (saved === "light" || saved === "dark") {
+      document.documentElement.setAttribute("data-theme", saved);
+    }
+    if (window.matchMedia) {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const onChange = () => syncThemeToggleLabel();
+      if (typeof mq.addEventListener === "function") mq.addEventListener("change", onChange);
+    }
+  }
+
+  function applyThemeDirect(next) {
+    document.documentElement.setAttribute("data-theme", next);
+    storageSet("localStorage", THEME_KEY, next);
+    syncThemeToggleLabel();
+  }
+
+  function toggleTheme(ev) {
+    const cur = effectiveTheme();
+    const next = cur === "dark" ? "light" : "dark";
+    const goingDark = next === "dark";
+
+    if (
+      prefersReducedMotion() ||
+      typeof document.startViewTransition !== "function" ||
+      document.visibilityState === "hidden"
+    ) {
+      document.documentElement.classList.remove("theme-transition-reverse");
+      applyThemeDirect(next);
+      return;
+    }
+
+    // Re-entrancy guard (mirrors NeriPlayer shouldBlockThemeModeChange)
+    if (themeTransitionActive) return;
+
+    let cx = window.innerWidth - 64;
+    let cy = 27;
+    let startR = 18;
+    if (els.themeToggle) {
+      const r = els.themeToggle.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        cx = r.left + r.width / 2;
+        cy = r.top + r.height / 2;
+        startR = Math.max(r.width, r.height) / 2;
+      }
+    } else if (ev && typeof ev.clientX === "number" && ev.clientX > 0) {
+      cx = ev.clientX;
+      cy = ev.clientY;
+    }
+
+    const maxR = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy));
+    const root = document.documentElement;
+    const isReverse = !goingDark;
+    themeTransitionActive = true;
+    if (isReverse) {
+      root.classList.add("theme-transition-reverse");
+    } else {
+      root.classList.remove("theme-transition-reverse");
+    }
+
+    let vt;
+    try {
+      vt = document.startViewTransition(() => {
+        applyThemeDirect(next);
+      });
+    } catch (_) {
+      root.classList.remove("theme-transition-reverse");
+      themeTransitionActive = false;
+      applyThemeDirect(next);
+      return;
+    }
+
+    vt.ready
+      .then(() => {
+        const fromCircle = `circle(${startR.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+        const toCircle = `circle(${maxR.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+        if (isReverse) {
+          // Dark -> Light: NeriPlayer ReverseFadeSpan=0.12, 560ms, cubic-bezier(0.55, 0, 0.3, 1)
+          root.animate(
+            [
+              { clipPath: toCircle, opacity: 1 },
+              {
+                clipPath: `circle(${(maxR * 0.12).toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`,
+                opacity: 1,
+                offset: 0.88,
+              },
+              { clipPath: `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`, opacity: 0 },
+            ],
+            {
+              duration: 560,
+              easing: "cubic-bezier(0.55, 0, 0.3, 1)",
+              pseudoElement: "::view-transition-old(root)",
+              fill: "forwards",
+            }
+          );
+        } else {
+          // Light -> Dark: NeriPlayer 640ms, cubic-bezier(0.45, 0, 0.15, 1)
+          root.animate(
+            { clipPath: [fromCircle, toCircle] },
+            {
+              duration: 640,
+              easing: "cubic-bezier(0.45, 0, 0.15, 1)",
+              pseudoElement: "::view-transition-new(root)",
+              fill: "forwards",
+            }
+          );
+        }
+      })
+      .catch(() => {
+        /* ignore if transition skipped */
+      });
+
+    vt.finished
+      .catch(() => {})
+      .finally(() => {
+        root.classList.remove("theme-transition-reverse");
+        themeTransitionActive = false;
+      });
+  }
+
+  // ---------- Partial Text Transition Helper (SPT 11.3 + 26.2) ----------
+
+  function swapPartialSlot(slotEl, nextText) {
+    if (!slotEl || slotEl.textContent === nextText) return;
+    if (prefersReducedMotion()) {
+      slotEl.textContent = nextText;
+      return;
+    }
+    slotEl.classList.add("is-swap");
+    slotEl.textContent = nextText;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => slotEl.classList.remove("is-swap"));
+    });
+  }
+
+  // ---------- Highlighting (text nodes + <mark> only, zero innerHTML) ----------
+
   function highlightTerms() {
     const q = String(state.query || "").trim().toLowerCase();
     if (!q) return [];
@@ -392,19 +758,92 @@
     if (cursor < text.length) parent.appendChild(document.createTextNode(text.slice(cursor)));
   }
 
+  // ---------- SPT 10.5 Liquid Tab Indicator + Interruptible Takeover (11.5) ----------
+
+  let tabIndicatorSeq = 0;
+  let tabIndicatorTimer = 0;
+
+  function positionLiquidIndicator(container, indicator, activeEl, animate) {
+    if (!container || !indicator || !activeEl) return;
+    const cRect = container.getBoundingClientRect();
+    const aRect = activeEl.getBoundingClientRect();
+    if (aRect.width <= 0) return;
+
+    const targetX = aRect.left - cRect.left;
+    const targetW = aRect.width;
+
+    if (!animate || prefersReducedMotion()) {
+      indicator.classList.remove("is-anim");
+      indicator.style.transform = `translate3d(${targetX.toFixed(1)}px, 0, 0)`;
+      indicator.style.width = `${targetW.toFixed(1)}px`;
+      return;
+    }
+
+    // Interruptible takeover from current visual geometry
+    const curRect = indicator.getBoundingClientRect();
+    const curX = curRect.width > 0 ? curRect.left - cRect.left : targetX;
+    const curW = curRect.width > 0 ? curRect.width : targetW;
+
+    const seq = ++tabIndicatorSeq;
+    if (tabIndicatorTimer) clearTimeout(tabIndicatorTimer);
+
+    // Phase 1: leading edge stretches smoothly across jump span
+    const spanLeft = Math.min(curX, targetX);
+    const spanRight = Math.max(curX + curW, targetX + targetW);
+    const stretchW = Math.min(spanRight - spanLeft, Math.max(targetW * 1.45, curW * 1.3));
+    const stretchX = targetX >= curX ? curX : Math.max(targetX, curX + curW - stretchW);
+
+    indicator.classList.remove("is-anim");
+    indicator.style.transform = `translate3d(${curX.toFixed(1)}px, 0, 0)`;
+    indicator.style.width = `${curW.toFixed(1)}px`;
+
+    requestAnimationFrame(() => {
+      if (seq !== tabIndicatorSeq) return;
+      indicator.classList.add("is-anim");
+      indicator.style.transform = `translate3d(${stretchX.toFixed(1)}px, 0, 0)`;
+      indicator.style.width = `${stretchW.toFixed(1)}px`;
+
+      tabIndicatorTimer = setTimeout(() => {
+        if (seq !== tabIndicatorSeq) return;
+        indicator.style.transform = `translate3d(${targetX.toFixed(1)}px, 0, 0)`;
+        indicator.style.width = `${targetW.toFixed(1)}px`;
+      }, 75);
+    });
+  }
+
+  function syncScopeIndicator(animate) {
+    const active = els.scopeButtons.find((b) => b.classList.contains("active")) || els.scopeButtons[0];
+    positionLiquidIndicator(els.scopeTabs, els.scopeIndicator, active, animate);
+  }
+
+  function syncViewIndicator(animate) {
+    if (!els.viewSwitch || els.viewSwitch.classList.contains("hidden")) return;
+    const active = els.viewButtons.find((b) => b.classList.contains("active")) || els.viewButtons[0];
+    if (!active || !els.viewIndicator) return;
+    const cRect = els.viewSwitch.getBoundingClientRect();
+    const aRect = active.getBoundingClientRect();
+    if (aRect.width <= 0) return;
+    const x = aRect.left - cRect.left;
+    if (!animate || prefersReducedMotion()) {
+      els.viewIndicator.style.transition = "none";
+      els.viewIndicator.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+      els.viewIndicator.style.width = `${aRect.width.toFixed(1)}px`;
+      requestAnimationFrame(() => {
+        els.viewIndicator.style.transition = "";
+      });
+    } else {
+      els.viewIndicator.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+      els.viewIndicator.style.width = `${aRect.width.toFixed(1)}px`;
+    }
+  }
+
   // ---------- Lightbox ----------
 
-  const GUIDE_ASSET_RE = /^\.\/assets\/guide-step-[1-5]\.webp$/;
-
-  function openGuideLightbox(btn) {
-    const src = btn.getAttribute("data-src") || "";
+  function openGuideLightbox(src, captionText) {
     if (!GUIDE_ASSET_RE.test(src) || !els.lightboxDialog) return;
-    const capKey = btn.getAttribute("data-caption-key") || "";
-    const stepNum = btn.querySelector(".guide-shot-badge")?.textContent || "";
-    const capText = (capKey && typeof t(capKey) === "string" ? t(capKey) : "") || "";
     els.lightboxImg.src = src;
-    els.lightboxImg.alt = capText;
-    els.lightboxCaption.textContent = stepNum ? `${stepNum}. ${capText}` : capText;
+    els.lightboxImg.alt = captionText || "";
+    els.lightboxCaption.textContent = captionText || "";
     if (typeof els.lightboxDialog.showModal === "function") {
       if (!els.lightboxDialog.open) els.lightboxDialog.showModal();
     } else {
@@ -421,6 +860,156 @@
     }
   }
 
+  // ---------- P0: 5-Step Auto-Popup Onboarding Modal (SPT 02.6 + 03.6 + 11.4) ----------
+
+  let lastOnboardingTrigger = null;
+
+  function preloadAdjacentGuideImages(step) {
+    const idxs = [step - 1, step, step + 1].filter((i) => i >= 0 && i < els.obSlides.length);
+    for (const idx of idxs) {
+      const img = els.obSlides[idx].querySelector("img");
+      if (img && img.loading !== "eager") img.loading = "eager";
+    }
+  }
+
+  function renderOnboardingStep(step, animate) {
+    const clamped = clamp(step, 0, 4);
+    state.obStep = clamped;
+    preloadAdjacentGuideImages(clamped);
+
+    if (!animate || prefersReducedMotion()) {
+      els.obTrack.classList.add("is-dragging");
+      els.obTrack.style.transform = `translate3d(${-clamped * 100}%, 0, 0)`;
+      requestAnimationFrame(() => els.obTrack.classList.remove("is-dragging"));
+    } else {
+      els.obTrack.classList.remove("is-dragging");
+      els.obTrack.style.transform = `translate3d(${-clamped * 100}%, 0, 0)`;
+    }
+
+    for (let i = 0; i < els.obSegments.length; i++) {
+      const seg = els.obSegments[i];
+      const active = i === clamped;
+      seg.classList.toggle("active", active);
+      seg.classList.toggle("is-done", i < clamped);
+      seg.setAttribute("aria-selected", active ? "true" : "false");
+    }
+    els.obCounter.textContent = `${clamped + 1} / 5`;
+
+    const steps = t("obSteps");
+    const info = steps[clamped] || steps[0];
+    els.obStepTitle.textContent = info.title;
+    els.obStepDesc.textContent = info.desc;
+
+    if (info.warn) {
+      els.obWarnText.textContent = info.warn;
+      els.obWarnBox.classList.remove("hidden");
+    } else {
+      els.obWarnBox.classList.add("hidden");
+    }
+
+    els.obPrevBtn.textContent = clamped === 0 ? t("obBrowse") : t("obPrev");
+    els.obNextBtn.textContent = clamped === 4 ? t("obFinishPick") : t("obNext");
+    els.obArrowPrev.disabled = clamped === 0;
+    els.obArrowNext.disabled = clamped === 4;
+  }
+
+  function openOnboardingModal(step, triggerEl) {
+    if (!els.onboardingDialog) return;
+    lastOnboardingTrigger = triggerEl || document.activeElement;
+    storageSet("sessionStorage", OB_SEEN_KEY, "1");
+    renderOnboardingStep(typeof step === "number" ? step : 0, false);
+    setChromeState("expanded");
+    if (typeof els.onboardingDialog.showModal === "function") {
+      if (!els.onboardingDialog.open) els.onboardingDialog.showModal();
+    } else {
+      els.onboardingDialog.setAttribute("open", "");
+    }
+    if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("ob-seg")) {
+      els.onboardingDialog.setAttribute("tabindex", "-1");
+      els.onboardingDialog.focus({ preventScroll: true });
+    }
+  }
+
+  function closeOnboardingModal(restoreFocus) {
+    if (!els.onboardingDialog) return;
+    if (typeof els.onboardingDialog.close === "function" && els.onboardingDialog.open) {
+      els.onboardingDialog.close();
+    } else {
+      els.onboardingDialog.removeAttribute("open");
+    }
+    if (restoreFocus !== false && lastOnboardingTrigger && typeof lastOnboardingTrigger.focus === "function") {
+      lastOnboardingTrigger.focus();
+    }
+  }
+
+  // SPT 11.4 Axis-locked swipe for Onboarding 5-step modal
+  function wireOnboardingSwipe() {
+    if (!els.obViewport) return;
+    let tracking = false;
+    let axis = ""; // "" | "x" | "y"
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let startTs = 0;
+    let width = 360;
+
+    function onDown(ev) {
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      if (ev.target && ev.target.closest(".ob-side-btn")) return;
+      tracking = true;
+      axis = "";
+      startX = lastX = ev.clientX;
+      startY = ev.clientY;
+      startTs = performance.now();
+      width = Math.max(els.obViewport.clientWidth, 1);
+    }
+
+    function onMove(ev) {
+      if (!tracking) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      lastX = ev.clientX;
+      if (!axis) {
+        if (Math.hypot(dx, dy) < 10) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+          axis = "x";
+          els.obTrack.classList.add("is-dragging");
+        } else {
+          axis = "y";
+          return;
+        }
+      }
+      if (axis !== "x") return;
+      // SPT 11.7 boundary rubber-band damping (0.28)
+      let effDx = dx;
+      if ((state.obStep === 0 && dx > 0) || (state.obStep === 4 && dx < 0)) {
+        effDx = dx * 0.28;
+      }
+      const basePx = -state.obStep * width;
+      els.obTrack.style.transform = `translate3d(${(basePx + effDx).toFixed(1)}px, 0, 0)`;
+    }
+
+    function onUp() {
+      if (!tracking) return;
+      tracking = false;
+      if (axis !== "x") return;
+      const dx = lastX - startX;
+      const dt = Math.max(performance.now() - startTs, 1);
+      const vx = dx / dt; // px/ms
+      let nextStep = state.obStep;
+      if ((dx < -width * 0.25 || vx < -0.35) && state.obStep < 4) nextStep++;
+      else if ((dx > width * 0.25 || vx > 0.35) && state.obStep > 0) nextStep--;
+      renderOnboardingStep(nextStep, true);
+    }
+
+    els.obViewport.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
+  // ---------- Toast ----------
+
   let toastTimer = null;
   function showToast(msg) {
     els.toast.textContent = msg;
@@ -429,9 +1018,7 @@
     toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 2600);
   }
 
-  function t(key) {
-    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
-  }
+  // ---------- i18n ----------
 
   function applyI18n() {
     document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
@@ -451,7 +1038,15 @@
     }
     syncThemeToggleLabel();
     updateProfileSpan();
+    renderOnboardingStep(state.obStep, false);
     renderResults(false);
+    if (state.viewMode === "deck") renderDeckCard();
+    if (state.timeJumpOpen) renderTimeJumpSheet();
+    syncQuickBarLabels();
+    requestAnimationFrame(() => {
+      syncScopeIndicator(false);
+      syncViewIndicator(false);
+    });
   }
 
   function detectInAppWebView() {
@@ -461,7 +1056,8 @@
     }
   }
 
-  // IndexedDB helpers
+  // ---------- IndexedDB helpers ----------
+
   function openDb() {
     return new Promise((resolve, reject) => {
       if (typeof indexedDB === "undefined") {
@@ -560,7 +1156,7 @@
     return posts;
   }
 
-  // ---------- Memory profile header ----------
+  // ---------- Memory Profile Header & Top Authors ----------
 
   function archiveSpan() {
     let min = 0;
@@ -593,19 +1189,41 @@
     els.profileSpan.classList.remove("hidden");
   }
 
+  function recomputeTopAuthors() {
+    const freq = new Map();
+    for (const p of state.posts) {
+      if (!p.username || isSelfPost(p)) continue;
+      const key = p.username.toLowerCase();
+      const prev = freq.get(key);
+      if (prev) prev.count++;
+      else freq.set(key, { name: p.username, count: 1 });
+    }
+    state.topAuthors = Array.from(freq.values())
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+      .slice(0, 10);
+  }
+
   function updateStatsUi() {
     const posts = state.posts;
     const loaded = posts.length > 0;
     els.dropZone.classList.toggle("is-loaded", loaded);
     els.profileTitle.setAttribute("data-i18n", loaded ? "heroLoaded" : "appTitle");
     els.profileTitle.textContent = t(loaded ? "heroLoaded" : "appTitle");
+    els.viewSwitch.classList.toggle("hidden", !loaded);
+    els.timejumpOpenBtn.classList.toggle("hidden", !loaded);
+    els.quickMonthBtn.disabled = !loaded;
     updateProfileSpan();
     if (!loaded) {
       els.statsGrid.classList.add("hidden");
       els.clearDataBtn.classList.add("hidden");
+      state.topAuthors = [];
+      closeTimeJumpSheet();
+      setViewMode("timeline", false);
       return;
     }
-    let saved = 0, liked = 0, threads = 0;
+    let saved = 0;
+    let liked = 0;
+    let threads = 0;
     const authors = new Set();
     for (const p of posts) {
       if (p.scopes.includes("saved")) saved++;
@@ -620,9 +1238,11 @@
     els.statAuthors.textContent = String(authors.size);
     els.statsGrid.classList.remove("hidden");
     els.clearDataBtn.classList.remove("hidden");
+    recomputeTopAuthors();
+    requestAnimationFrame(() => syncViewIndicator(false));
   }
 
-  // ---------- Memory Spark (往日拾遗 / On This Day) ----------
+  // ---------- Memory Spark (往日拾遗) ----------
 
   function sparkCandidates() {
     return state.posts.filter((p) => p.text && p.text.trim());
@@ -673,7 +1293,12 @@
 
   function renderSpark() {
     const p = state.sparkPost;
-    const visible = !!p && state.posts.length > 0 && !String(state.query || "").trim() && !state.sparkDismissed;
+    const visible =
+      !!p &&
+      state.posts.length > 0 &&
+      state.viewMode === "timeline" &&
+      !String(state.query || "").trim() &&
+      !state.sparkDismissed;
     els.spark.textContent = "";
     els.spark.classList.toggle("hidden", !visible);
     if (!visible) return;
@@ -691,6 +1316,7 @@
     shuffleBtn.appendChild(svgIcon("i-shuffle"));
     shuffleBtn.appendChild(el("span", "", t("sparkShuffle")));
     shuffleBtn.addEventListener("click", shuffleSpark);
+
     const closeBtn = el("button", "spark-btn spark-btn-icon");
     closeBtn.type = "button";
     closeBtn.id = "spark-dismiss";
@@ -709,8 +1335,9 @@
 
     els.spark.appendChild(el("p", "spark-body", p.text));
 
+    const id = identityOf(p);
     const meta = el("div", "spark-meta");
-    meta.appendChild(el("span", "spark-author", displayName(p)));
+    meta.appendChild(el("span", id.kind === "excerpt" ? "spark-author is-excerpt" : "spark-author", id.label));
     const d = postDate(p);
     if (d) {
       const timeEl = el("time", "", t("fullDate")(d));
@@ -728,58 +1355,379 @@
     els.spark.appendChild(meta);
   }
 
-  // ---------- Feed ----------
+  // ---------- Result Meta with SPT 11.3 Partial Text Transition ----------
 
-  function buildMonthGroup(key) {
+  let metaCountSlot = null;
+  let metaMidNode = null;
+  let metaMsSlot = null;
+
+  function renderResultMeta(shown, total, msStr) {
+    if (!state.posts.length) {
+      els.resultMeta.textContent = "";
+      metaCountSlot = null;
+      return;
+    }
+    if (!metaCountSlot || !els.resultMeta.contains(metaCountSlot)) {
+      els.resultMeta.textContent = "";
+      if (t("metaPrefix")) els.resultMeta.appendChild(document.createTextNode(t("metaPrefix")));
+      metaCountSlot = el("span", "partial-slot", String(total));
+      els.resultMeta.appendChild(metaCountSlot);
+      metaMidNode = document.createTextNode(t("metaMid")(shown));
+      els.resultMeta.appendChild(metaMidNode);
+      metaMsSlot = el("span", "partial-slot", msStr);
+      els.resultMeta.appendChild(metaMsSlot);
+      els.resultMeta.appendChild(document.createTextNode(t("metaUnit")));
+      return;
+    }
+    swapPartialSlot(metaCountSlot, String(total));
+    metaMidNode.nodeValue = t("metaMid")(shown);
+    swapPartialSlot(metaMsSlot, msStr);
+  }
+
+  // ---------- P1: Organic Growing Vine SVG Engine (Viewport Single-rAF, 0 CSS transition) ----------
+
+  const activeVinePosts = new Set();
+  let vineObserver = null;
+  let revealObserver = null;
+  let vineRafPending = false;
+  let cursorTiltTimer = 0;
+  let lastCursorTilt = 0;
+  let lastScrollY = window.scrollY || 0;
+  let accScrollDelta = 0;
+  let scrollDirection = 0; // +1 down, -1 up
+
+  function createVineSvg(variantIdx, isTail) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "vine-seg");
+    svg.setAttribute("viewBox", "0 0 34 100");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+
+    const d = isTail ? VINE_TAIL_D : VINE_VARIANTS[variantIdx % VINE_VARIANTS.length].d;
+
+    const base = document.createElementNS(SVG_NS, "path");
+    base.setAttribute("class", "vine-base");
+    base.setAttribute("d", d);
+    base.setAttribute("pathLength", "100");
+    svg.appendChild(base);
+
+    const ink = document.createElementNS(SVG_NS, "path");
+    ink.setAttribute("class", "vine-ink");
+    ink.setAttribute("d", d);
+    ink.setAttribute("pathLength", "100");
+    ink.style.clipPath = prefersReducedMotion() ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)";
+    svg.appendChild(ink);
+
+    return svg;
+  }
+
+  function evalVineX(variantIdx, u) {
+    const v = VINE_VARIANTS[variantIdx % VINE_VARIANTS.length];
+    const omt = 1 - u;
+    return (
+      omt * omt * omt * 17 +
+      3 * omt * omt * u * v.cp1x +
+      3 * omt * u * u * v.cp2x +
+      u * u * u * 17
+    );
+  }
+
+  function initVineObservers() {
+    if (typeof window.IntersectionObserver !== "function") return;
+    vineObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) activeVinePosts.add(entry.target);
+          else activeVinePosts.delete(entry.target);
+        }
+        scheduleScrollFrame();
+      },
+      { root: null, rootMargin: "120px 0px", threshold: 0 }
+    );
+
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            entry.target.classList.remove("will-reveal");
+            revealObserver.unobserve(entry.target);
+          }
+        }
+      },
+      { root: null, rootMargin: "40px 0px", threshold: 0.01 }
+    );
+  }
+
+  function isChromeLocked() {
+    if (document.activeElement === els.searchInput) return true;
+    if (state.isComposing) return true;
+    if (state.timeJumpOpen) return true;
+    if (state.viewMode === "deck") return true;
+    if (els.onboardingDialog && els.onboardingDialog.open) return true;
+    if (els.lightboxDialog && els.lightboxDialog.open) return true;
+    return false;
+  }
+
+  function setChromeState(next) {
+    if (state.chromeState === next) return;
+    state.chromeState = next;
+    document.body.classList.toggle("chrome-compact", next === "reading-compact");
+    document.body.classList.toggle("chrome-quick", next === "quick-search");
+    els.quickBar.setAttribute("aria-hidden", next === "quick-search" ? "false" : "true");
+  }
+
+  function syncQuickBarLabels() {
+    if (state.activeMonthKey) {
+      swapPartialSlot(els.quickMonthSlot, formatMonthCompact(state.activeMonthKey));
+    } else if (state.monthOrder.length > 0) {
+      swapPartialSlot(els.quickMonthSlot, formatMonthCompact(state.monthOrder[0]));
+    } else {
+      els.quickMonthSlot.textContent = t("timeJumpShort");
+    }
+    const q = String(state.query || "").trim();
+    els.quickSearchText.textContent = q || t("quickSearchHint");
+  }
+
+  function updateVineAndChromeFrame() {
+    vineRafPending = false;
+
+    const sy = window.scrollY || 0;
+    const vh = window.innerHeight || 800;
+    const dy = sy - lastScrollY;
+    lastScrollY = sy;
+
+    // 1. Direction-aware chrome with hysteresis deadband (+16px down / -18px up)
+    if (isChromeLocked() || sy <= 72 || state.posts.length === 0) {
+      accScrollDelta = 0;
+      setChromeState("expanded");
+    } else if (dy !== 0) {
+      const dir = dy > 0 ? 1 : -1;
+      if (dir !== scrollDirection) {
+        scrollDirection = dir;
+        accScrollDelta = dy;
+      } else {
+        accScrollDelta += dy;
+      }
+      if (accScrollDelta >= 16 && sy > 110) {
+        setChromeState("reading-compact");
+      } else if (accScrollDelta <= -18 && sy > 130) {
+        setChromeState("quick-search");
+      }
+    }
+
+    // 2. Vine 1:1 scroll progress (strict Read phase -> Write phase separation)
+    if (state.viewMode !== "timeline" || state.filtered.length === 0) {
+      els.vineCursor.classList.remove("is-visible");
+      return;
+    }
+
+    const readingLine = Math.round(vh * 0.34);
+    const listRect = els.resultsList.getBoundingClientRect();
+    const reads = [];
+    let focusPost = null;
+    let focusDist = Infinity;
+    let activeMonth = "";
+
+    for (const post of activeVinePosts) {
+      if (!post.isConnected) {
+        activeVinePosts.delete(post);
+        continue;
+      }
+      const rect = post.getBoundingClientRect();
+      const h = Math.max(rect.height, 1);
+      const p = clamp((readingLine - rect.top) / h, 0, 1);
+      reads.push({ post, rect, p });
+
+      const dist = rect.top <= readingLine && rect.bottom >= readingLine
+        ? 0
+        : Math.min(Math.abs(rect.top - readingLine), Math.abs(rect.bottom - readingLine));
+      if (dist < focusDist) {
+        focusDist = dist;
+        focusPost = { post, rect, p };
+        activeMonth = post.getAttribute("data-month") || "";
+      }
+    }
+
+    // Write phase (zero DOM geometry reads below this line)
+    const reduced = prefersReducedMotion();
+    for (let i = 0; i < reads.length; i++) {
+      const item = reads[i];
+      if (!reduced) {
+        const ink = item.post._vineInk;
+        if (ink) {
+          const cutPct = ((1 - item.p) * 100).toFixed(2);
+          ink.style.clipPath = `inset(0 0 ${cutPct}% 0)`;
+          ink.dataset.progress = item.p.toFixed(2);
+        }
+      }
+      const node = item.post._vineNode;
+      if (node) {
+        const isGrown = node.dataset.grown === "1";
+        if (!isGrown && item.p >= 0.22) node.dataset.grown = "1";
+        else if (isGrown && item.p < 0.16) node.dataset.grown = "0";
+      }
+    }
+
+    if (activeMonth && activeMonth !== state.activeMonthKey) {
+      state.activeMonthKey = activeMonth;
+      swapPartialSlot(els.quickMonthSlot, formatMonthCompact(activeMonth));
+    }
+
+    // Update At-Mouse tip cursor strictly inside active post vine segment (never over .month-divider or 26px node)
+    const inPostVine = focusPost && focusPost.rect.top <= readingLine - 6 && focusPost.rect.bottom >= readingLine + 6;
+    const nearNode = focusPost && Math.abs(focusPost.rect.top + 27 - readingLine) < 24;
+    const showCursor = !reduced && inPostVine && !nearNode;
+    if (showCursor) {
+      const vIdx = Number(focusPost.post.getAttribute("data-vine-v")) || 0;
+      const curveX = evalVineX(vIdx, focusPost.p);
+      const cursorX = listRect.left + curveX - 11;
+      const cursorY = clamp(readingLine - 11, listRect.top + 8, listRect.bottom - 24);
+      if (Math.abs(dy) >= 2) {
+        lastCursorTilt = dy > 0 ? 5 : -5;
+        if (cursorTiltTimer) clearTimeout(cursorTiltTimer);
+        cursorTiltTimer = setTimeout(() => {
+          lastCursorTilt = 0;
+          scheduleScrollFrame();
+        }, 180);
+      }
+      els.vineCursor.classList.remove("hidden");
+      els.vineCursor.classList.add("is-visible");
+      els.vineCursor.style.transform = `translate3d(${cursorX.toFixed(1)}px, ${cursorY.toFixed(1)}px, 0) rotate(${lastCursorTilt}deg)`;
+    } else {
+      els.vineCursor.classList.remove("is-visible");
+    }
+  }
+
+  function scheduleScrollFrame() {
+    if (vineRafPending) return;
+    vineRafPending = true;
+    requestAnimationFrame(updateVineAndChromeFrame);
+  }
+
+  // ---------- Timeline Feed Builder ----------
+
+  function buildMonthGroup(key, isYearBoundary) {
     const section = el("section", "month-group");
     section.setAttribute("data-month", key);
-    const divider = el("h2", "month-divider");
+
+    const h2 = el("h2", "month-divider");
+    const btn = el("button", "month-divider-btn");
+    btn.type = "button";
+    btn.setAttribute("data-jump-month", key);
+    btn.addEventListener("click", () => openTimeJumpSheet(key));
+
     const count = state.monthCounts.get(key) || 0;
+    if (isYearBoundary && key !== "undated") {
+      btn.appendChild(svgIcon("i-vine-leaf", "month-year-ornament ic-thin"));
+    }
+
     if (key === "undated") {
-      divider.appendChild(el("span", "month-label", t("undated")));
+      btn.appendChild(el("span", "month-label", t("undated")));
+      btn.appendChild(el("span", "month-count", t("monthCount")(count)));
     } else {
       const [ys, ms] = key.split("-");
       const y = Number(ys);
       const m = Number(ms);
-      divider.appendChild(el("span", "month-label", t("monthLabel")(y, m)));
+      btn.appendChild(el("span", "month-label", t("monthLabel")(y, m)));
+      btn.appendChild(el("span", "month-count", t("monthCount")(count)));
       const now = new Date();
       const diff = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
       let ago = "";
       if (diff === 0) ago = t("agoThisMonth");
       else if (diff >= 12) ago = t("agoYears")(Math.floor(diff / 12));
       else if (diff > 0) ago = t("agoMonths")(diff);
-      divider.appendChild(el("span", "month-count", t("monthCount")(count)));
-      if (ago) divider.appendChild(el("span", "month-ago", ago));
+      if (ago) btn.appendChild(el("span", "month-ago", ago));
     }
-    if (key === "undated") divider.appendChild(el("span", "month-count", t("monthCount")(count)));
-    section.appendChild(divider);
+
+    btn.appendChild(svgIcon("i-chevron", "month-jump-chev"));
+    h2.appendChild(btn);
+    section.appendChild(h2);
+
     const list = el("div", "month-posts");
     section.appendChild(list);
     return { section, list };
   }
 
-  function buildPostCard(p, terms) {
-    const card = el("article", "post");
-    card.setAttribute("data-code", p.code);
+  function isLongPostText(text) {
+    if (!text) return false;
+    if (text.length > 260) return true;
+    let lines = 1;
+    for (let i = 0; i < text.length; i++) {
+      if (text.charCodeAt(i) === 10 && ++lines > 7) return true;
+    }
+    return false;
+  }
 
-    const rail = el("div", "post-rail");
-    const self = isSelfPost(p);
-    const name = self ? t("selfName") : (p.username || "?");
-    const avatar = el("span", self ? "avatar is-self" : `avatar tone-${hashString(String(p.username || "")) % 8}`);
-    avatar.setAttribute("aria-hidden", "true");
-    avatar.textContent = (Array.from(name)[0] || "?").toUpperCase();
-    rail.appendChild(avatar);
+  // SPT 09.5 Animated Text Disclosure with measured scrollHeight
+  function wireLongPostDisclosure(wrap, toggleBtn) {
+    let expanded = false;
+    toggleBtn.addEventListener("click", () => {
+      expanded = !expanded;
+      toggleBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+      toggleBtn.firstChild.textContent = expanded ? t("showLess") : t("showMore");
+
+      if (prefersReducedMotion()) {
+        wrap.classList.toggle("is-clamped", !expanded);
+        wrap.style.maxHeight = "";
+        return;
+      }
+
+      if (expanded) {
+        const startH = wrap.getBoundingClientRect().height;
+        wrap.classList.remove("is-clamped");
+        const targetH = wrap.scrollHeight;
+        wrap.style.maxHeight = `${startH}px`;
+        requestAnimationFrame(() => {
+          wrap.style.maxHeight = `${targetH}px`;
+        });
+        const onEnd = () => {
+          if (expanded) wrap.style.maxHeight = "";
+          wrap.removeEventListener("transitionend", onEnd);
+        };
+        wrap.addEventListener("transitionend", onEnd);
+      } else {
+        const curH = wrap.scrollHeight;
+        wrap.style.maxHeight = `${curH}px`;
+        requestAnimationFrame(() => {
+          wrap.classList.add("is-clamped");
+          wrap.style.maxHeight = "";
+        });
+      }
+    });
+  }
+
+  function buildPostCard(p, terms, indexInFiltered, monthKey, isLastInMonth, isSameAuthorBurst) {
+    const card = el("article", isSameAuthorBurst ? "post is-same-author-burst" : "post");
+    card.setAttribute("data-code", p.code);
+    card.setAttribute("data-index", String(indexInFiltered));
+    card.setAttribute("data-month", monthKey);
+    const variantIdx = indexInFiltered % VINE_VARIANTS.length;
+    card.setAttribute("data-vine-v", String(variantIdx));
+
+    // Left 34px organic vine rail + 26px stationery node
+    const rail = el("div", "post-vine-rail");
+    const vineSvg = createVineSvg(variantIdx, isLastInMonth);
+    const node = buildIdentityNode(p);
+    if (prefersReducedMotion()) node.dataset.grown = "1";
+    rail.appendChild(vineSvg);
+    rail.appendChild(node);
     card.appendChild(rail);
+    card._vineInk = vineSvg.querySelector(".vine-ink");
+    card._vineNode = node;
 
     const main = el("div", "post-main");
     const head = el("div", "post-head");
-    const authorEl = el("span", "post-author");
-    if (self) {
-      authorEl.textContent = displayName(p);
+    const id = identityOf(p);
+    const authorClass = id.kind === "self" ? "post-author is-self" : id.kind === "excerpt" ? "post-author is-excerpt" : "post-author";
+    const authorEl = el("span", authorClass);
+    if (id.kind === "author") {
+      appendHighlighted(authorEl, id.label, terms);
     } else {
-      appendHighlighted(authorEl, displayName(p), terms);
+      authorEl.textContent = id.label;
     }
     head.appendChild(authorEl);
+
     const d = postDate(p);
     if (d || p.timestamp) {
       const timeEl = el("time", "post-time", d ? t("postTime")(d) : p.timestamp);
@@ -789,13 +1737,26 @@
     }
     main.appendChild(head);
 
-    const body = el("p", p.text ? "post-body" : "post-body muted");
-    if (p.text) {
+    if (p.text && isLongPostText(p.text)) {
+      const wrap = el("div", "post-body-wrap is-clamped");
+      const body = el("p", "post-body");
       appendHighlighted(body, p.text, terms);
+      wrap.appendChild(body);
+      main.appendChild(wrap);
+
+      const expandBtn = el("button", "post-expand-btn");
+      expandBtn.type = "button";
+      expandBtn.setAttribute("aria-expanded", "false");
+      expandBtn.appendChild(el("span", "", t("showMore")));
+      expandBtn.appendChild(svgIcon("i-chevron"));
+      wireLongPostDisclosure(wrap, expandBtn);
+      main.appendChild(expandBtn);
     } else {
-      body.textContent = t("noTextMetaOnly");
+      const body = el("p", p.text ? "post-body" : "post-body muted");
+      if (p.text) appendHighlighted(body, p.text, terms);
+      else body.textContent = t("noTextMetaOnly");
+      main.appendChild(body);
     }
-    main.appendChild(body);
 
     const foot = el("div", "post-foot");
     const badges = el("div", "post-badges");
@@ -823,13 +1784,19 @@
     }
     main.appendChild(foot);
     card.appendChild(main);
+
+    if (vineObserver) vineObserver.observe(card);
+    if (revealObserver && !prefersReducedMotion() && indexInFiltered >= 4) {
+      card.classList.add("will-reveal");
+      revealObserver.observe(card);
+    }
     return card;
   }
 
   let isAppendingMore = false;
   let pendingAutoLoadRaf = 0;
   let loadMoreObserver = null;
-  let feedCursor = { key: null, list: null };
+  let feedCursor = { key: null, list: null, lastYear: "" };
 
   function hasMoreResults() {
     return state.renderedCount < state.filtered.length;
@@ -845,13 +1812,13 @@
   function syncLoadMoreObserver() {
     if (!loadMoreObserver) return;
     loadMoreObserver.unobserve(els.loadMoreWrap);
-    if (hasMoreResults() && !els.loadMoreWrap.classList.contains("hidden")) {
+    if (state.viewMode === "timeline" && hasMoreResults() && !els.loadMoreWrap.classList.contains("hidden")) {
       loadMoreObserver.observe(els.loadMoreWrap);
     }
   }
 
   function loadNextBatch() {
-    if (isAppendingMore || !hasMoreResults()) return;
+    if (isAppendingMore || !hasMoreResults() || state.viewMode !== "timeline") return;
     isAppendingMore = true;
     try {
       renderResults(true);
@@ -860,11 +1827,17 @@
     }
   }
 
+  function ensureRenderedThrough(targetIndex) {
+    while (state.renderedCount <= targetIndex && hasMoreResults()) {
+      renderResults(true);
+    }
+  }
+
   function initLoadMoreObserver() {
     if (typeof window.IntersectionObserver !== "function") return;
     loadMoreObserver = new IntersectionObserver(
       (entries) => {
-        if (isAppendingMore || pendingAutoLoadRaf || !hasMoreResults()) return;
+        if (isAppendingMore || pendingAutoLoadRaf || !hasMoreResults() || state.viewMode !== "timeline") return;
         for (const entry of entries) {
           if (entry.isIntersecting) {
             pendingAutoLoadRaf = requestAnimationFrame(() => {
@@ -881,16 +1854,21 @@
 
   function recomputeMonthCounts() {
     const counts = new Map();
+    const order = [];
     for (const p of state.filtered) {
       const k = monthKeyOf(p);
+      if (!counts.has(k)) order.push(k);
       counts.set(k, (counts.get(k) || 0) + 1);
     }
     state.monthCounts = counts;
+    state.monthOrder = order;
+    state.activeMonthKey = order[0] || "";
+    syncQuickBarLabels();
   }
 
   function renderEmpty(iconId, text) {
     const empty = el("div", "empty-state");
-    empty.appendChild(svgIcon(iconId));
+    empty.appendChild(svgIcon(iconId, "ic-thin"));
     empty.appendChild(el("p", "", text));
     els.resultsList.appendChild(empty);
   }
@@ -899,9 +1877,12 @@
     const total = state.filtered.length;
     if (!appendMore) {
       cancelPendingAutoLoad();
+      activeVinePosts.clear();
+      if (vineObserver) vineObserver.disconnect();
+      if (revealObserver) revealObserver.disconnect();
       els.resultsList.textContent = "";
       state.renderedCount = 0;
-      feedCursor = { key: null, list: null };
+      feedCursor = { key: null, list: null, lastYear: "" };
       recomputeMonthCounts();
       renderSpark();
     }
@@ -911,16 +1892,18 @@
     els.downloadMdBtn.disabled = total === 0;
 
     if (!hasArchive) {
-      els.resultMeta.textContent = "";
+      renderResultMeta(0, 0, "0.0");
       els.loadMoreWrap.classList.add("hidden");
+      els.vineCursor.classList.remove("is-visible");
       syncLoadMoreObserver();
-      renderEmpty("i-archive", t("emptyNoArchive"));
+      renderEmpty("i-at-mouse", t("emptyNoArchive"));
       return;
     }
 
     if (total === 0) {
-      els.resultMeta.textContent = t("resultMeta")(0, 0, state.lastSearchMs.toFixed(1));
+      renderResultMeta(0, 0, state.lastSearchMs.toFixed(1));
       els.loadMoreWrap.classList.add("hidden");
+      els.vineCursor.classList.remove("is-visible");
       syncLoadMoreObserver();
       renderEmpty("i-search", t("emptyNoMatch"));
       return;
@@ -932,34 +1915,490 @@
     for (let i = state.renderedCount; i < nextEnd; i++) {
       const p = state.filtered[i];
       const key = monthKeyOf(p);
+      const year = key === "undated" ? "" : key.slice(0, 4);
       if (key !== feedCursor.key || !feedCursor.list) {
-        const group = buildMonthGroup(key);
+        const isYearBoundary = Boolean(year && feedCursor.lastYear && year !== feedCursor.lastYear);
+        const group = buildMonthGroup(key, isYearBoundary);
         frag.appendChild(group.section);
-        feedCursor = { key, list: group.list };
+        feedCursor = { key, list: group.list, lastYear: year || feedCursor.lastYear };
       }
-      feedCursor.list.appendChild(buildPostCard(p, terms));
+      const nextPost = i + 1 < total ? state.filtered[i + 1] : null;
+      const isLastInMonth = !nextPost || monthKeyOf(nextPost) !== key;
+      const prevPost = i > 0 ? state.filtered[i - 1] : null;
+      const isSameAuthorBurst = Boolean(
+        prevPost &&
+          monthKeyOf(prevPost) === key &&
+          p.username &&
+          !isSelfPost(p) &&
+          prevPost.username &&
+          prevPost.username.toLowerCase() === p.username.toLowerCase() &&
+          p.takenAt > 0 &&
+          prevPost.takenAt > 0 &&
+          Math.abs(prevPost.takenAt - p.takenAt) <= 600
+      );
+      feedCursor.list.appendChild(buildPostCard(p, terms, i, key, isLastInMonth, isSameAuthorBurst));
     }
     els.resultsList.appendChild(frag);
     state.renderedCount = nextEnd;
 
-    els.resultMeta.textContent = t("resultMeta")(
-      state.renderedCount,
-      total,
-      state.lastSearchMs.toFixed(1)
-    );
-    if (state.renderedCount < total) {
+    renderResultMeta(state.renderedCount, total, state.lastSearchMs.toFixed(1));
+    if (state.viewMode === "timeline" && state.renderedCount < total) {
       els.loadMoreWrap.classList.remove("hidden");
     } else {
       els.loadMoreWrap.classList.add("hidden");
     }
     syncLoadMoreObserver();
+    scheduleScrollFrame();
+  }
+
+  // ---------- P2: Dual-View Fluid Switch (Timeline <-> Memory Deck) ----------
+
+  let deckAnimSeq = 0;
+
+  function findVisibleAnchorIndex() {
+    const readingLine = Math.round((window.innerHeight || 800) * 0.34);
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (const post of activeVinePosts) {
+      if (!post.isConnected) continue;
+      const r = post.getBoundingClientRect();
+      const d = r.top <= readingLine && r.bottom >= readingLine
+        ? 0
+        : Math.min(Math.abs(r.top - readingLine), Math.abs(r.bottom - readingLine));
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = Number(post.getAttribute("data-index")) || 0;
+      }
+    }
+    return clamp(bestIdx, 0, Math.max(0, state.filtered.length - 1));
+  }
+
+  function setViewMode(mode, animate) {
+    if (mode !== "timeline" && mode !== "deck") return;
+    const prev = state.viewMode;
+    state.viewMode = mode;
+
+    for (const btn of els.viewButtons) {
+      const active = btn.getAttribute("data-view") === mode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+    syncViewIndicator(animate !== false);
+
+    const isDeck = mode === "deck" && state.posts.length > 0;
+    els.memoryDeck.classList.toggle("hidden", !isDeck);
+    els.resultsList.classList.toggle("hidden", isDeck);
+    if (isDeck) {
+      els.loadMoreWrap.classList.add("hidden");
+      els.vineCursor.classList.remove("is-visible");
+      setChromeState("expanded");
+      if (prev === "timeline" && state.filtered.length > 0) {
+        state.deckIndex = findVisibleAnchorIndex();
+      } else {
+        state.deckIndex = clamp(state.deckIndex, 0, Math.max(0, state.filtered.length - 1));
+      }
+      renderSpark();
+      renderDeckCard();
+    } else {
+      renderSpark();
+      if (hasMoreResults() && state.posts.length > 0) {
+        els.loadMoreWrap.classList.remove("hidden");
+      }
+      syncLoadMoreObserver();
+      scheduleScrollFrame();
+    }
+  }
+
+  function renderDeckCard() {
+    const total = state.filtered.length;
+    els.deckCard.textContent = "";
+    els.deckCard.style.transform = "";
+    els.deckCard.style.opacity = "";
+
+    if (total === 0) {
+      els.deckCounter.textContent = "";
+      els.deckPrevBtn.disabled = true;
+      els.deckNextBtn.disabled = true;
+      els.deckShuffleBtn.disabled = true;
+      els.deckLocateBtn.disabled = true;
+      els.deckCard.appendChild(el("p", "deck-card-body muted", t("deckEmpty")));
+      return;
+    }
+
+    state.deckIndex = clamp(state.deckIndex, 0, total - 1);
+    const p = state.filtered[state.deckIndex];
+    els.deckCounter.textContent = t("deckCounter")(state.deckIndex + 1, total);
+    els.deckPrevBtn.disabled = state.deckIndex <= 0;
+    els.deckNextBtn.disabled = state.deckIndex >= total - 1;
+    els.deckShuffleBtn.disabled = total <= 1;
+    els.deckLocateBtn.disabled = false;
+
+    const top = el("div", "deck-card-top");
+    const node = buildIdentityNode(p);
+    node.dataset.grown = "1";
+    top.appendChild(node);
+
+    const idWrap = el("div", "deck-card-id");
+    const id = identityOf(p);
+    idWrap.appendChild(
+      el("span", id.kind === "excerpt" ? "deck-card-author is-excerpt" : "deck-card-author", id.label)
+    );
+    const d = postDate(p);
+    if (d) {
+      const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+      const dateStr = `${t("fullDate")(d)} · ${t("daysAgo")(days)}`;
+      idWrap.appendChild(el("span", "deck-card-date", dateStr));
+    } else if (p.timestamp) {
+      idWrap.appendChild(el("span", "deck-card-date", p.timestamp));
+    }
+    top.appendChild(idWrap);
+    els.deckCard.appendChild(top);
+
+    const body = el("p", p.text ? "deck-card-body" : "deck-card-body muted");
+    if (p.text) appendHighlighted(body, p.text, highlightTerms());
+    else body.textContent = t("noTextMetaOnly");
+    els.deckCard.appendChild(body);
+
+    const foot = el("div", "deck-card-foot");
+    const badges = el("div", "post-badges");
+    const labels = t("scopeLabel");
+    for (const sc of p.scopes) {
+      const tag = el("span", `scope-tag scope-${sc}`);
+      if (SCOPE_ICON[sc]) tag.appendChild(svgIcon(SCOPE_ICON[sc]));
+      tag.appendChild(el("span", "", labels[sc] || sc));
+      badges.appendChild(tag);
+    }
+    foot.appendChild(badges);
+
+    if (p.url) {
+      const link = el("a", "post-link");
+      link.href = p.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.appendChild(el("span", "", t("openOriginal")));
+      link.appendChild(svgIcon("i-external"));
+      foot.appendChild(link);
+    }
+    els.deckCard.appendChild(foot);
+  }
+
+  function stepDeck(delta) {
+    const total = state.filtered.length;
+    if (total === 0) return;
+    const next = clamp(state.deckIndex + delta, 0, total - 1);
+    if (next === state.deckIndex) return;
+    if (prefersReducedMotion()) {
+      state.deckIndex = next;
+      renderDeckCard();
+      return;
+    }
+    const seq = ++deckAnimSeq;
+    const flyX = delta > 0 ? -140 : 140;
+    const rot = delta > 0 ? -4 : 4;
+    els.deckCard.classList.remove("is-dragging");
+    els.deckCard.classList.add("is-settling");
+    els.deckCard.style.transform = `translate3d(${flyX}px, 0, 0) rotate(${rot}deg)`;
+    els.deckCard.style.opacity = "0";
+    setTimeout(() => {
+      if (seq !== deckAnimSeq) return;
+      state.deckIndex = next;
+      els.deckCard.classList.remove("is-settling");
+      renderDeckCard();
+    }, 170);
+  }
+
+  function shuffleDeck() {
+    const total = state.filtered.length;
+    if (total <= 1) return;
+    let next = state.deckIndex;
+    for (let tries = 0; tries < 6 && next === state.deckIndex; tries++) {
+      next = Math.floor(Math.random() * total);
+    }
+    if (next === state.deckIndex) next = (state.deckIndex + 1) % total;
+    state.deckIndex = next;
+    renderDeckCard();
+  }
+
+  function locateCurrentDeckInTimeline() {
+    const total = state.filtered.length;
+    if (!total) return;
+    const idx = clamp(state.deckIndex, 0, total - 1);
+    const targetCode = state.filtered[idx].code;
+    setViewMode("timeline", true);
+    ensureRenderedThrough(idx);
+    requestAnimationFrame(() => {
+      const card = els.resultsList.querySelector(`.post[data-code="${CSS.escape(targetCode)}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+        card.classList.add("is-locate-flash");
+        setTimeout(() => card.classList.remove("is-locate-flash"), 950);
+      }
+      scheduleScrollFrame();
+    });
+  }
+
+  // SPT 11.4 Axis-Lock + 11.5 Interruptible Takeover + 11.7 Rubber-Band on Memory Deck
+  function wireDeckSwipe() {
+    if (!els.deckCard) return;
+    let tracking = false;
+    let axis = "";
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let startTs = 0;
+
+    function onDown(ev) {
+      if (state.viewMode !== "deck" || state.filtered.length === 0) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      if (ev.target && ev.target.closest("a, button")) return;
+      // 11.5: cancel any in-flight settle transition and grab immediately
+      deckAnimSeq++;
+      tracking = true;
+      axis = "";
+      startX = lastX = ev.clientX;
+      startY = ev.clientY;
+      startTs = performance.now();
+    }
+
+    function onMove(ev) {
+      if (!tracking) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      lastX = ev.clientX;
+      if (!axis) {
+        if (Math.hypot(dx, dy) < 10) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+          axis = "x";
+          els.deckCard.classList.remove("is-settling");
+          els.deckCard.classList.add("is-dragging");
+        } else {
+          axis = "y";
+          return;
+        }
+      }
+      if (axis !== "x") return;
+      let effDx = dx;
+      const atStart = state.deckIndex === 0 && dx > 0;
+      const atEnd = state.deckIndex === state.filtered.length - 1 && dx < 0;
+      if (atStart || atEnd) effDx = dx * 0.28;
+      const rot = clamp(effDx / 42, -4.5, 4.5);
+      els.deckCard.style.transform = `translate3d(${effDx.toFixed(1)}px, 0, 0) rotate(${rot.toFixed(2)}deg)`;
+    }
+
+    function onUp() {
+      if (!tracking) return;
+      tracking = false;
+      if (axis !== "x") return;
+      els.deckCard.classList.remove("is-dragging");
+      const dx = lastX - startX;
+      const dt = Math.max(performance.now() - startTs, 1);
+      const vx = dx / dt;
+      const cardW = Math.max(els.deckCard.clientWidth, 260);
+      if ((dx < -cardW * 0.24 || vx < -0.35) && state.deckIndex < state.filtered.length - 1) {
+        stepDeck(1);
+      } else if ((dx > cardW * 0.24 || vx > 0.35) && state.deckIndex > 0) {
+        stepDeck(-1);
+      } else {
+        els.deckCard.classList.add("is-settling");
+        els.deckCard.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+        els.deckCard.style.opacity = "1";
+      }
+    }
+
+    els.deckCard.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
+  // ---------- P1: Non-Modal Time Jump Bottom Sheet (SPT 26.3) ----------
+
+  function renderTimeJumpSheet() {
+    // Top 10 Authors quick chips
+    els.tjAuthors.textContent = "";
+    const curQ = String(state.query || "").trim().toLowerCase();
+    const hasAuthors = state.topAuthors.length > 0;
+    els.tjAuthorsSection.classList.toggle("hidden", !hasAuthors);
+    els.tjClearAuthor.classList.toggle("hidden", !curQ.startsWith("@"));
+
+    if (hasAuthors) {
+      for (const a of state.topAuthors) {
+        const chip = el("button", "tj-author-chip");
+        chip.type = "button";
+        const isActive = curQ === `@${a.name.toLowerCase()}`;
+        if (isActive) chip.classList.add("active");
+        chip.appendChild(el("span", "", `@${a.name}`));
+        chip.appendChild(el("em", "", String(a.count)));
+        chip.addEventListener("click", () => {
+          const nextQ = isActive ? "" : `@${a.name}`;
+          state.query = nextQ;
+          els.searchInput.value = nextQ;
+          els.clearQueryBtn.classList.toggle("hidden", !nextQ);
+          runSearch();
+          renderTimeJumpSheet();
+        });
+        els.tjAuthors.appendChild(chip);
+      }
+    }
+
+    // Year/Month mini heatmap grid
+    els.tjMonths.textContent = "";
+    const order = state.monthOrder;
+    els.tjMonthsMeta.textContent = t("monthsTotalMeta")(order.length);
+    let maxCount = 1;
+    for (const k of order) {
+      const c = state.monthCounts.get(k) || 0;
+      if (c > maxCount) maxCount = c;
+    }
+
+    const byYear = new Map();
+    for (const k of order) {
+      const yr = k === "undated" ? t("undated") : k.slice(0, 4);
+      if (!byYear.has(yr)) byYear.set(yr, []);
+      byYear.get(yr).push(k);
+    }
+
+    for (const [yr, keys] of byYear.entries()) {
+      const grp = el("div", "tj-year-group");
+      grp.appendChild(el("div", "tj-year-title", yr));
+      const grid = el("div", "tj-year-grid");
+      for (const k of keys) {
+        const count = state.monthCounts.get(k) || 0;
+        const tile = el("button", k === state.activeMonthKey ? "tj-month-tile active" : "tj-month-tile");
+        tile.type = "button";
+        tile.setAttribute("data-month", k);
+
+        const row = el("div", "tj-tile-row");
+        const mLabel = k === "undated" ? t("undated") : t("monthShort")(Number(k.split("-")[1]));
+        row.appendChild(el("span", "tj-tile-label", mLabel));
+        row.appendChild(el("span", "tj-tile-count", String(count)));
+        tile.appendChild(row);
+
+        const barTrack = el("div", "tj-bar-track");
+        const barFill = el("div", "tj-bar-fill");
+        barFill.style.width = `${Math.max(12, Math.round((count / maxCount) * 100))}%`;
+        barTrack.appendChild(barFill);
+        tile.appendChild(barTrack);
+
+        tile.addEventListener("click", () => jumpToMonth(k));
+        grid.appendChild(tile);
+      }
+      grp.appendChild(grid);
+      els.tjMonths.appendChild(grp);
+    }
+  }
+
+  function jumpToMonth(monthKey) {
+    if (!state.filtered.length) return;
+    const idx = state.filtered.findIndex((p) => monthKeyOf(p) === monthKey);
+    if (idx === -1) return;
+
+    state.activeMonthKey = monthKey;
+    swapPartialSlot(els.quickMonthSlot, formatMonthCompact(monthKey));
+
+    if (state.viewMode === "deck") {
+      state.deckIndex = idx;
+      renderDeckCard();
+      closeTimeJumpSheet();
+      return;
+    }
+
+    ensureRenderedThrough(idx);
+    closeTimeJumpSheet();
+    requestAnimationFrame(() => {
+      const section = els.resultsList.querySelector(`.month-group[data-month="${CSS.escape(monthKey)}"]`);
+      if (section) {
+        const y = section.getBoundingClientRect().top + window.scrollY - 62;
+        window.scrollTo({ top: Math.max(0, y), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      }
+      scheduleScrollFrame();
+    });
+  }
+
+  function openTimeJumpSheet(focusMonth) {
+    if (!state.posts.length) return;
+    if (focusMonth) state.activeMonthKey = focusMonth;
+    state.timeJumpOpen = true;
+    renderTimeJumpSheet();
+    els.timejumpSheet.style.transform = "";
+    els.timejumpSheet.classList.add("is-open");
+    els.timejumpSheet.setAttribute("aria-hidden", "false");
+    setChromeState("expanded");
+  }
+
+  function closeTimeJumpSheet() {
+    if (!state.timeJumpOpen) return;
+    state.timeJumpOpen = false;
+    els.timejumpSheet.style.transform = "";
+    els.timejumpSheet.classList.remove("is-open", "is-dragging");
+    els.timejumpSheet.setAttribute("aria-hidden", "true");
+  }
+
+  // SPT 26.3: Separate inner list scroll vs handle drag-down close
+  function wireTimeJumpDragClose() {
+    if (!els.tjDragHandle || !els.timejumpSheet) return;
+    let dragging = false;
+    let startY = 0;
+    let curDy = 0;
+
+    function onStart(ev) {
+      if (!state.timeJumpOpen) return;
+      if (ev.target.closest(".tj-body") && els.tjBody.scrollTop > 0) return;
+      dragging = true;
+      startY = ev.clientY;
+      curDy = 0;
+      els.timejumpSheet.classList.add("is-dragging");
+    }
+
+    function onMove(ev) {
+      if (!dragging) return;
+      curDy = Math.max(0, ev.clientY - startY);
+      els.timejumpSheet.style.transform = `translate3d(-50%, ${curDy.toFixed(1)}px, 0)`;
+    }
+
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      els.timejumpSheet.classList.remove("is-dragging");
+      if (curDy > 80) {
+        closeTimeJumpSheet();
+      } else {
+        els.timejumpSheet.style.transform = "";
+      }
+    }
+
+    els.tjDragHandle.addEventListener("pointerdown", onStart);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+  }
+
+  // ---------- Search & Four-Stage Real Import Stream (SPT 22.1 + 22.3 + 24) ----------
+
+  function setImportProgressStage(stageId) {
+    if (!els.importProgress) return;
+    if (!stageId) {
+      els.importProgress.classList.add("hidden");
+      return;
+    }
+    els.importProgress.classList.remove("hidden");
+    const activeIdx = IMPORT_STAGES.indexOf(stageId);
+    const items = els.importProgress.querySelectorAll(".imp-stage");
+    for (let i = 0; i < items.length; i++) {
+      const li = items[i];
+      li.classList.toggle("is-done", stageId === "done" || i < activeIdx);
+      li.classList.toggle("is-active", stageId !== "done" && i === activeIdx);
+    }
   }
 
   function runSearch() {
     const t0 = performance.now();
     state.filtered = Parser.searchPosts(state.posts, state.query, state.scope);
     state.lastSearchMs = performance.now() - t0;
+    state.deckIndex = 0;
     renderResults(false);
+    if (state.viewMode === "deck") renderDeckCard();
+    syncQuickBarLabels();
     return {
       total: state.filtered.length,
       ms: state.lastSearchMs,
@@ -978,24 +2417,47 @@
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
 
+    const mySeq = ++state.importSeq;
+    if (els.onboardingDialog && els.onboardingDialog.open) {
+      closeOnboardingModal(false);
+    }
+
+    setImportProgressStage("read");
     els.statusLine.textContent = t("parsing");
     els.statusLine.classList.remove("hidden");
 
     try {
-      const { posts, summary } = await Parser.parseImportInputs(files, state.posts);
+      const { posts, summary } = await Parser.parseImportInputs(files, state.posts, (stage) => {
+        if (mySeq === state.importSeq) setImportProgressStage(stage);
+      });
+      if (mySeq !== state.importSeq) return; // SPT 22.3 stale import isolation
+
       if (summary.filesProcessed.length === 0) {
+        setImportProgressStage(null);
         els.statusLine.textContent = t("importEmpty");
         return;
       }
+
+      setImportProgressStage("save");
       onArchiveLoaded(posts, summary);
       await savePostsToDb(state.posts, summary);
+      if (mySeq !== state.importSeq) return;
+
+      setImportProgressStage("done");
       els.statusLine.textContent = t("importDone")(summary);
+      setTimeout(() => {
+        if (mySeq === state.importSeq) setImportProgressStage(null);
+      }, 900);
     } catch (err) {
+      if (mySeq !== state.importSeq) return;
+      setImportProgressStage(null);
       els.statusLine.textContent = t("importErr")(err && err.message ? err.message : String(err));
     } finally {
       els.fileInput.value = "";
     }
   }
+
+  // ---------- Copy / Export / Clear ----------
 
   async function copyFilteredForAi() {
     if (state.filtered.length === 0) return;
@@ -1042,6 +2504,8 @@
   }
 
   async function handleClearAll() {
+    state.importSeq++;
+    setImportProgressStage(null);
     await clearDb();
     state.posts = [];
     state.filtered = [];
@@ -1049,6 +2513,7 @@
     state.sparkPost = null;
     state.query = "";
     state.scope = "all";
+    state.deckIndex = 0;
     els.searchInput.value = "";
     els.clearQueryBtn.classList.add("hidden");
     for (const btn of els.scopeButtons) {
@@ -1056,14 +2521,17 @@
       btn.classList.toggle("active", isAll);
       btn.setAttribute("aria-selected", isAll ? "true" : "false");
     }
+    syncScopeIndicator(false);
     els.statusLine.textContent = t("clearedMsg");
     els.statusLine.classList.remove("hidden");
+    setChromeState("expanded");
     updateStatsUi();
     renderResults(false);
     showToast(t("clearedMsg"));
   }
 
-  // Event wiring
+  // ---------- Event Wiring ----------
+
   els.dismissWebview.addEventListener("click", () => {
     els.webviewBanner.classList.add("hidden");
   });
@@ -1077,6 +2545,9 @@
   if (els.themeToggle) {
     els.themeToggle.addEventListener("click", toggleTheme);
   }
+
+  els.guideOpenBtn.addEventListener("click", () => openOnboardingModal(0, els.guideOpenBtn));
+  els.emptyGuideTrigger.addEventListener("click", () => openOnboardingModal(0, els.emptyGuideTrigger));
 
   els.pickFileBtn.addEventListener("click", () => els.fileInput.click());
   els.fileInput.addEventListener("change", (ev) => handleFiles(ev.target.files));
@@ -1096,10 +2567,28 @@
     }
   });
 
-  els.searchInput.addEventListener("input", () => {
+  // SPT 24 Chinese IME Composition Guard
+  els.searchInput.addEventListener("compositionstart", () => {
+    state.isComposing = true;
+    setChromeState("expanded");
+  });
+  els.searchInput.addEventListener("compositionend", () => {
+    state.isComposing = false;
     state.query = els.searchInput.value;
     els.clearQueryBtn.classList.toggle("hidden", !state.query);
     runSearch();
+  });
+  els.searchInput.addEventListener("focus", () => setChromeState("expanded"));
+  els.searchInput.addEventListener("input", () => {
+    if (state.isComposing) return;
+    state.query = els.searchInput.value;
+    els.clearQueryBtn.classList.toggle("hidden", !state.query);
+    runSearch();
+  });
+  els.searchInput.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && (state.isComposing || ev.isComposing)) {
+      ev.preventDefault();
+    }
   });
 
   els.clearQueryBtn.addEventListener("click", () => {
@@ -1118,18 +2607,91 @@
         b.classList.toggle("active", active);
         b.setAttribute("aria-selected", active ? "true" : "false");
       }
+      syncScopeIndicator(true);
       runSearch();
     });
   }
+
+  for (const btn of els.viewButtons) {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-view") || "timeline";
+      setViewMode(mode, true);
+    });
+  }
+
+  els.timejumpOpenBtn.addEventListener("click", () => {
+    if (state.timeJumpOpen) closeTimeJumpSheet();
+    else openTimeJumpSheet();
+  });
+  els.quickMonthBtn.addEventListener("click", () => openTimeJumpSheet(state.activeMonthKey));
+  els.vineCursor.addEventListener("click", () => openTimeJumpSheet(state.activeMonthKey));
+  els.tjCloseBtn.addEventListener("click", closeTimeJumpSheet);
+  els.tjClearAuthor.addEventListener("click", () => {
+    state.query = "";
+    els.searchInput.value = "";
+    els.clearQueryBtn.classList.add("hidden");
+    runSearch();
+    renderTimeJumpSheet();
+  });
+
+  els.quickSearchBtn.addEventListener("click", () => {
+    setChromeState("expanded");
+    els.searchInput.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
+    setTimeout(() => els.searchInput.focus(), 140);
+  });
+
+  els.quickTopBtn.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    setChromeState("expanded");
+  });
 
   els.copyAiBtn.addEventListener("click", copyFilteredForAi);
   els.downloadMdBtn.addEventListener("click", downloadFilteredMd);
   els.loadMoreBtn.addEventListener("click", loadNextBatch);
   els.clearDataBtn.addEventListener("click", handleClearAll);
 
-  for (const btn of els.guideShotButtons) {
-    btn.addEventListener("click", () => openGuideLightbox(btn));
+  // Memory Deck controls
+  els.deckPrevBtn.addEventListener("click", () => stepDeck(-1));
+  els.deckNextBtn.addEventListener("click", () => stepDeck(1));
+  els.deckShuffleBtn.addEventListener("click", shuffleDeck);
+  els.deckLocateBtn.addEventListener("click", locateCurrentDeckInTimeline);
+
+  // Onboarding Modal controls
+  for (const seg of els.obSegments) {
+    seg.addEventListener("click", () => renderOnboardingStep(Number(seg.getAttribute("data-step")) || 0, true));
   }
+  els.obArrowPrev.addEventListener("click", () => renderOnboardingStep(state.obStep - 1, true));
+  els.obArrowNext.addEventListener("click", () => renderOnboardingStep(state.obStep + 1, true));
+  els.obCloseBtn.addEventListener("click", () => closeOnboardingModal(true));
+  els.obPrevBtn.addEventListener("click", () => {
+    if (state.obStep === 0) closeOnboardingModal(true);
+    else renderOnboardingStep(state.obStep - 1, true);
+  });
+  els.obNextBtn.addEventListener("click", () => {
+    if (state.obStep < 4) renderOnboardingStep(state.obStep + 1, true);
+    else els.fileInput.click();
+  });
+  els.obDirectPick.addEventListener("click", () => els.fileInput.click());
+  els.obMuteBtn.addEventListener("click", () => {
+    storageSet("localStorage", OB_MUTE_KEY, "1");
+    closeOnboardingModal(true);
+    showToast(t("obMutedToast"));
+  });
+  els.onboardingDialog.addEventListener("click", (ev) => {
+    if (ev.target === els.onboardingDialog) closeOnboardingModal(true);
+  });
+  els.onboardingDialog.addEventListener("cancel", () => {
+    storageSet("sessionStorage", OB_SEEN_KEY, "1");
+  });
+
+  for (const zoomBtn of document.querySelectorAll(".ob-img-zoom")) {
+    zoomBtn.addEventListener("click", () => {
+      const src = zoomBtn.getAttribute("data-src") || "";
+      const key = zoomBtn.getAttribute("data-caption-key") || "";
+      openGuideLightbox(src, key && typeof t(key) === "string" ? t(key) : "");
+    });
+  }
+
   if (els.lightboxClose) {
     els.lightboxClose.addEventListener("click", closeGuideLightbox);
   }
@@ -1139,7 +2701,56 @@
     });
   }
 
-  // Expose read-only test diagnostics hook (numeric/metadata only, no secrets)
+  // Global keyboard navigation (Onboarding arrows, Memory Deck arrows, Time Jump Escape)
+  window.addEventListener("keydown", (ev) => {
+    if (els.lightboxDialog && els.lightboxDialog.open) return;
+
+    if (els.onboardingDialog && els.onboardingDialog.open) {
+      if (ev.key === "ArrowRight") {
+        ev.preventDefault();
+        renderOnboardingStep(state.obStep + 1, true);
+      } else if (ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        renderOnboardingStep(state.obStep - 1, true);
+      }
+      return;
+    }
+
+    if (ev.key === "Escape" && state.timeJumpOpen) {
+      ev.preventDefault();
+      closeTimeJumpSheet();
+      return;
+    }
+
+    if (
+      state.viewMode === "deck" &&
+      document.activeElement !== els.searchInput &&
+      !ev.metaKey &&
+      !ev.ctrlKey &&
+      !ev.altKey
+    ) {
+      if (ev.key === "ArrowRight") {
+        ev.preventDefault();
+        stepDeck(1);
+      } else if (ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        stepDeck(-1);
+      }
+    }
+  });
+
+  window.addEventListener("scroll", scheduleScrollFrame, { passive: true });
+  window.addEventListener("resize", () => {
+    syncScopeIndicator(false);
+    syncViewIndicator(false);
+    scheduleScrollFrame();
+  });
+
+  wireOnboardingSwipe();
+  wireDeckSwipe();
+  wireTimeJumpDragClose();
+
+  // Read-only test diagnostics hook (numeric/state metadata only, zero secrets)
   window.__threadsOfflineDebug = {
     getStats: () => ({
       totalPosts: state.posts.length,
@@ -1149,17 +2760,32 @@
       lastSummary: state.lastSummary,
       monthGroups: state.monthCounts.size,
       theme: effectiveTheme(),
+      chromeState: state.chromeState,
+      viewMode: state.viewMode,
+      deckIndex: state.deckIndex,
+      activeMonthKey: state.activeMonthKey,
+      timeJumpOpen: state.timeJumpOpen,
+      onboardingOpen: !!(els.onboardingDialog && els.onboardingDialog.open),
+      onboardingStep: state.obStep,
       sparkVisible: !els.spark.classList.contains("hidden"),
+      topAuthorsCount: state.topAuthors.length,
+      hasReverseThemeClass: document.documentElement.classList.contains("theme-transition-reverse"),
     }),
+    avatarGlyph,
     runSearch,
     clearAll: handleClearAll,
+    openOnboarding: (s) => openOnboardingModal(s || 0),
+    setViewMode,
+    openTimeJump: () => openTimeJumpSheet(),
   };
 
   // Boot
   initTheme();
   detectInAppWebView();
   initLoadMoreObserver();
+  initVineObservers();
   applyI18n();
+
   loadPostsFromDb()
     .then(({ posts, summary }) => {
       if (posts.length > 0) {
@@ -1168,9 +2794,27 @@
           els.statusLine.textContent = t("importDone")(summary);
           els.statusLine.classList.remove("hidden");
         }
+      } else if (
+        storageGet("sessionStorage", OB_SEEN_KEY) !== "1" &&
+        storageGet("localStorage", OB_MUTE_KEY) !== "1"
+      ) {
+        setTimeout(() => {
+          if (state.posts.length === 0 && !els.onboardingDialog.open) {
+            openOnboardingModal(0, els.guideOpenBtn);
+          }
+        }, 120);
       }
     })
     .catch(() => {
-      // IndexedDB unavailable in private mode; in-memory mode still works
+      if (
+        storageGet("sessionStorage", OB_SEEN_KEY) !== "1" &&
+        storageGet("localStorage", OB_MUTE_KEY) !== "1"
+      ) {
+        setTimeout(() => {
+          if (state.posts.length === 0 && !els.onboardingDialog.open) {
+            openOnboardingModal(0, els.guideOpenBtn);
+          }
+        }, 120);
+      }
     });
 })();

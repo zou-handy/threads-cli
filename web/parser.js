@@ -540,7 +540,9 @@
     return { added: addedInScope, updated: updatedInScope };
   }
 
-  async function parseImportInputs(files, existingRecords) {
+  async function parseImportInputs(files, existingRecords, onStage) {
+    const emit = typeof onStage === "function" ? onStage : () => {};
+    emit("read");
     const recordsMap = new Map();
     for (const rec of existingRecords || []) {
       recordsMap.set(rec.code, {
@@ -556,10 +558,12 @@
       const lower = String(file.name || "").toLowerCase();
       if (lower.endsWith(".zip")) {
         const buf = await file.arrayBuffer();
+        emit("extract");
         const { candidates, skipped } = await extractTargetJsonsFromZip(buf);
         rawCandidates.push(...candidates);
         filesSkipped += skipped;
       } else if (lower.endsWith(".json")) {
+        emit("extract");
         const txt = await file.text();
         rawCandidates.push({ name: file.name, text: txt });
       } else {
@@ -567,6 +571,7 @@
       }
     }
 
+    emit("merge");
     const orderRank = { saved: 0, liked: 1, threads: 2 };
     const classified = [];
     for (const cand of rawCandidates) {
@@ -679,7 +684,8 @@
     ];
     for (let i = 0; i < posts.length; i++) {
       const p = posts[i];
-      const author = p.username ? `@${p.username}` : "@unknown";
+      const isSelf = p.username === "self" && Array.isArray(p.scopes) && p.scopes.includes("threads");
+      const author = isSelf ? "My thread" : (p.username ? `@${p.username}` : "Saved excerpt");
       const timePart = p.timestamp ? ` (${p.timestamp})` : "";
       const scopePart = p.scopes.length ? ` [${p.scopes.join(", ")}]` : "";
       lines.push(`## ${i + 1}. ${author}${timePart}${scopePart}`);

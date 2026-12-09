@@ -10,6 +10,14 @@
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-at-mouse" viewBox="0 0 24 24">
+      <path d="M15.8 11.6c0 2.1-1.6 3.6-3.9 3.6-2.4 0-4.1-1.6-4.1-3.8 0-2.3 1.9-4.1 4.4-4.1 2.2 0 3.7 1.3 4.8 3.2.5.8.2 1.7-.7 1.9-1 .2-1.8-.3-2.3-.9M18.6 14.8c-1.4 3.1-4.6 4.7-8.2 4.1-3.9-.6-6.6-4-6.3-8 .3-4.2 3.8-7.4 8-7.4 4.1 0 7.4 2.9 7.8 6.8"/>
+      <path d="M9.6 7.5a1.5 1.5 0 1 1 2.2-1.6M13.2 7.2a1.4 1.4 0 1 1 2.1-.9"/>
+      <circle cx="14.5" cy="10.4" r="0.85" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-vine-leaf" viewBox="0 0 24 24">
+      <path d="M6.5 17.5C6.5 10.5 11.5 6 18 5.5c-.5 6.5-5 11.5-11.5 12ZM6.5 17.5 13 11"/>
+    </symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></symbol>
@@ -20,7 +28,10 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6.2A2.2 2.2 0 0 0 13.3 4H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7.5 11 12 15.5l4.5-4.5M4.5 19.5h15"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6.2v5.3c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6.2Z"/><path d="m9.2 12 2 2 3.8-3.8"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h12.5v14H6a1.5 1.5 0 0 0-1.5 1.5Zm0 14A1.5 1.5 0 0 0 6 21h12.5v-3"/></symbol>
     <symbol id="i-rewind" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8"/><path d="M12 8v4.3l2.8 1.7"/></symbol>
@@ -30,15 +41,23 @@
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="M14.5 5.5l4 4M4 20l1-4.6L16 4.4a1.4 1.4 0 0 1 2 0l1.6 1.6a1.4 1.4 0 0 1 0 2L8.6 19Z"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5 11 13M17 14v4a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V9.5a2 2 0 0 1 2-2h4"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v5M12 16.2v.1"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 9.5h17M8 3.2v3.2M16 3.2v3.2"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5 3.5 8 12 12.5 20.5 8 12 3.5Z"/><path d="M3.5 12.5 12 17l8.5-4.5M3.5 17 12 21.5 20.5 17"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></symbol>
   </svg>
 
-  <header class="nav">
+  <header class="nav" id="top-nav">
     <div class="nav-inner">
       <div class="nav-brand">
-        <span class="brand-mark" aria-hidden="true"><svg class="ic"><use href="#i-archive"/></svg></span>
+        <span class="brand-mark" aria-hidden="true"><svg class="ic ic-thin"><use href="#i-at-mouse"/></svg></span>
         <span class="brand-name">threads-cli</span>
       </div>
       <div class="nav-actions">
+        <button type="button" id="guide-open-btn" class="nav-guide-btn" aria-label="Export guide" title="Export guide">
+          <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>
+          <span class="nav-guide-label" data-i18n="guideOpenBtn">导出教程</span>
+        </button>
         <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle light / dark theme" title="Light / Dark">
           <svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg>
           <svg class="ic ic-sun" aria-hidden="true"><use href="#i-sun"/></svg>
@@ -50,6 +69,24 @@
       </div>
     </div>
   </header>
+
+  <div id="quick-bar" class="quick-bar" role="region" aria-label="Quick navigation" aria-hidden="true">
+    <div class="quick-bar-inner">
+      <button type="button" id="quick-month-btn" class="qb-month-btn" disabled>
+        <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+        <span id="quick-month-slot" class="partial-slot" data-i18n="timeJumpShort">时光跳跃</span>
+        <svg class="ic qb-chev" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </button>
+      <button type="button" id="quick-search-btn" class="qb-search-btn">
+        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <span id="quick-search-text" data-i18n="quickSearchHint">搜索回忆…</span>
+      </button>
+      <button type="button" id="quick-top-btn" class="qb-top-btn" aria-label="Back to top" title="Back to top">
+        <svg class="ic ic-thin" aria-hidden="true"><use href="#i-at-mouse"/></svg>
+        <svg class="ic qb-up-ic" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+      </button>
+    </div>
+  </div>
 
   <div class="app-shell">
     <div id="webview-banner" class="banner hidden" role="alert">
@@ -71,7 +108,7 @@
           </p>
         </div>
         <div class="profile-avatar" aria-hidden="true">
-          <svg class="ic"><use href="#i-rewind"/></svg>
+          <svg class="ic ic-thin"><use href="#i-at-mouse"/></svg>
         </div>
       </div>
       <p class="profile-bio" data-i18n="appSubtitle">在手机浏览器本地解析 Meta 官方导出 ZIP，毫秒检索收藏、点赞与原创帖。</p>
@@ -103,45 +140,16 @@
         <button type="button" id="clear-data-btn" class="btn btn-quiet-danger hidden">
           <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearAll">清空本地数据</span>
         </button>
+        <button type="button" id="empty-guide-trigger" class="inline-guide-link" data-i18n="emptyGuideLink">还没导出？看 5 步截图指南 →</button>
       </div>
+      <ol id="import-progress" class="import-progress hidden" aria-label="Import progress">
+        <li class="imp-stage" data-stage="read"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageRead">读取文件</span></li>
+        <li class="imp-stage" data-stage="extract"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageExtract">解压筛选</span></li>
+        <li class="imp-stage" data-stage="merge"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageMerge">修复合并</span></li>
+        <li class="imp-stage" data-stage="save"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageSave">本地索引</span></li>
+      </ol>
       <div id="status-line" class="status-line hidden" aria-live="polite"></div>
     </section>
-
-    <details class="guide-card" id="export-guide">
-      <summary class="guide-summary">
-        <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>
-        <span class="guide-summary-text" data-i18n="guideTitle">手机图文教程：5 步导出官方 JSON ZIP</span>
-        <svg class="ic chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
-      </summary>
-      <ol class="guide-steps">
-        <li data-i18n="guideStep1">打开 Threads App → 右上角菜单「设置」→ 顶部「Meta 账户」→「你的信息和权限」→「导出你的信息」（勿点最底部「应用连接」）。</li>
-        <li data-i18n="guideStep2">点「创建导出任务」→ 仅选 Threads 主页（自动进入「导出到设备 · 一次」）→ 务必把「格式」从默认 HTML 改为 JSON（日期范围可改全部时间、画质选低）→ 开始导出。</li>
-        <li data-i18n="guideStep3">收到通知后下载 ZIP 到手机，回到本页点「选择导出 ZIP / JSON」，即可在飞行模式下本地秒搜。</li>
-      </ol>
-      <p class="guide-gallery-hint" data-i18n="guideGalleryHint">左右滑动查看 5 步真机图示 · 点击可放大</p>
-      <div class="guide-gallery" role="list" aria-label="Visual export steps">
-        <button type="button" class="guide-shot-btn" role="listitem" data-src="./assets/guide-step-1.webp" data-caption-key="guideShot1">
-          <img class="guide-shot-img" src="./assets/guide-step-1.webp" alt="Step 1: Threads Settings to Meta Account" width="540" height="618" loading="lazy">
-          <span class="guide-shot-meta"><span class="guide-shot-badge">1</span><span class="guide-shot-cap" data-i18n="guideShot1">设置 → Meta 账户</span></span>
-        </button>
-        <button type="button" class="guide-shot-btn" role="listitem" data-src="./assets/guide-step-2.webp" data-caption-key="guideShot2">
-          <img class="guide-shot-img" src="./assets/guide-step-2.webp" alt="Step 2: Your information and permissions to Export your information" width="540" height="710" loading="lazy">
-          <span class="guide-shot-meta"><span class="guide-shot-badge">2</span><span class="guide-shot-cap" data-i18n="guideShot2">信息与权限 → 导出</span></span>
-        </button>
-        <button type="button" class="guide-shot-btn" role="listitem" data-src="./assets/guide-step-3.webp" data-caption-key="guideShot3">
-          <img class="guide-shot-img" src="./assets/guide-step-3.webp" alt="Step 3: Select Threads profile" width="540" height="570" loading="lazy">
-          <span class="guide-shot-meta"><span class="guide-shot-badge">3</span><span class="guide-shot-cap" data-i18n="guideShot3">仅选 Threads 主页</span></span>
-        </button>
-        <button type="button" class="guide-shot-btn" role="listitem" data-src="./assets/guide-step-4.webp" data-caption-key="guideShot4">
-          <img class="guide-shot-img" src="./assets/guide-step-4.webp" alt="Step 4: Open Format option on export settings" width="540" height="1055" loading="lazy">
-          <span class="guide-shot-meta"><span class="guide-shot-badge">4</span><span class="guide-shot-cap" data-i18n="guideShot4">点「格式」(默认HTML)</span></span>
-        </button>
-        <button type="button" class="guide-shot-btn" role="listitem" data-src="./assets/guide-step-5.webp" data-caption-key="guideShot5">
-          <img class="guide-shot-img" src="./assets/guide-step-5.webp" alt="Step 5: Choose JSON format and save" width="540" height="570" loading="lazy">
-          <span class="guide-shot-meta"><span class="guide-shot-badge">5</span><span class="guide-shot-cap" data-i18n="guideShot5">务必改选 JSON 保存</span></span>
-        </button>
-      </div>
-    </details>
 
     <section class="search-panel" id="search-panel">
       <div class="search-box-wrap">
@@ -152,7 +160,8 @@
         </button>
       </div>
 
-      <div class="scope-tabs" role="tablist" aria-label="Scope filter">
+      <div class="scope-tabs" id="scope-tabs" role="tablist" aria-label="Scope filter">
+        <span class="tab-indicator" id="scope-indicator" aria-hidden="true"></span>
         <button type="button" class="tab active" data-scope="all" role="tab" aria-selected="true" data-i18n="scopeAll">全部</button>
         <button type="button" class="tab" data-scope="saved" role="tab" aria-selected="false" data-i18n="scopeSaved">收藏</button>
         <button type="button" class="tab" data-scope="liked" role="tab" aria-selected="false" data-i18n="scopeLiked">点赞</button>
@@ -162,6 +171,18 @@
       <div class="toolbar">
         <div class="result-meta" id="result-meta"></div>
         <div class="action-bar">
+          <div class="view-switch hidden" id="view-switch" role="group" aria-label="View mode">
+            <span class="view-indicator" id="view-indicator" aria-hidden="true"></span>
+            <button type="button" id="view-timeline-btn" class="view-btn active" data-view="timeline" aria-pressed="true">
+              <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="viewTimeline">时间轴</span>
+            </button>
+            <button type="button" id="view-deck-btn" class="view-btn" data-view="deck" aria-pressed="false">
+              <svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span data-i18n="viewDeck">抽卡</span>
+            </button>
+          </div>
+          <button type="button" id="timejump-open-btn" class="btn btn-pill hidden">
+            <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span data-i18n="timeJumpShort">时光跳跃</span>
+          </button>
           <button type="button" id="copy-ai-btn" class="btn btn-pill" disabled>
             <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyForAi">复制给 AI</span>
           </button>
@@ -174,6 +195,32 @@
 
     <aside id="memory-spark" class="spark hidden" aria-live="polite"></aside>
 
+    <section id="memory-deck" class="deck-shell hidden" aria-label="Memory Deck">
+      <div class="deck-header">
+        <span id="deck-counter" class="deck-counter"></span>
+        <button type="button" id="deck-locate-btn" class="btn btn-pill">
+          <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="deckLocate">在时间轴定位</span>
+        </button>
+      </div>
+      <div class="deck-stage" id="deck-stage">
+        <div class="deck-ghost deck-ghost-2" aria-hidden="true"></div>
+        <div class="deck-ghost deck-ghost-1" aria-hidden="true"></div>
+        <article class="deck-card" id="deck-card"></article>
+      </div>
+      <div class="deck-controls">
+        <button type="button" id="deck-prev-btn" class="btn btn-pill">
+          <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg><span data-i18n="deckPrev">上一条</span>
+        </button>
+        <button type="button" id="deck-shuffle-btn" class="btn btn-pill deck-shuffle-btn">
+          <svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg><span data-i18n="deckShuffle">随机一张</span>
+        </button>
+        <button type="button" id="deck-next-btn" class="btn btn-pill">
+          <span data-i18n="deckNext">下一条</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        </button>
+      </div>
+      <p class="deck-hint" data-i18n="deckHint">左右滑切卡片 · 键盘 ← / → 翻阅</p>
+    </section>
+
     <main id="results-list" class="results-list" aria-live="polite"></main>
 
     <div id="load-more-wrap" class="load-more-wrap hidden">
@@ -184,6 +231,91 @@
       <p data-i18n="footerNote">开源项目 threads-cli · 纯静态前端零后端 · 所有数据仅保存在当前浏览器 IndexedDB，随时可一键清空。</p>
     </footer>
   </div>
+
+  <button type="button" id="vine-mouse-cursor" class="vine-mouse-cursor hidden" aria-label="Time Jump" title="Time Jump">
+    <svg class="ic ic-thin" aria-hidden="true"><use href="#i-at-mouse"/></svg>
+  </button>
+
+  <aside id="timejump-sheet" class="timejump-sheet" role="region" aria-labelledby="tj-title" aria-hidden="true">
+    <div class="tj-handle-bar" id="tj-drag-handle" aria-hidden="true"><span class="tj-handle-pill"></span></div>
+    <div class="tj-head">
+      <div class="tj-title-wrap">
+        <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
+        <h2 id="tj-title" class="tj-title" data-i18n="timeJumpTitle">时光跳跃</h2>
+      </div>
+      <button type="button" id="tj-close-btn" class="icon-btn tj-close-btn" aria-label="Close">
+        <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <div class="tj-body" id="tj-body">
+      <div class="tj-section" id="tj-authors-section">
+        <div class="tj-section-head">
+          <span class="tj-section-label" data-i18n="topAuthorsLabel">高频作者</span>
+          <button type="button" id="tj-clear-author" class="tj-clear-link hidden" data-i18n="clearAuthorFilter">清除筛选</button>
+        </div>
+        <div id="tj-authors" class="tj-authors"></div>
+      </div>
+      <div class="tj-section">
+        <div class="tj-section-head">
+          <span class="tj-section-label" data-i18n="monthHeatmapLabel">按年月直达</span>
+          <span id="tj-months-meta" class="tj-section-meta"></span>
+        </div>
+        <div id="tj-months" class="tj-months"></div>
+      </div>
+    </div>
+  </aside>
+
+  <dialog id="onboarding-dialog" class="onboarding-dialog" aria-labelledby="ob-step-title">
+    <div class="ob-top">
+      <div class="ob-progress" id="ob-progress" role="tablist" aria-label="Export guide steps">
+        <button type="button" class="ob-seg active" data-step="0" role="tab" aria-selected="true" aria-label="Step 1"></button>
+        <button type="button" class="ob-seg" data-step="1" role="tab" aria-selected="false" aria-label="Step 2"></button>
+        <button type="button" class="ob-seg" data-step="2" role="tab" aria-selected="false" aria-label="Step 3"></button>
+        <button type="button" class="ob-seg" data-step="3" role="tab" aria-selected="false" aria-label="Step 4"></button>
+        <button type="button" class="ob-seg" data-step="4" role="tab" aria-selected="false" aria-label="Step 5"></button>
+      </div>
+      <span id="ob-counter" class="ob-counter">1 / 5</span>
+      <button type="button" id="ob-close-btn" class="icon-btn ob-close-btn" aria-label="Close">
+        <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="ob-stage" id="ob-viewport">
+      <button type="button" id="ob-arrow-prev" class="ob-side-btn ob-side-prev" aria-label="Previous step">
+        <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+      </button>
+      <div class="ob-track" id="ob-track">
+        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-1.webp" data-caption-key="guideShot1"><img class="ob-img" src="./assets/guide-step-1.webp" alt="Step 1: Threads Settings to Meta Account" width="540" height="618" loading="eager"></button></div>
+        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-2.webp" data-caption-key="guideShot2"><img class="ob-img" src="./assets/guide-step-2.webp" alt="Step 2: Your information and permissions to Export your information" width="540" height="710" loading="lazy"></button></div>
+        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-3.webp" data-caption-key="guideShot3"><img class="ob-img" src="./assets/guide-step-3.webp" alt="Step 3: Select Threads profile" width="540" height="570" loading="lazy"></button></div>
+        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-4.webp" data-caption-key="guideShot4"><img class="ob-img" src="./assets/guide-step-4.webp" alt="Step 4: Switch default HTML format to JSON" width="540" height="1055" loading="lazy"></button></div>
+        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-5.webp" data-caption-key="guideShot5"><img class="ob-img" src="./assets/guide-step-5.webp" alt="Step 5: Select JSON and save" width="540" height="570" loading="lazy"></button></div>
+      </div>
+      <button type="button" id="ob-arrow-next" class="ob-side-btn ob-side-next" aria-label="Next step">
+        <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+      </button>
+    </div>
+
+    <div class="ob-copy">
+      <h2 id="ob-step-title" class="ob-step-title"></h2>
+      <p id="ob-step-desc" class="ob-step-desc"></p>
+      <div id="ob-warn-box" class="ob-warn hidden" role="note">
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+        <span id="ob-warn-text"></span>
+      </div>
+    </div>
+
+    <div class="ob-footer">
+      <div class="ob-actions">
+        <button type="button" id="ob-prev-btn" class="btn btn-pill ob-btn-sec"></button>
+        <button type="button" id="ob-next-btn" class="btn btn-primary ob-btn-pri"></button>
+      </div>
+      <div class="ob-sub-links">
+        <button type="button" id="ob-direct-pick" class="ob-link-strong" data-i18n="obDirectPick">已下好 ZIP？立即选择文件</button>
+        <button type="button" id="ob-mute-btn" class="ob-link-muted" data-i18n="obMute">下次不再自动弹出</button>
+      </div>
+    </div>
+  </dialog>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
