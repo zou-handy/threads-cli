@@ -1,10 +1,11 @@
 # threads-cli
 
 [![CI](https://github.com/zou-handy/threads-cli/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zou-handy/threads-cli/actions/workflows/ci.yml)
+[![Pages](https://github.com/zou-handy/threads-cli/actions/workflows/pages.yml/badge.svg?branch=main)](https://zou-handy.github.io/threads-cli/)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](https://pypi.org/project/threads-cli/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green.svg)](./LICENSE)
 
-A read-only, terminal-first Meta Threads CLI and Python library for humans and AI agents (Claude Code, Cursor, Antigravity, MCP): read public profiles, posts, replies, reposts, and search with **zero login by default**, plus **opt-in local session reuse** for exporting your own Saved & Liked collections, **offline Meta Data Export import**, and **SQLite FTS5 millisecond local search**.
+A read-only, terminal-first Meta Threads CLI and Python library for humans and AI agents (Claude Code, Cursor, Antigravity, MCP): read public profiles, posts, replies, reposts, and search with **zero login by default**, plus **opt-in local session reuse** for exporting your own Saved & Liked collections, **offline Meta Data Export import**, **SQLite FTS5 millisecond local search**, and a **100% offline mobile web search page** ([https://zou-handy.github.io/threads-cli/](https://zou-handy.github.io/threads-cli/)).
 
 [English](#english) | [中文](#中文)
 
@@ -23,6 +24,13 @@ A read-only, terminal-first Meta Threads CLI and Python library for humans and A
 - **Read-Only & Fail-Closed Compliance**: Zero write/mutation endpoints (no auto-posting, liking, replying, or unsaving). Authenticated requests enforce minimum pacing (`--delay >= 1.5s`), page caps, Chrome-aligned TLS/UA (`curl_cffi>=0.15.0`), and immediate circuit-breakers on HTTP 401/403/429, `/login`, `/challenge`, CAPTCHA interstitials, or GraphQL rate limits — **never attempts bypass**.
 - **Owner-Only XDG Secret & Archive Hygiene**: Sessions live at `$XDG_CONFIG_HOME/threads-cli/session.json` and archives at `$XDG_DATA_HOME/threads-cli/archive.db` with `0700` directories, `0600` files, and `O_NOFOLLOW` symlink defense. Neither CLI output nor exceptions ever emit plaintext tokens.
 - **Agent-First Structured Output**: Unified `{ok, schema_version: "1", data, pagination?, error?}` envelope ([SCHEMA.md](./SCHEMA.md)). Non-TTY stdout automatically defaults to YAML; use `--json`, `--yaml`, `--md`, `-c/--compact`, and `-o/--out`.
+
+### Offline Mobile Web Search (No Terminal Needed)
+
+Not using a terminal? Open the zero-backend static page directly on your phone or desktop:
+
+- Live page: **[https://zou-handy.github.io/threads-cli/](https://zou-handy.github.io/threads-cli/)** (source in [`web/`](./web))
+- Strict CSP (`connect-src 'none'`, zero external CDNs, works in airplane mode) — parses your Meta Threads export ZIP locally via native `DecompressionStream('deflate-raw')`, skips `messages/inbox/*`, repairs Meta UTF-8 mojibake, cross-merges Saved + Liked posts, persists to local IndexedDB with one-click clear, and copies filtered compact Markdown for AI.
 
 ### Installation
 
@@ -150,6 +158,13 @@ with ArchiveStore(get_archive_db_path()) as store:
 - **严格只读与安全熔断**：不含任何发帖、点赞、回复、取消收藏等写操作；登录态请求强制最低节流间隔（`--delay >= 1.5s`）、页数上限与 Chrome TLS 指纹对齐（`curl_cffi>=0.15.0`）；遇 HTTP 401/403/429、`/login`、`/challenge`、人机验证或 GraphQL 限流即刻熔断报错，**严禁任何绕过逻辑**。
 - **属主独占 XDG 凭证与归档隔离**：登录态默认存于 `$XDG_CONFIG_HOME/threads-cli/session.json`，归档库默认存于 `$XDG_DATA_HOME/threads-cli/archive.db`，均强制目录 `0700`、文件 `0600` 与 `O_NOFOLLOW` 防符号链接写入，全程零明文输出。
 - **Agent 友好机读契约**：统一 `{ok, schema_version: "1", data, pagination?, error?}` 信封（见 [SCHEMA.md](./SCHEMA.md)），非 TTY 自动 YAML，支持 `-c/--compact` 省 Token 裁剪、`--json`、`--md`、`-o/--out` 与 `SKILL.md` / `doctor`。
+
+### 手机离线搜藏网页版（免命令行 · 零上传）
+
+不想敲命令行？直接在手机或电脑系统浏览器打开纯前端静态页：
+
+- 在线入口：**[https://zou-handy.github.io/threads-cli/](https://zou-handy.github.io/threads-cli/)**（源码位于 [`web/`](./web)）
+- 严格 CSP（`connect-src 'none'`、零外部 CDN、飞行模式可用）：浏览器原生流式解压 Meta 官方导出 ZIP，自动跳过私信 `messages/inbox/*`、幂等修复中文乱码、跨集合互补合并收藏与点赞，本地 IndexedDB 持久化并支持一键清空与「复制筛选结果给 AI（精简 Markdown）」。
 
 ### 安装
 

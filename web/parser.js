@@ -1,0 +1,719 @@
+/* Zero-dependency pure-JS Meta Threads Data Export parser + ZIP reader.
+ * Mirrors threads_cli/export_importer.py rules:
+ *  - Zero external CDN or network calls (works under CSP connect-src 'none')
+ *  - Supports ZIP (STORE + DEFLATE via native DecompressionStream('deflate-raw')) and standalone JSON
+ *  - Strictly skips messages/inbox/* and non-post private account files
+ *  - Idempotent Meta Latin-1 UTF-8 double-encoding (mojibake) repair
+ *  - Never stores fixed "👍" like placeholder as post text
+ *  - Cross-scope complementary merge by post code (saved Caption + liked author & canonical URL)
+ */
+(function (root) {
+  "use strict";
+
+  const SKIP_PATH_FRAGMENTS = [
+    "messages/",
+    "inbox/",
+    "ads_information/",
+    "login_and_profile_creation/",
+    "settings/",
+    "media/",
+    "personal_information.json",
+    "followers.json",
+    "following.json",
+    "recently_unfollowed_profiles.json",
+    "interest_feeds_on_threads.json",
+    "not_interested",
+    "your_drafts.json",
+    "archived_threads.json",
+  ];
+
+  const POST_URL_RE =
+    /https?:\/\/(?:www\.)?threads\.(?:com|net)\/(?:@([A-Za-z0-9._-]+)\/post\/|t\/)([A-Za-z0-9_-]+)/i;
+
+  const S2T_SRC =
+    "产经习运营业务发计设术软脑网络数据验证评测码员师厂岗职历简录频视语词问题复杂逻辑统构优化资" +
+    "销户买卖钱赚跃节动讯团队华为机学课书写读听说讲谈论观点线实际现场应联协调沟报档标准规划战" +
+    "竞争态势长转换闭环链阶层类专项补错误败胜权责义价质稳险难轻单打开关进选择决断帮觉识认记忆" +
+    "绘图画显隐检寻获传输载装备终键盘响迟缓冲帧宽带无从与仅虽这个们么样没还会对时间过来见给让" +
+    "变处释话讨荐广货铺医药养锻炼护脏脉压劳烦虑郁紧张松兴欢乐爱骂梦戏电剧车飞铁桥门厅馆园绩奖" +
+    "赛亲妈爷导监总东创伙递签约辞离涨赔亏税账汇兑贷债边区县镇乡沪湾陆亚欧国当艺灵审镜头辑制弹" +
+    "赞丝号议条违举级";
+  const S2T_DST =
+    "產經習運營業務發計設術軟腦網絡數據驗證評測碼員師廠崗職歷簡錄頻視語詞問題複雜邏輯統構優化資" +
+    "銷戶買賣錢賺躍節動訊團隊華為機學課書寫讀聽說講談論觀點線實際現場應聯協調溝報檔標準規劃戰" +
+    "競爭態勢長轉換閉環鏈階層類專項補錯誤敗勝權責義價質穩險難輕單打開關進選擇決斷幫覺識認記憶" +
+    "繪圖畫顯隱檢尋獲傳輸載裝備終鍵盤響遲緩衝幀寬帶無從與僅雖這個們麼樣沒還會對時間過來見給讓" +
+    "變處釋話討薦廣貨鋪醫藥養鍛煉護臟脈壓勞煩慮鬱緊張鬆興歡樂愛罵夢戲電劇車飛鐵橋門廳館園績獎" +
+    "賽親媽爺導監總東創夥遞簽約辭離漲賠虧稅賬匯兌貸債邊區縣鎮鄉滬灣陸亞歐國當藝靈審鏡頭輯製彈" +
+    "讚絲號議條違舉級";
+  const S2T_MAP = new Map();
+  for (let i = 0; i < S2T_SRC.length; i++) {
+    S2T_MAP.set(S2T_SRC[i], S2T_DST[i]);
+  }
+
+  function toTraditionalHint(text) {
+    if (!text) return "";
+    let out = "";
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      out += S2T_MAP.get(ch) || ch;
+    }
+    return out;
+  }
+
+  const UTF8_FATAL_DECODER = new TextDecoder("utf-8", { fatal: true });
+  const UTF8_LENIENT_DECODER = new TextDecoder("utf-8", { fatal: false });
+  const UTF8_ENCODER = new TextEncoder();
+
+  function decodeMetaMojibake(text) {
+    if (!text || typeof text !== "string") return "";
+    let hasHighLatin = false;
+    let allLatin1 = true;
+    for (let i = 0; i < text.length; i++) {
+      const cp = text.charCodeAt(i);
+      if (cp >= 0x80 && cp <= 0xff) {
+        hasHighLatin = true;
+      } else if (cp > 0xff) {
+        allLatin1 = false;
+      }
+    }
+    if (!hasHighLatin) return text;
+
+    if (allLatin1) {
+      const bytes = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) {
+        bytes[i] = text.charCodeAt(i);
+      }
+      try {
+        return UTF8_FATAL_DECODER.decode(bytes);
+      } catch (_) {
+        // fall through to chunk repair
+      }
+    }
+
+    return text.replace(/[\x80-\xff]+/g, function (chunk) {
+      const bytes = new Uint8Array(chunk.length);
+      for (let i = 0; i < chunk.length; i++) {
+        bytes[i] = chunk.charCodeAt(i);
+      }
+      try {
+        return UTF8_FATAL_DECODER.decode(bytes);
+      } catch (_) {
+        return chunk;
+      }
+    });
+  }
+
+  // Pure-JS SHA-256 so synthetic export-self keys work deterministically even on file:// without crypto.subtle
+  const SHA256_K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ]);
+
+  function sha256Hex(str) {
+    const data = UTF8_ENCODER.encode(str);
+    const bitLen = data.length * 8;
+    const paddedLen = (((data.length + 9 + 63) >> 6) << 6);
+    const buf = new Uint8Array(paddedLen);
+    buf.set(data);
+    buf[data.length] = 0x80;
+    const view = new DataView(buf.buffer);
+    view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+    view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+    let h0 = 0x6a09e667;
+    let h1 = 0xbb67ae85;
+    let h2 = 0x3c6ef372;
+    let h3 = 0xa54ff53a;
+    let h4 = 0x510e527f;
+    let h5 = 0x9b05688c;
+    let h6 = 0x1f83d9ab;
+    let h7 = 0x5be0cd19;
+    const w = new Uint32Array(64);
+
+    for (let offset = 0; offset < paddedLen; offset += 64) {
+      for (let i = 0; i < 16; i++) {
+        w[i] = view.getUint32(offset + i * 4, false);
+      }
+      for (let i = 16; i < 64; i++) {
+        const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+        const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+
+    return [h0, h1, h2, h3, h4, h5, h6, h7]
+      .map((n) => n.toString(16).padStart(8, "0"))
+      .join("");
+  }
+
+  function formatUnixUtc(ts) {
+    const num = Number(ts);
+    if (!Number.isFinite(num) || num <= 0) {
+      return { timestamp: "", epoch: 0 };
+    }
+    const sec = num > 1e12 ? Math.floor(num / 1000) : Math.floor(num);
+    const d = new Date(sec * 1000);
+    if (Number.isNaN(d.getTime())) {
+      return { timestamp: "", epoch: 0 };
+    }
+    const yyyy = d.getUTCFullYear();
+    const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(d.getUTCDate()).padStart(2, "0");
+    const hh = String(d.getUTCHours()).padStart(2, "0");
+    const mi = String(d.getUTCMinutes()).padStart(2, "0");
+    return { timestamp: `${yyyy}-${mm}-${dd} ${hh}:${mi} UTC`, epoch: sec };
+  }
+
+  function extractCodeAndHandle(url) {
+    if (!url || typeof url !== "string") return { code: "", handle: "" };
+    const m = POST_URL_RE.exec(url);
+    if (!m) return { code: "", handle: "" };
+    return { handle: (m[1] || "").trim(), code: (m[2] || "").trim() };
+  }
+
+  function shouldSkipMember(relPath) {
+    const norm = String(relPath || "").replace(/\\/g, "/").toLowerCase().replace(/^\.\//, "");
+    if (!norm.endsWith(".json")) return true;
+    return SKIP_PATH_FRAGMENTS.some((frag) => norm.includes(frag));
+  }
+
+  function classifyJsonPayload(filename, data) {
+    const name = String(filename || "").toLowerCase();
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      if (Array.isArray(data.text_post_app_media_likes)) return "liked";
+      if (Array.isArray(data.text_post_app_text_posts)) return "threads";
+      if (Array.isArray(data.saved_saved_media)) return "saved";
+    }
+    if (Array.isArray(data) && (name.includes("saved_threads") || name.includes("saved_posts"))) {
+      return "saved";
+    }
+    if (Array.isArray(data) && data.length > 0 && data[0] && typeof data[0] === "object" && "label_values" in data[0]) {
+      return "saved";
+    }
+    return null;
+  }
+
+  function parseSavedThreadsJson(data) {
+    const out = [];
+    if (Array.isArray(data)) {
+      for (const entry of data) {
+        if (!entry || typeof entry !== "object") continue;
+        const { timestamp, epoch } = formatUnixUtc(entry.timestamp);
+        let url = "";
+        let caption = "";
+        let owner = "";
+        const lvs = Array.isArray(entry.label_values) ? entry.label_values : [];
+        for (const lv of lvs) {
+          if (!lv || typeof lv !== "object") continue;
+          const label = String(lv.label || "").trim().toLowerCase();
+          const title = String(lv.title || "").trim().toLowerCase();
+          if (label === "url") {
+            url = String(lv.href || lv.value || "").trim();
+          } else if (label === "caption") {
+            caption = decodeMetaMojibake(String(lv.value || "")).trim();
+          } else if (title === "owner" && Array.isArray(lv.dict)) {
+            for (const sub of lv.dict) {
+              if (sub && typeof sub === "object") {
+                const cand = decodeMetaMojibake(String(sub.value || "")).trim();
+                if (cand) {
+                  owner = cand.replace(/^@+/, "");
+                  break;
+                }
+              }
+            }
+          }
+        }
+        const { code, handle } = extractCodeAndHandle(url);
+        if (!code) continue;
+        const username = owner || handle;
+        const canonicalUrl = username
+          ? `https://www.threads.com/@${username}/post/${code}`
+          : (url.replace("threads.net", "threads.com") || `https://www.threads.com/t/${code}`);
+        out.push({
+          code,
+          username,
+          text: caption,
+          timestamp,
+          takenAt: epoch,
+          url: canonicalUrl,
+          scope: "saved",
+        });
+      }
+      return out;
+    }
+
+    if (data && typeof data === "object" && Array.isArray(data.saved_saved_media)) {
+      for (const entry of data.saved_saved_media) {
+        if (!entry || typeof entry !== "object") continue;
+        const username = decodeMetaMojibake(String(entry.title || "")).trim().replace(/^@+/, "");
+        const smap = entry.string_map_data || {};
+        const savedOn = smap["Saved on"] || smap["Time"] || {};
+        const url = String(savedOn.href || "").trim();
+        const { timestamp, epoch } = formatUnixUtc(savedOn.timestamp);
+        const { code, handle } = extractCodeAndHandle(url);
+        if (!code) continue;
+        const effUser = username || handle;
+        const canonicalUrl = effUser
+          ? `https://www.threads.com/@${effUser}/post/${code}`
+          : `https://www.threads.com/t/${code}`;
+        out.push({
+          code,
+          username: effUser,
+          text: "",
+          timestamp,
+          takenAt: epoch,
+          url: canonicalUrl,
+          scope: "saved",
+        });
+      }
+    }
+    return out;
+  }
+
+  function parseLikedThreadsJson(data) {
+    if (!data || typeof data !== "object" || !Array.isArray(data.text_post_app_media_likes)) {
+      return [];
+    }
+    const out = [];
+    for (const entry of data.text_post_app_media_likes) {
+      if (!entry || typeof entry !== "object") continue;
+      const titleAuthor = decodeMetaMojibake(String(entry.title || "")).trim().replace(/^@+/, "");
+      const slds = Array.isArray(entry.string_list_data) ? entry.string_list_data : [];
+      for (const sld of slds) {
+        if (!sld || typeof sld !== "object") continue;
+        const href = String(sld.href || "").trim();
+        const { code, handle } = extractCodeAndHandle(href);
+        if (!code) continue;
+        const username = titleAuthor || handle;
+        const { timestamp, epoch } = formatUnixUtc(sld.timestamp);
+        const canonicalUrl = username
+          ? `https://www.threads.com/@${username}/post/${code}`
+          : href.replace("threads.net", "threads.com");
+        // Deliberately keep text="" so Meta's fixed "👍" value never pollutes search or overwrites saved Caption
+        out.push({
+          code,
+          username,
+          text: "",
+          timestamp,
+          takenAt: epoch,
+          url: canonicalUrl,
+          scope: "liked",
+        });
+      }
+    }
+    return out;
+  }
+
+  function parseThreadsAndRepliesJson(data) {
+    if (!data || typeof data !== "object" || !Array.isArray(data.text_post_app_text_posts)) {
+      return [];
+    }
+    const out = [];
+    for (const entry of data.text_post_app_text_posts) {
+      if (!entry || typeof entry !== "object") continue;
+      const mediaEntries = Array.isArray(entry.media) ? entry.media : [];
+      if (mediaEntries.length === 0) continue;
+
+      const texts = [];
+      let firstUri = "";
+      let firstTs = entry.creation_timestamp != null ? entry.creation_timestamp : null;
+      for (const m of mediaEntries) {
+        if (!m || typeof m !== "object") continue;
+        if (firstTs == null && m.creation_timestamp != null) {
+          firstTs = m.creation_timestamp;
+        }
+        const t = decodeMetaMojibake(String(m.title || "")).trim();
+        if (t && !texts.includes(t)) {
+          texts.push(t);
+        }
+        const uri = String(m.uri || "").trim();
+        if (uri && !firstUri) {
+          firstUri = uri;
+        }
+      }
+      if (texts.length === 0 && entry.title) {
+        const topT = decodeMetaMojibake(String(entry.title || "")).trim();
+        if (topT) texts.push(topT);
+      }
+
+      const body = texts.join("\n").trim();
+      if (!body && !firstUri) continue;
+      const { timestamp, epoch } = formatUnixUtc(firstTs);
+      const digest = sha256Hex(`${epoch || 0}|${body}|${firstUri}`).slice(0, 10);
+      out.push({
+        code: `export-self-${epoch || 0}-${digest}`,
+        username: "self",
+        text: body,
+        timestamp,
+        takenAt: epoch,
+        url: "",
+        scope: "threads",
+      });
+    }
+    return out;
+  }
+
+  // Zero-dependency ZIP reader using End-of-Central-Directory + Central Directory + DecompressionStream('deflate-raw')
+  async function inflateRaw(compressedBytes) {
+    if (typeof DecompressionStream !== "function") {
+      throw new Error("Browser lacks DecompressionStream('deflate-raw'). Please update or switch to Chrome/Safari/Edge.");
+    }
+    const ds = new DecompressionStream("deflate-raw");
+    const writer = ds.writable.getWriter();
+    const writePromise = writer.write(compressedBytes).then(() => writer.close());
+    const reader = ds.readable.getReader();
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        total += value.byteLength;
+      }
+    }
+    await writePromise;
+    const merged = new Uint8Array(total);
+    let pos = 0;
+    for (const c of chunks) {
+      merged.set(c, pos);
+      pos += c.byteLength;
+    }
+    return merged;
+  }
+
+  async function extractTargetJsonsFromZip(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    const view = new DataView(arrayBuffer);
+    const len = bytes.byteLength;
+
+    // Locate EOCD signature 0x06054b50 scanning backward up to 65557 bytes
+    const minPos = Math.max(0, len - 65557);
+    let eocdOffset = -1;
+    for (let i = len - 22; i >= minPos; i--) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+    if (eocdOffset < 0) {
+      throw new Error("Invalid ZIP file: End of Central Directory not found.");
+    }
+
+    const totalEntries = view.getUint16(eocdOffset + 10, true);
+    const cdSize = view.getUint32(eocdOffset + 12, true);
+    const cdOffset = view.getUint32(eocdOffset + 16, true);
+    if (cdOffset + cdSize > len) {
+      throw new Error("Corrupt ZIP file: Central Directory exceeds file bounds.");
+    }
+
+    const candidates = [];
+    let skipped = 0;
+    let ptr = cdOffset;
+
+    for (let idx = 0; idx < totalEntries && ptr + 46 <= cdOffset + cdSize; idx++) {
+      const sig = view.getUint32(ptr, true);
+      if (sig !== 0x02014b50) break;
+
+      const method = view.getUint16(ptr + 10, true);
+      const compSize = view.getUint32(ptr + 20, true);
+      const nameLen = view.getUint16(ptr + 28, true);
+      const extraLen = view.getUint16(ptr + 30, true);
+      const commentLen = view.getUint16(ptr + 32, true);
+      const localHeaderOffset = view.getUint32(ptr + 42, true);
+
+      const nameBytes = bytes.subarray(ptr + 46, ptr + 46 + nameLen);
+      const fileName = UTF8_LENIENT_DECODER.decode(nameBytes);
+      ptr += 46 + nameLen + extraLen + commentLen;
+
+      if (fileName.endsWith("/")) continue;
+      if (shouldSkipMember(fileName)) {
+        skipped++;
+        continue;
+      }
+
+      // Parse Local File Header to locate compressed payload start
+      if (localHeaderOffset + 30 > len || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
+        skipped++;
+        continue;
+      }
+      const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+      const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+      const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+      const dataEnd = dataStart + compSize;
+      if (dataEnd > len) {
+        skipped++;
+        continue;
+      }
+
+      const rawSlice = bytes.subarray(dataStart, dataEnd);
+      let plainBytes;
+      if (method === 0) {
+        plainBytes = rawSlice;
+      } else if (method === 8) {
+        plainBytes = await inflateRaw(rawSlice);
+      } else {
+        skipped++;
+        continue;
+      }
+
+      candidates.push({
+        name: fileName,
+        text: UTF8_LENIENT_DECODER.decode(plainBytes),
+      });
+    }
+
+    return { candidates, skipped };
+  }
+
+  function mergeRecordsIntoMap(recordsMap, items) {
+    let addedInScope = 0;
+    let updatedInScope = 0;
+    for (const item of items) {
+      const existing = recordsMap.get(item.code);
+      if (!existing) {
+        recordsMap.set(item.code, {
+          code: item.code,
+          username: item.username || "",
+          text: item.text || "",
+          timestamp: item.timestamp || "",
+          takenAt: item.takenAt || 0,
+          url: item.url || "",
+          scopes: [item.scope],
+        });
+        addedInScope++;
+        continue;
+      }
+
+      const hadScope = existing.scopes.includes(item.scope);
+      if (!hadScope) {
+        existing.scopes.push(item.scope);
+        existing.scopes.sort();
+        addedInScope++;
+      } else {
+        updatedInScope++;
+      }
+
+      if (item.username && item.username !== "?" && (!existing.username || existing.username === "?")) {
+        existing.username = item.username;
+      }
+      if (item.text && item.text.length >= existing.text.length) {
+        existing.text = item.text;
+      }
+      if (item.url) {
+        const newHasPost = item.url.includes("/post/");
+        const oldHasPost = existing.url.includes("/post/");
+        if (newHasPost && !oldHasPost) {
+          existing.url = item.url;
+        } else if (!existing.url) {
+          existing.url = item.url;
+        }
+      }
+      if (!existing.timestamp && item.timestamp) {
+        existing.timestamp = item.timestamp;
+      }
+      if ((item.takenAt || 0) > (existing.takenAt || 0)) {
+        existing.takenAt = item.takenAt;
+        if (item.timestamp) existing.timestamp = item.timestamp;
+      }
+    }
+    return { added: addedInScope, updated: updatedInScope };
+  }
+
+  async function parseImportInputs(files, existingRecords) {
+    const recordsMap = new Map();
+    for (const rec of existingRecords || []) {
+      recordsMap.set(rec.code, {
+        ...rec,
+        scopes: Array.isArray(rec.scopes) ? [...rec.scopes] : [],
+      });
+    }
+
+    const rawCandidates = [];
+    let filesSkipped = 0;
+
+    for (const file of files) {
+      const lower = String(file.name || "").toLowerCase();
+      if (lower.endsWith(".zip")) {
+        const buf = await file.arrayBuffer();
+        const { candidates, skipped } = await extractTargetJsonsFromZip(buf);
+        rawCandidates.push(...candidates);
+        filesSkipped += skipped;
+      } else if (lower.endsWith(".json")) {
+        const txt = await file.text();
+        rawCandidates.push({ name: file.name, text: txt });
+      } else {
+        filesSkipped++;
+      }
+    }
+
+    const orderRank = { saved: 0, liked: 1, threads: 2 };
+    const classified = [];
+    for (const cand of rawCandidates) {
+      let payload;
+      try {
+        payload = JSON.parse(cand.text);
+      } catch (_) {
+        filesSkipped++;
+        continue;
+      }
+      const baseName = cand.name.split("/").pop() || cand.name;
+      const scope = classifyJsonPayload(baseName, payload);
+      if (!scope) {
+        filesSkipped++;
+        continue;
+      }
+      classified.push({ rank: orderRank[scope], name: cand.name, scope, payload });
+    }
+
+    classified.sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.name.localeCompare(b.name)));
+
+    const filesProcessed = [];
+    const perScope = {};
+    for (const item of classified) {
+      let parsed = [];
+      if (item.scope === "saved") {
+        parsed = parseSavedThreadsJson(item.payload);
+      } else if (item.scope === "liked") {
+        parsed = parseLikedThreadsJson(item.payload);
+      } else {
+        parsed = parseThreadsAndRepliesJson(item.payload);
+      }
+      const { added, updated } = mergeRecordsIntoMap(recordsMap, parsed);
+      filesProcessed.push(item.name);
+      if (!perScope[item.scope]) {
+        perScope[item.scope] = { parsed: 0, added: 0, updated: 0 };
+      }
+      perScope[item.scope].parsed += parsed.length;
+      perScope[item.scope].added += added;
+      perScope[item.scope].updated += updated;
+    }
+
+    const posts = Array.from(recordsMap.values()).sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
+
+    let complementaryMerged = 0;
+    let savedCount = 0;
+    let likedCount = 0;
+    let threadsCount = 0;
+    for (const p of posts) {
+      const hasSaved = p.scopes.includes("saved");
+      const hasLiked = p.scopes.includes("liked");
+      const hasThreads = p.scopes.includes("threads");
+      if (hasSaved) savedCount++;
+      if (hasLiked) likedCount++;
+      if (hasThreads) threadsCount++;
+      if (hasSaved && hasLiked && p.text && p.username) {
+        complementaryMerged++;
+      }
+    }
+
+    return {
+      posts,
+      summary: {
+        filesProcessed,
+        filesSkipped,
+        perScope,
+        totalPosts: posts.length,
+        counts: { saved: savedCount, liked: likedCount, threads: threadsCount },
+        complementaryMerged,
+      },
+    };
+  }
+
+  function searchPosts(posts, query, scope) {
+    const q = String(query || "").trim();
+    const sc = scope || "all";
+    const terms = q ? q.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    const tradTerms = terms.map((t) => toTraditionalHint(t).toLowerCase());
+
+    const matched = [];
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      if (sc !== "all" && !p.scopes.includes(sc)) continue;
+      if (terms.length > 0) {
+        const hay = p._hay || `${p.username} ${p.text} ${p.code}`.toLowerCase();
+        let ok = true;
+        for (let j = 0; j < terms.length; j++) {
+          const t = terms[j];
+          const cleanT = t.startsWith("@") ? t.slice(1) : t;
+          const tt = tradTerms[j];
+          if (!hay.includes(cleanT) && (tt === t || !hay.includes(tt))) {
+            ok = false;
+            break;
+          }
+        }
+        if (!ok) continue;
+      }
+      matched.push(p);
+    }
+    return matched;
+  }
+
+  function formatCompactMarkdown(posts, query, scope) {
+    const lines = [
+      `# Threads Offline Archive Selection`,
+      ``,
+      `- Filter: scope=${scope || "all"}, query=${query ? JSON.stringify(query) : "(all)"}`,
+      `- Items: ${posts.length}`,
+      ``,
+    ];
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      const author = p.username ? `@${p.username}` : "@unknown";
+      const timePart = p.timestamp ? ` (${p.timestamp})` : "";
+      const scopePart = p.scopes.length ? ` [${p.scopes.join(", ")}]` : "";
+      lines.push(`## ${i + 1}. ${author}${timePart}${scopePart}`);
+      if (p.url) lines.push(`- URL: ${p.url}`);
+      lines.push(`- Code: \`${p.code}\``);
+      if (p.text) {
+        lines.push(`- Text:`);
+        for (const row of p.text.split(/\r?\n/)) {
+          lines.push(`  > ${row}`);
+        }
+      }
+      lines.push("");
+    }
+    return lines.join("\n").trimEnd() + "\n";
+  }
+
+  const api = {
+    decodeMetaMojibake,
+    toTraditionalHint,
+    sha256Hex,
+    shouldSkipMember,
+    classifyJsonPayload,
+    parseSavedThreadsJson,
+    parseLikedThreadsJson,
+    parseThreadsAndRepliesJson,
+    extractTargetJsonsFromZip,
+    parseImportInputs,
+    searchPosts,
+    formatCompactMarkdown,
+  };
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  } else {
+    root.ThreadsExportParser = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : window);

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta name="color-scheme" content="light dark">
+  <title>Threads Offline Archive Search · threads-cli</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div id="webview-banner" class="banner banner-warn hidden" role="alert">
+      <div class="banner-body">
+        <strong data-i18n="webviewTitle">检测到内置浏览器</strong>
+        <p data-i18n="webviewDesc">Threads / 微信 / Instagram 内嵌页面可能限制文件选择或本地存储。请点击右上角菜单，选择「在系统浏览器中打开」（Safari / Chrome / Edge）。</p>
+      </div>
+      <button type="button" id="dismiss-webview" class="btn btn-ghost btn-sm" data-i18n="dismiss">知道了</button>
+    </div>
+
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand-title-row">
+          <h1 data-i18n="appTitle">Threads 离线搜藏</h1>
+          <span class="badge badge-safe" data-i18n="offlineBadge">100% 离线 · 零上传</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="lang-toggle" class="btn btn-outline btn-sm" aria-label="Switch language">EN</button>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+      <p class="subtitle" data-i18n="appSubtitle">在手机浏览器本地解析 Meta 官方导出 ZIP，毫秒检索收藏、点赞与原创帖。</p>
+    </header>
+
+    <section class="privacy-strip" aria-label="Privacy guarantees">
+      <span class="pill-info" data-i18n="cspLock">CSP connect-src 'none' 网络已锁死</span>
+      <span class="pill-info" data-i18n="skipDm">自动跳过私信 messages/inbox/*</span>
+      <span class="pill-info" data-i18n="fixMojibake">自动修复 Meta 导出中文乱码</span>
+    </section>
+
+    <details class="guide-card" id="export-guide">
+      <summary class="guide-summary">
+        <span data-i18n="guideTitle">手机 3 步导出 Threads 官方 ZIP（点此展开）</span>
+        <span class="chevron" aria-hidden="true">▾</span>
+      </summary>
+      <ol class="guide-steps">
+        <li data-i18n="guideStep1">打开 Threads App → 右上角菜单「设置」→「账号」→「下载你的信息」或前往 Meta 账号中心「你的信息和权限」。</li>
+        <li data-i18n="guideStep2">选择「导出到设备」→ 仅勾选 Threads 账号 → 格式务必选 <strong>JSON</strong>（媒体画质可选低画质以缩小体积）→ 提交导出。</li>
+        <li data-i18n="guideStep3">收到邮件/通知后下载 ZIP 到手机，回到本页点下方「选择导出 ZIP / JSON」，即可在飞行模式下本地秒搜。</li>
+      </ol>
+    </details>
+
+    <section class="import-card" id="drop-zone">
+      <input type="file" id="file-input" accept=".zip,.json,application/zip,application/json" multiple class="sr-only">
+      <div class="import-main">
+        <button type="button" id="pick-file-btn" class="btn btn-primary btn-lg" data-i18n="pickFile">选择导出 ZIP / JSON</button>
+        <button type="button" id="clear-data-btn" class="btn btn-danger-outline hidden" data-i18n="clearAll">清空本地数据</button>
+      </div>
+      <p class="import-hint" data-i18n="dropHint">支持 Meta 官方导出 .zip 或单独的 saved_threads.json / liked_threads.json / threads_and_replies.json（可拖拽至此）。</p>
+      <div id="status-line" class="status-line hidden" aria-live="polite"></div>
+      <div id="stats-grid" class="stats-grid hidden" aria-label="Archive statistics">
+        <div class="stat-box">
+          <span class="stat-num" id="stat-total">0</span>
+          <span class="stat-label" data-i18n="statTotal">去重总帖</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-saved">0</span>
+          <span class="stat-label" data-i18n="statSaved">收藏</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-liked">0</span>
+          <span class="stat-label" data-i18n="statLiked">点赞</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="stat-threads">0</span>
+          <span class="stat-label" data-i18n="statThreads">原创</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="search-panel" id="search-panel">
+      <div class="search-box-wrap">
+        <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜索关键词或 @作者（支持简繁）…" data-i18n-placeholder="searchPlaceholder">
+        <button type="button" id="clear-query-btn" class="icon-clear hidden" aria-label="Clear query">×</button>
+      </div>
+
+      <div class="filter-row">
+        <div class="scope-tabs" role="tablist" aria-label="Scope filter">
+          <button type="button" class="chip active" data-scope="all" role="tab" aria-selected="true" data-i18n="scopeAll">全部</button>
+          <button type="button" class="chip" data-scope="saved" role="tab" aria-selected="false" data-i18n="scopeSaved">收藏</button>
+          <button type="button" class="chip" data-scope="liked" role="tab" aria-selected="false" data-i18n="scopeLiked">点赞</button>
+          <button type="button" class="chip" data-scope="threads" role="tab" aria-selected="false" data-i18n="scopeThreads">原创</button>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" id="copy-ai-btn" class="btn btn-secondary btn-sm" disabled data-i18n="copyForAi">复制筛选结果给 AI</button>
+          <button type="button" id="download-md-btn" class="btn btn-outline btn-sm" disabled data-i18n="downloadMd">导出 .md</button>
+        </div>
+      </div>
+
+      <div class="result-meta" id="result-meta"></div>
+    </section>
+
+    <main id="results-list" class="results-list" aria-live="polite"></main>
+
+    <div id="load-more-wrap" class="load-more-wrap hidden">
+      <button type="button" id="load-more-btn" class="btn btn-outline" data-i18n="loadMore">加载更多</button>
+    </div>
+
+    <footer class="footer">
+      <p data-i18n="footerNote">开源项目 threads-cli · 纯静态前端零后端 · 所有数据仅保存在当前浏览器 IndexedDB，随时可一键清空。</p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./parser.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
