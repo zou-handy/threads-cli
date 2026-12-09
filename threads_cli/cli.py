@@ -9,6 +9,12 @@ from typing import Any
 import click
 
 from . import __version__
+from .commands.archive_cmd import (
+    archive_group,
+    find_command,
+    import_export_command,
+    sync_command,
+)
 from .commands.auth_cmd import auth_group
 from .commands.meta import completion_command, doctor_command
 from .commands.public import (
@@ -18,7 +24,7 @@ from .commands.public import (
     reposts_command,
     search_command,
 )
-from .commands.saved import saved_command
+from .commands.saved import liked_command, saved_command
 from .exceptions import ThreadsError
 from .output import emit_error, ensure_utf8_streams
 
@@ -91,6 +97,11 @@ cli.add_command(reposts_command)
 cli.add_command(search_command)
 cli.add_command(post_command)
 cli.add_command(saved_command)
+cli.add_command(liked_command)
+cli.add_command(sync_command)
+cli.add_command(find_command)
+cli.add_command(import_export_command)
+cli.add_command(archive_group)
 cli.add_command(auth_group)
 cli.add_command(doctor_command)
 cli.add_command(completion_command)

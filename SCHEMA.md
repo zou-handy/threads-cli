@@ -41,13 +41,13 @@ error:
 
 ## Data Shapes
 
-### Post List Commands (`saved`, `profile`, `replies`, `reposts`, `search`)
+### Post List Commands (`saved`, `liked`, `profile`, `replies`, `reposts`, `search`, `find`)
 
 Full mode (`data` is a list of post objects):
 
 - `username`: string
 - `fullName`: string
-- `code`: string (Threads shortcode)
+- `code`: string (Threads shortcode, or deterministic `export-self-<ts>-<hash>` for self-authored export entries)
 - `pk`: string (numeric media primary key)
 - `timestamp`: string (`YYYY-MM-DD HH:MM UTC` or empty)
 - `text`: string
@@ -57,7 +57,14 @@ Full mode (`data` is a list of post objects):
 - `quotes`: int
 - `url`: string (`https://www.threads.com/@<username>/post/<code>`)
 - `media`: list of `{url: string, type: "image" | "video"}`
+- `scopes` (on `find`): list of archive scopes (`saved`, `liked`, `threads`)
 - `threadItems` (optional): list of follow-up post objects in the same thread chain
+
+### Archive Commands (`sync`, `import-export`, `archive stats`)
+
+- `sync`: `data` contains `{dbPath, totalPosts, synced: {<scope>: {fetched, added, updated, earlyStopped, latestCode}}}`
+- `import-export`: `data` contains `{sourcePath, dbPath, filesProcessed, filesSkipped, imported: {<scope>: {parsed, added, updated}}, totalPosts}`
+- `archive stats`: `data` contains `{dbPath, exists, sizeBytes, fileMode, permissionOk, totalPosts, scopes, watermarks}`
 
 Compact mode (`-c` / `--compact`):
 

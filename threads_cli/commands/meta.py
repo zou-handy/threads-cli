@@ -14,7 +14,7 @@ from rich.table import Table
 
 from .. import __version__
 from ..auth import get_curl_cffi_version, load_session, summarize_session_sanitized
-from ..config import get_config_dir, get_config_file_path, get_session_path
+from ..config import get_config_dir, get_config_file_path, get_session_path, load_config
 from ..constants import (
     get_chrome_version,
     pick_chrome_impersonate_target,
@@ -138,9 +138,16 @@ def doctor_command(
     out_path: str | None,
 ) -> None:
     """Run metadata-only environment and session diagnostics (never prints secrets)."""
+    cfg = load_config()
     checks = collect_doctor_checks(session_file=session_file)
     data = {"checks": checks}
-    if emit_data(data, as_json=as_json, as_yaml=as_yaml, out_path=out_path):
+    if emit_data(
+        data,
+        as_json=as_json,
+        as_yaml=as_yaml,
+        config_default=str(cfg["display"].get("output", "auto")),
+        out_path=out_path,
+    ):
         return
 
     console = Console()

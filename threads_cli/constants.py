@@ -8,6 +8,7 @@ import sys
 
 THREADS_ORIGIN = "https://www.threads.com"
 THREADS_SAVED_URL = f"{THREADS_ORIGIN}/saved"
+THREADS_LIKED_URL = f"{THREADS_ORIGIN}/liked"
 THREADS_GRAPHQL_URL = f"{THREADS_ORIGIN}/graphql/query"
 THREADS_API_GRAPHQL_URL = f"{THREADS_ORIGIN}/api/graphql"
 

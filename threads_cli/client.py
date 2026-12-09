@@ -35,6 +35,7 @@ from .constants import (
     SEC_CH_UA_MOBILE,
     THREADS_API_GRAPHQL_URL,
     THREADS_GRAPHQL_URL,
+    THREADS_LIKED_URL,
     THREADS_ORIGIN,
     THREADS_SAVED_URL,
     get_accept_language,
@@ -59,18 +60,19 @@ from .graphql import (
     build_auth_graphql_form,
     build_auth_graphql_headers,
     check_graphql_errors,
+    discover_liked_pagination_query,
     discover_saved_pagination_query,
     parse_graphql_json,
 )
 from .models import PageResult, PostDetail, ThreadGroup
 from .parser import (
+    extract_collection_from_html,
     extract_ld_post,
-    extract_saved_media_from_html,
     extract_threads_from_html,
     filter_groups,
+    find_media_connection,
     find_parent_posts,
-    find_saved_media_connection,
-    parse_saved_connection,
+    parse_media_connection,
     parse_search_graphql_edges,
     parse_thread_items_list,
     to_traditional_hint,
@@ -825,17 +827,21 @@ class ThreadsClient:
         )
 
     # ------------------------------------------------------------------
-    # Opt-In Authenticated Saved Collection API (Read-Only)
+    # Opt-In Authenticated Personal Collections (`/saved` & `/liked`)
     # ------------------------------------------------------------------
 
-    def fetch_saved(
+    def _fetch_personal_collection(
         self,
         *,
+        page_url: str,
+        connection_key: str,
+        discover_fn: Any,
         limit: int = 15,
         pages: int = AUTH_DEFAULT_PAGES,
         delay: float = AUTH_MIN_DELAY,
+        stop_codes: set[str] | None = None,
     ) -> PageResult:
-        """Read the authenticated user's personal `/saved` collection (strictly read-only)."""
+        """Shared strictly read-only fetcher for `/saved` and `/liked` collections."""
         session_data = load_session(self._session_path)
         session_map = session_to_request_map(session_data)
 
@@ -854,11 +860,12 @@ class ThreadsClient:
             )
             eff_pages = AUTH_MAX_PAGES_CAP
 
-        html, _ = self._auth_get_html(THREADS_SAVED_URL, session_map, expect_logged_in=True)
-        ssr_groups, pinfo = extract_saved_media_from_html(html)
+        html, _ = self._auth_get_html(page_url, session_map, expect_logged_in=True)
+        ssr_groups, pinfo = extract_collection_from_html(html, connection_key=connection_key)
 
         results: list[ThreadGroup] = []
         seen_sigs: set[str] = set()
+        early_stopped = False
 
         def _append(grp: ThreadGroup) -> bool:
             if not grp.items:
@@ -871,35 +878,42 @@ class ThreadsClient:
             return True
 
         for grp in ssr_groups:
+            lead_code = grp.items[0].code if grp.items else ""
+            if stop_codes and lead_code and lead_code in stop_codes:
+                early_stopped = True
+                break
             _append(grp)
             if limit > 0 and len(results) >= limit:
                 return PageResult(
                     groups=results[:limit],
                     next_cursor=pinfo.get("end_cursor"),
                     has_next_page=bool(pinfo.get("has_next_page")),
+                    early_stopped=early_stopped,
                     warnings=warnings,
                 )
 
         cursor: str | None = pinfo.get("end_cursor")
         has_next = bool(pinfo.get("has_next_page"))
-        if eff_pages <= 1 or not has_next or not cursor:
+        if early_stopped or eff_pages <= 1 or not has_next or not cursor:
             return PageResult(
                 groups=results[:limit] if limit > 0 else results,
                 next_cursor=cursor,
                 has_next_page=has_next,
+                early_stopped=early_stopped,
                 warnings=warnings,
             )
 
         tokens = extract_auth_tokens_from_html(html, session_map)
-        friendly_name, doc_id, base_vars = discover_saved_pagination_query(html)
+        friendly_name, doc_id, base_vars = discover_fn(html)
         if not friendly_name or not doc_id or not tokens.get("lsd"):
             warnings.append(
-                f"Could not resolve saved pagination query from SSR; returned {len(results)} SSR items."
+                f"Could not resolve {connection_key} pagination query from SSR; returned {len(results)} SSR items."
             )
             return PageResult(
                 groups=results[:limit] if limit > 0 else results,
                 next_cursor=cursor,
                 has_next_page=has_next,
+                early_stopped=early_stopped,
                 warnings=warnings,
             )
 
@@ -918,7 +932,7 @@ class ThreadsClient:
                     friendly_name,
                     doc_id,
                     v,
-                    referer=THREADS_SAVED_URL,
+                    referer=page_url,
                 )
             except (RateLimitError, ChallengeRequiredError, AuthenticationError, ThreadsError) as exc:
                 warnings.append(
@@ -926,16 +940,20 @@ class ThreadsClient:
                 )
                 break
 
-            conn = find_saved_media_connection(res.get("data") or {})
+            conn = find_media_connection(res.get("data") or {}, connection_key=connection_key)
             if conn is None:
                 warnings.append(
-                    f"Page {page_idx} returned no saved_media connection; kept {len(results)} items."
+                    f"Page {page_idx} returned no {connection_key} connection; kept {len(results)} items."
                 )
                 break
 
-            page_groups, next_pinfo = parse_saved_connection(conn)
+            page_groups, next_pinfo = parse_media_connection(conn)
             added = 0
             for grp in page_groups:
+                lead_code = grp.items[0].code if grp.items else ""
+                if stop_codes and lead_code and lead_code in stop_codes:
+                    early_stopped = True
+                    break
                 if _append(grp):
                     added += 1
                 if limit > 0 and len(results) >= limit:
@@ -943,12 +961,13 @@ class ThreadsClient:
                         groups=results[:limit],
                         next_cursor=next_pinfo.get("end_cursor"),
                         has_next_page=bool(next_pinfo.get("has_next_page")),
+                        early_stopped=early_stopped,
                         warnings=warnings,
                     )
 
             next_cursor = next_pinfo.get("end_cursor")
             has_next = bool(next_pinfo.get("has_next_page"))
-            if added == 0 or not has_next or not next_cursor or next_cursor == cursor:
+            if early_stopped or added == 0 or not has_next or not next_cursor or next_cursor == cursor:
                 cursor = next_cursor
                 break
             cursor = next_cursor
@@ -957,5 +976,44 @@ class ThreadsClient:
             groups=results[:limit] if limit > 0 else results,
             next_cursor=cursor,
             has_next_page=has_next,
+            early_stopped=early_stopped,
             warnings=warnings,
+        )
+
+    def fetch_saved(
+        self,
+        *,
+        limit: int = 15,
+        pages: int = AUTH_DEFAULT_PAGES,
+        delay: float = AUTH_MIN_DELAY,
+        stop_codes: set[str] | None = None,
+    ) -> PageResult:
+        """Read the authenticated user's personal `/saved` collection (strictly read-only)."""
+        return self._fetch_personal_collection(
+            page_url=THREADS_SAVED_URL,
+            connection_key="saved_media",
+            discover_fn=discover_saved_pagination_query,
+            limit=limit,
+            pages=pages,
+            delay=delay,
+            stop_codes=stop_codes,
+        )
+
+    def fetch_liked(
+        self,
+        *,
+        limit: int = 15,
+        pages: int = AUTH_DEFAULT_PAGES,
+        delay: float = AUTH_MIN_DELAY,
+        stop_codes: set[str] | None = None,
+    ) -> PageResult:
+        """Read the authenticated user's personal `/liked` collection (strictly read-only)."""
+        return self._fetch_personal_collection(
+            page_url=THREADS_LIKED_URL,
+            connection_key="liked_media",
+            discover_fn=discover_liked_pagination_query,
+            limit=limit,
+            pages=pages,
+            delay=delay,
+            stop_codes=stop_codes,
         )

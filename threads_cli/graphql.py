@@ -131,23 +131,30 @@ def extract_cdn_js_urls(html: str, *, max_urls: int = 8) -> list[str]:
     return seen
 
 
-def discover_saved_pagination_query(
+def discover_collection_pagination_query(
     html: str,
     *,
+    preloader_prefix: str,
+    query_prefix: str,
+    connection_key: str,
+    fallback_query_name: str,
     fetch_cdn_bundles: bool = True,
 ) -> tuple[str | None, str | None, dict[str, Any]]:
-    """Dynamically resolve ``(friendly_name, doc_id, base_vars)`` for `/saved` pagination.
+    """Dynamically resolve ``(friendly_name, doc_id, base_vars)`` for `/saved` or `/liked` pagination.
 
-    1) Extracts ``BarcelonaSavedPageViewerQueryRelayPreloader_`` variables & queryID from SSR.
-    2) Checks SSR HTML and anonymous public static CDN JS bundles (never sending session headers)
-       for a dedicated Saved pagination/refetchable Relay query ID.
+    1) Extracts SSR Relay preloader variables and queryID.
+    2) Scans SSR HTML and anonymous public static CDN JS bundles (never sending session headers)
+       for dedicated Pagination/Refetchable Relay operations, including Meta's
+       ``__d("<Query>_threadsRelayOperation", ..., a.exports="<doc_id>")`` export pattern.
     """
-    pre_qid, pre_vars = extract_preloader(html, "BarcelonaSavedPageViewerQueryRelayPreloader_")
+    pre_qid, pre_vars = extract_preloader(html, preloader_prefix)
     base_vars: dict[str, Any] = dict(pre_vars) if isinstance(pre_vars, dict) else {}
 
+    q_re = rf"({re.escape(query_prefix)}[A-Za-z0-9_]*(?:Pagination|Refetchable)[A-Za-z0-9_]*Query)"
     for pat in (
-        r'"(BarcelonaSaved[A-Za-z0-9_]*(?:Pagination|Refetchable)[A-Za-z0-9_]*Query)"[^\}]{0,200}"(?:id|queryID)":"(\d{10,22})"',
-        r'"(?:id|queryID)":"(\d{10,22})"[^\}]{0,200}"(BarcelonaSaved[A-Za-z0-9_]*(?:Pagination|Refetchable)[A-Za-z0-9_]*Query)"',
+        rf'"{q_re}"[^}}]{{0,200}}"(?:id|queryID)":"(\d{{10,22}})"',
+        rf'"(?:id|queryID)":"(\d{{10,22}})"[^}}]{{0,200}}"{q_re}"',
+        rf'__d\("{q_re}_threadsRelayOperation"\s*,\s*\[\]\s*,\s*\(function\([^)]*\)\{{[^}}]*exports="(\d{{10,22}})"',
     ):
         m = re.search(pat, html)
         if m:
@@ -156,21 +163,29 @@ def discover_saved_pagination_query(
             return fname, qid, base_vars
 
     if fetch_cdn_bundles:
-        for js_u in extract_cdn_js_urls(html, max_urls=8):
+        hint_word = "Liked" if "Liked" in query_prefix else "Saved"
+        for js_u in extract_cdn_js_urls(html, max_urls=12):
             try:
                 req = urllib.request.Request(js_u, headers={"User-Agent": get_user_agent()})
                 with urllib.request.urlopen(req, timeout=8) as resp:
                     js_txt = resp.read().decode("utf-8", errors="ignore")
             except Exception:
                 continue
-            if "Saved" not in js_txt and "saved_media" not in js_txt:
+            if hint_word not in js_txt and connection_key not in js_txt:
                 continue
-            m_js = re.search(
-                r'id:"(\d{10,22})"[^\}]{0,240}name:"(Barcelona[A-Za-z0-9_]*Sav[A-Za-z0-9_]*(?:Pagination|Refetchable)[A-Za-z0-9_]*Query)"',
-                js_txt,
-            ) or re.search(
-                r'name:"(Barcelona[A-Za-z0-9_]*Sav[A-Za-z0-9_]*(?:Pagination|Refetchable)[A-Za-z0-9_]*Query)"[^\}]{0,240}id:"(\d{10,22})"',
-                js_txt,
+            m_js = (
+                re.search(
+                    rf'__d\("{q_re}_threadsRelayOperation"\s*,\s*\[\]\s*,\s*\(function\([^)]*\)\{{[^}}]*exports="(\d{{10,22}})"',
+                    js_txt,
+                )
+                or re.search(
+                    rf'id:"(\d{{10,22}})"[^}}]{{0,240}}name:"{q_re}"',
+                    js_txt,
+                )
+                or re.search(
+                    rf'name:"{q_re}"[^}}]{{0,240}}id:"(\d{{10,22}})"',
+                    js_txt,
+                )
             )
             if m_js:
                 g1, g2 = m_js.group(1), m_js.group(2)
@@ -178,5 +193,37 @@ def discover_saved_pagination_query(
                 return fname, qid, base_vars
 
     if pre_qid:
-        return "BarcelonaSavedPageViewerQuery", pre_qid, base_vars
+        return fallback_query_name, pre_qid, base_vars
     return None, None, base_vars
+
+
+def discover_saved_pagination_query(
+    html: str,
+    *,
+    fetch_cdn_bundles: bool = True,
+) -> tuple[str | None, str | None, dict[str, Any]]:
+    """Dynamically resolve ``(friendly_name, doc_id, base_vars)`` for `/saved` pagination."""
+    return discover_collection_pagination_query(
+        html,
+        preloader_prefix="BarcelonaSavedPageViewerQueryRelayPreloader_",
+        query_prefix="BarcelonaSaved",
+        connection_key="saved_media",
+        fallback_query_name="BarcelonaSavedPageViewerQuery",
+        fetch_cdn_bundles=fetch_cdn_bundles,
+    )
+
+
+def discover_liked_pagination_query(
+    html: str,
+    *,
+    fetch_cdn_bundles: bool = True,
+) -> tuple[str | None, str | None, dict[str, Any]]:
+    """Dynamically resolve ``(friendly_name, doc_id, base_vars)`` for `/liked` pagination."""
+    return discover_collection_pagination_query(
+        html,
+        preloader_prefix="BarcelonaLikedPageViewerQueryRelayPreloader_",
+        query_prefix="BarcelonaLiked",
+        connection_key="liked_media",
+        fallback_query_name="BarcelonaLikedPageViewerQuery",
+        fetch_cdn_bundles=fetch_cdn_bundles,
+    )

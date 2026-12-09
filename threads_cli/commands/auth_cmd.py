@@ -15,7 +15,7 @@ from ..auth import (
     save_session_file,
     summarize_session_sanitized,
 )
-from ..config import get_session_path
+from ..config import get_session_path, load_config
 from ..exceptions import AuthenticationError, InvalidInputError
 from ..output import emit_data, print_rich_session_summary, structured_output_options
 from ..serialization import session_summary_to_dict
@@ -83,7 +83,14 @@ def auth_import(
     save_session_file(session_data, target)
     summary = summarize_session_sanitized(session_data, target, import_source=origin)
     data = session_summary_to_dict(summary)
-    if not emit_data(data, as_json=as_json, as_yaml=as_yaml, out_path=out_path):
+    cfg = load_config()
+    if not emit_data(
+        data,
+        as_json=as_json,
+        as_yaml=as_yaml,
+        config_default=str(cfg["display"].get("output", "auto")),
+        out_path=out_path,
+    ):
         print_rich_session_summary(summary, heading="Imported Threads Session (0600)")
 
 
@@ -107,7 +114,14 @@ def auth_status(
             raise
         summary = summarize_session_sanitized(session_data, target)
     data = session_summary_to_dict(summary)
-    if not emit_data(data, as_json=as_json, as_yaml=as_yaml, out_path=out_path):
+    cfg = load_config()
+    if not emit_data(
+        data,
+        as_json=as_json,
+        as_yaml=as_yaml,
+        config_default=str(cfg["display"].get("output", "auto")),
+        out_path=out_path,
+    ):
         print_rich_session_summary(summary)
 
 
@@ -124,7 +138,14 @@ def auth_clear(
     target = get_session_path(session_file)
     removed = clear_session_file(target)
     data = {"sessionFile": str(target), "removed": removed}
-    if not emit_data(data, as_json=as_json, as_yaml=as_yaml, out_path=out_path):
+    cfg = load_config()
+    if not emit_data(
+        data,
+        as_json=as_json,
+        as_yaml=as_yaml,
+        config_default=str(cfg["display"].get("output", "auto")),
+        out_path=out_path,
+    ):
         if removed:
             click.echo(f"Removed local session file: {target}")
         else:

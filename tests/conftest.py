@@ -11,10 +11,15 @@ import pytest
 def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """Prevent tests from reading or mutating any host config, session, or proxy env."""
     cfg_root = tmp_path / "xdg-config"
+    data_root = tmp_path / "xdg-data"
     cfg_root.mkdir(parents=True, exist_ok=True)
+    data_root.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("XDG_CONFIG_HOME", str(cfg_root))
+    monkeypatch.setenv("XDG_DATA_HOME", str(data_root))
     for key in (
         "THREADS_CLI_CONFIG_DIR",
+        "THREADS_CLI_DATA_DIR",
+        "THREADS_CLI_ARCHIVE_DB",
         "THREADS_CLI_SESSION_FILE",
         "THREADS_SESSION_STRING",
         "THREADS_CLI_CLIPBOARD_CMD",

@@ -15,8 +15,10 @@ Real-network smoke tests are marked `@pytest.mark.smoke` and excluded by default
 
 - `threads_cli/__init__.py`: PEP 562 lazy public exports (`__version__`, `ThreadsClient`, models, exceptions, serializers).
 - `threads_cli/cli.py`: Click root group (`_ThreadsGroup`) mapping typed exceptions to `SCHEMA.md` envelopes.
-- `threads_cli/commands/`: Subcommand modules (`public.py`, `saved.py`, `auth_cmd.py`, `meta.py`). Keep commands thin; business logic belongs in `client.py` / `auth.py` / `parser.py`.
-- `threads_cli/client.py`: Strictly read-only `ThreadsClient`. Public methods must never read local session files; authenticated methods use `curl_cffi` Chrome TLS alignment and fail-closed circuit-breakers.
+- `threads_cli/commands/`: Subcommand modules (`public.py`, `saved.py`, `archive_cmd.py`, `auth_cmd.py`, `meta.py`). Keep commands thin; business logic belongs in `client.py` / `archive.py` / `export_importer.py` / `auth.py` / `parser.py`.
+- `threads_cli/archive.py`: Local SQLite + FTS5 (`tokenize='trigram'`) archive with owner-only `0700`/`0600` permissions, multi-scope deduplication, watermark persistence, and hybrid CJK/English offline search.
+- `threads_cli/export_importer.py`: Zero-network Meta Threads Data Export importer (`.zip`, directory, or `.json`) with idempotent Latin-1 UTF-8 mojibake repair and strict private-DM skipping (`messages/inbox/*`).
+- `threads_cli/client.py`: Strictly read-only `ThreadsClient`. Public methods must never read local session files; authenticated methods (`fetch_saved`, `fetch_liked`, `search(auth=True)`) use `curl_cffi` Chrome TLS alignment, watermark early-stop, and fail-closed circuit-breakers.
 - `threads_cli/auth.py`: XDG `session.json` parsing, `O_CREAT | O_EXCL | O_NOFOLLOW` owner-only (`0700`/`0600`) atomic writer, clipboard discovery, and zero-plaintext `SessionSummary`.
 - `threads_cli/constants.py`: Dynamic Chrome TLS/UA/Sec-CH-UA synchronization and protocol constants.
 - `threads_cli/ssr.py`: SSR HTML token/preloader extraction and authenticated HTML circuit-breakers.

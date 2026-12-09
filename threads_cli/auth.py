@@ -577,7 +577,6 @@ def read_clipboard_silently() -> tuple[str, str]:
         candidates.append(shlex.split(env_cmd))
     else:
         probe_table: list[tuple[str, list[str]]] = [
-            ("rsh-clip", ["rsh-clip", "get"]),
             ("pbpaste", ["pbpaste"]),
             ("wl-paste", ["wl-paste", "--no-newline"]),
             ("xclip", ["xclip", "-o", "-selection", "clipboard"]),
@@ -591,7 +590,7 @@ def read_clipboard_silently() -> tuple[str, str]:
     if not candidates:
         raise AuthenticationError(
             "No supported clipboard command found in PATH "
-            "(supported: rsh-clip, pbpaste, wl-paste, xclip, xsel, powershell; "
+            "(supported: pbpaste, wl-paste, xclip, xsel, powershell; "
             "or set THREADS_CLI_CLIPBOARD_CMD)."
         )
 

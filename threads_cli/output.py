@@ -130,12 +130,18 @@ def emit_data(
     as_json: bool = False,
     as_yaml: bool = False,
     compact: bool = False,
+    config_default: str = "auto",
     out_path: str | None = None,
     next_cursor: str | None = None,
     warnings: list[str] | None = None,
 ) -> bool:
     """Emit structured YAML/JSON envelope if active format is machine-readable."""
-    fmt = resolve_output_format(as_json=as_json, as_yaml=as_yaml, compact=compact)
+    fmt = resolve_output_format(
+        as_json=as_json,
+        as_yaml=as_yaml,
+        compact=compact,
+        config_default=config_default,
+    )
     if fmt == "rich":
         return False
     payload = success_payload(data, next_cursor=next_cursor, warnings=warnings)
@@ -183,6 +189,7 @@ def emit_groups_output(
     as_yaml: bool = False,
     as_md: bool = False,
     compact: bool = False,
+    config_default: str = "auto",
     out_path: str | None = None,
     next_cursor: str | None = None,
     warnings: list[str] | None = None,
@@ -190,7 +197,11 @@ def emit_groups_output(
     empty_msg: str = "No posts found.",
 ) -> None:
     fmt = resolve_output_format(
-        as_json=as_json, as_yaml=as_yaml, as_md=as_md, compact=compact
+        as_json=as_json,
+        as_yaml=as_yaml,
+        as_md=as_md,
+        compact=compact,
+        config_default=config_default,
     )
     if fmt in ("json", "yaml"):
         data = groups_to_compact_data(groups) if compact else groups_to_data(groups)
@@ -264,10 +275,18 @@ def emit_post_detail_output(
     as_json: bool = False,
     as_yaml: bool = False,
     compact: bool = False,
+    config_default: str = "auto",
     out_path: str | None = None,
 ) -> None:
     data = post_detail_to_dict(detail, compact=compact)
-    if emit_data(data, as_json=as_json, as_yaml=as_yaml, compact=compact, out_path=out_path):
+    if emit_data(
+        data,
+        as_json=as_json,
+        as_yaml=as_yaml,
+        compact=compact,
+        config_default=config_default,
+        out_path=out_path,
+    ):
         return
 
     console = Console()

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Liked • Threads</title>
+  <script src="https://static.cdninstagram.com/rsrc.php/v4iS999/yB/l/en_US/liked_s_bundle.js?_nc_x=synthetic&amp;v=1" async></script>
+</head>
+<body>
+  <script>
+    var initData = [
+      ["LSD", [], {"token": "SYNTHETIC_LIKED_LSD_789"}],
+      ["DTSGInitialData", [], {"token": "SYNTHETIC_LIKED_DTSG_012"}],
+      ["CurrentUserInitialData", [], {"USER_ID": "0", "ACCOUNT_ID": "0", "NON_FACEBOOK_USER_ID": "9900112233", "IS_THREADS_USER": true}]
+    ];
+    var expectedPreloaders = [
+      {
+        "preloaderID": "adp_BarcelonaLikedPagePrivateLikesQueryRelayPreloader_syn00",
+        "queryID": "28555857867439620",
+        "variables": {}
+      },
+      {
+        "preloaderID": "adp_BarcelonaLikedPageViewerQueryRelayPreloader_syn01",
+        "queryID": "30106347572282440",
+        "variables": {
+          "__relay_internal__pv__BarcelonaIsLoggedInrelayprovider": true,
+          "__relay_internal__pv__BarcelonaIsCrawlerrelayprovider": false
+        }
+      }
+    ];
+  </script>
+  <script type="application/json" data-sjs>
+  {
+    "require": [[
+      "ScheduledServerJS",
+      "handle",
+      null,
+      [{
+        "__bbox": {
+          "result": {
+            "data": {
+              "xdt_text_app_viewer": {
+                "liked_media": {
+                  "edges": [
+                    {
+                      "node": {
+                        "thread_items": [
+                          {
+                            "post": {
+                              "code": "SYNTH_LIKED_01",
+                              "pk": "2000000001",
+                              "taken_at": 1765220000,
+                              "user": {"username": "dave_eng", "full_name": "Dave Eng", "pk": "333"},
+                              "caption": {"text": "Synthetic liked post about FTS5 trigram search"},
+                              "like_count": 310,
+                              "text_post_app_info": {
+                                "direct_reply_count": 14,
+                                "repost_count": 11,
+                                "quote_count": 2
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "node": {
+                        "thread_items": [
+                          {
+                            "post": {
+                              "code": "SYNTH_LIKED_02",
+                              "pk": "2000000002",
+                              "taken_at": 1765215000,
+                              "user": {"username": "eve_design", "full_name": "Eve Design", "pk": "444"},
+                              "caption": {"text": "Second synthetic liked note"},
+                              "like_count": 77,
+                              "text_post_app_info": {
+                                "direct_reply_count": 2,
+                                "repost_count": 1,
+                                "quote_count": 0
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "page_info": {
+                    "end_cursor": "LIKED_CURSOR_PAGE_2",
+                    "has_next_page": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }]
+    ]]
+  }
+  </script>
+</body>
+</html>

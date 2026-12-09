@@ -53,13 +53,21 @@ threads reposts <handle> --limit 15 -c --yaml
 threads search "keyword" --limit 10 --recent -c --yaml
 ```
 
-### Opt-In Personal Session Reuse
+### Opt-In Personal Session Reuse & Local FTS5 Archive
 
 ```bash
-# Export personal Saved posts (first ~20 items require only 1 GET)
+# Export live Saved or Liked posts (first screen requires only 1 GET)
 threads saved --limit 15 --json
-threads saved --limit 15 -c --yaml
+threads liked --limit 15 -c --yaml
 threads saved --limit 30 --pages 2 --delay 2.0 --md -o saved.md
+
+# Incremental watermark sync into local SQLite FTS5 archive (stops on known codes)
+threads sync --scope saved,liked --max-pages 3 --delay 1.5 --json
+
+# Offline Meta Data Export import & millisecond offline search (0 network requests)
+threads import-export /path/to/threads-export.zip --json
+threads find "keyword" --scope saved --limit 15 -c --yaml
+threads archive stats --json
 
 # Authenticated keyword search
 threads search "long tail query" --auth --limit 15 -c --yaml

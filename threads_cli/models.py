@@ -66,6 +66,7 @@ class PageResult:
     groups: list[ThreadGroup] = field(default_factory=list)
     next_cursor: str | None = None
     has_next_page: bool = False
+    early_stopped: bool = False
     warnings: list[str] = field(default_factory=list)
 
 

@@ -189,22 +189,34 @@ def extract_threads_from_html(html: str) -> list[ThreadGroup]:
     return parsed_groups
 
 
-def find_saved_media_connection(obj: Any) -> dict[str, Any] | None:
-    """Locate ``saved_media`` Relay connection object inside decoded JSON."""
+def find_media_connection(
+    obj: Any, *, connection_key: str = "saved_media"
+) -> dict[str, Any] | None:
+    """Locate a Relay connection object (``saved_media`` or ``liked_media``) in decoded JSON."""
     stack: list[Any] = [obj]
     while stack:
         cur = stack.pop()
         if isinstance(cur, dict):
-            sm = cur.get("saved_media")
-            if isinstance(sm, dict) and isinstance(sm.get("edges"), list):
-                return sm
+            conn = cur.get(connection_key)
+            if isinstance(conn, dict) and isinstance(conn.get("edges"), list):
+                return conn
             stack.extend(cur.values())
         elif isinstance(cur, list):
             stack.extend(cur)
     return None
 
 
-def parse_saved_connection(conn: dict[str, Any]) -> tuple[list[ThreadGroup], dict[str, Any]]:
+def find_saved_media_connection(obj: Any) -> dict[str, Any] | None:
+    """Locate ``saved_media`` Relay connection object inside decoded JSON."""
+    return find_media_connection(obj, connection_key="saved_media")
+
+
+def find_liked_media_connection(obj: Any) -> dict[str, Any] | None:
+    """Locate ``liked_media`` Relay connection object inside decoded JSON."""
+    return find_media_connection(obj, connection_key="liked_media")
+
+
+def parse_media_connection(conn: dict[str, Any]) -> tuple[list[ThreadGroup], dict[str, Any]]:
     edges = conn.get("edges") or []
     pinfo = conn.get("page_info") or {}
     groups: list[ThreadGroup] = []
@@ -231,20 +243,37 @@ def parse_saved_connection(conn: dict[str, Any]) -> tuple[list[ThreadGroup], dic
     return groups, pinfo if isinstance(pinfo, dict) else {}
 
 
-def extract_saved_media_from_html(html: str) -> tuple[list[ThreadGroup], dict[str, Any]]:
-    """Extract first-screen saved posts and page_info from `/saved` SSR `<script data-sjs>`."""
+def parse_saved_connection(conn: dict[str, Any]) -> tuple[list[ThreadGroup], dict[str, Any]]:
+    return parse_media_connection(conn)
+
+
+def extract_collection_from_html(
+    html: str, *, connection_key: str = "saved_media"
+) -> tuple[list[ThreadGroup], dict[str, Any]]:
+    """Extract first-screen collection posts and page_info from `/saved` or `/liked` SSR."""
+    marker = f'"{connection_key}"'
     scripts = re.findall(r"<script[^>]*data-sjs[^>]*>(.*?)</script>", html, flags=re.DOTALL)
     for s in scripts:
-        if '"saved_media"' not in s:
+        if marker not in s:
             continue
         try:
             data = json.loads(s)
         except Exception:
             continue
-        conn = find_saved_media_connection(data)
+        conn = find_media_connection(data, connection_key=connection_key)
         if conn is not None:
-            return parse_saved_connection(conn)
+            return parse_media_connection(conn)
     return extract_threads_from_html(html), extract_media_page_info(html)
+
+
+def extract_saved_media_from_html(html: str) -> tuple[list[ThreadGroup], dict[str, Any]]:
+    """Extract first-screen saved posts and page_info from `/saved` SSR `<script data-sjs>`."""
+    return extract_collection_from_html(html, connection_key="saved_media")
+
+
+def extract_liked_media_from_html(html: str) -> tuple[list[ThreadGroup], dict[str, Any]]:
+    """Extract first-screen liked posts and page_info from `/liked` SSR `<script data-sjs>`."""
+    return extract_collection_from_html(html, connection_key="liked_media")
 
 
 def parse_search_graphql_edges(res: dict[str, Any]) -> list[ThreadGroup]:

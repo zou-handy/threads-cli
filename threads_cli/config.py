@@ -58,6 +58,27 @@ def get_config_file_path(explicit_path: str | None = None) -> Path:
     return get_config_dir() / "config.yaml"
 
 
+def get_data_dir() -> Path:
+    """Resolve local data directory using THREADS_CLI_DATA_DIR -> XDG_DATA_HOME -> ~/.local/share."""
+    override = os.environ.get("THREADS_CLI_DATA_DIR", "").strip()
+    if override:
+        return Path(override).expanduser()
+    xdg_data = os.environ.get("XDG_DATA_HOME", "").strip()
+    if xdg_data:
+        return Path(xdg_data).expanduser() / "threads-cli"
+    return Path.home() / ".local" / "share" / "threads-cli"
+
+
+def get_archive_db_path(explicit_path: str | None = None) -> Path:
+    """Resolve SQLite archive DB path with explicit override and env fallback."""
+    if explicit_path and explicit_path.strip():
+        return Path(explicit_path.strip()).expanduser()
+    env_db = os.environ.get("THREADS_CLI_ARCHIVE_DB", "").strip()
+    if env_db:
+        return Path(env_db).expanduser()
+    return get_data_dir() / "archive.db"
+
+
 def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     merged: dict[str, Any] = {}
     for key, val in base.items():

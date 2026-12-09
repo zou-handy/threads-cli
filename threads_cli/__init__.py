@@ -13,6 +13,7 @@ except Exception:
     __version__ = "0.1.0"
 
 if TYPE_CHECKING:
+    from .archive import ArchiveStore
     from .auth import (
         clear_session_file,
         load_session,
@@ -21,7 +22,13 @@ if TYPE_CHECKING:
         summarize_session_sanitized,
     )
     from .client import ThreadsClient
-    from .config import get_config_dir, get_session_path, load_config
+    from .config import (
+        get_archive_db_path,
+        get_config_dir,
+        get_data_dir,
+        get_session_path,
+        load_config,
+    )
     from .exceptions import (
         AuthenticationError,
         ChallengeRequiredError,
@@ -33,6 +40,7 @@ if TYPE_CHECKING:
         SchemaChangedError,
         ThreadsError,
     )
+    from .export_importer import ExportImportReport, decode_meta_mojibake, import_meta_export
     from .models import (
         Author,
         Comment,
@@ -56,9 +64,12 @@ if TYPE_CHECKING:
     )
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
+    "ArchiveStore": (".archive", "ArchiveStore"),
     "ThreadsClient": (".client", "ThreadsClient"),
     "load_config": (".config", "load_config"),
     "get_config_dir": (".config", "get_config_dir"),
+    "get_data_dir": (".config", "get_data_dir"),
+    "get_archive_db_path": (".config", "get_archive_db_path"),
     "get_session_path": (".config", "get_session_path"),
     "load_session": (".auth", "load_session"),
     "parse_session_payload": (".auth", "parse_session_payload"),
@@ -75,6 +86,9 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "PageResult": (".models", "PageResult"),
     "SessionKeyStatus": (".models", "SessionKeyStatus"),
     "SessionSummary": (".models", "SessionSummary"),
+    "ExportImportReport": (".export_importer", "ExportImportReport"),
+    "decode_meta_mojibake": (".export_importer", "decode_meta_mojibake"),
+    "import_meta_export": (".export_importer", "import_meta_export"),
     "ThreadsError": (".exceptions", "ThreadsError"),
     "AuthenticationError": (".exceptions", "AuthenticationError"),
     "ChallengeRequiredError": (".exceptions", "ChallengeRequiredError"),
@@ -95,9 +109,12 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
 
 __all__ = [
     "__version__",
+    "ArchiveStore",
     "ThreadsClient",
     "load_config",
     "get_config_dir",
+    "get_data_dir",
+    "get_archive_db_path",
     "get_session_path",
     "load_session",
     "parse_session_payload",
@@ -114,6 +131,9 @@ __all__ = [
     "PageResult",
     "SessionKeyStatus",
     "SessionSummary",
+    "ExportImportReport",
+    "decode_meta_mojibake",
+    "import_meta_export",
     "ThreadsError",
     "AuthenticationError",
     "ChallengeRequiredError",
