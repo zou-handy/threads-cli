@@ -186,6 +186,8 @@ body {
 
 .guide-card {
   padding: 11px 14px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .guide-summary {
@@ -220,6 +222,129 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.guide-gallery-hint {
+  margin: 10px 0 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.guide-gallery {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 6px;
+  max-width: 100%;
+}
+
+.guide-shot-btn {
+  flex: 0 0 152px;
+  scroll-snap-align: start;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.guide-shot-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.guide-shot-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.guide-shot-badge {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.guide-shot-img {
+  width: 100%;
+  height: 184px;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  display: block;
+}
+
+.guide-shot-cap {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lightbox-dialog {
+  width: min(94vw, 440px);
+  max-height: 90vh;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.lightbox-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.68);
+}
+
+.lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lightbox-caption {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lightbox-body {
+  max-height: calc(90vh - 68px);
+  overflow-y: auto;
+  text-align: center;
+}
+
+.lightbox-img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #ffffff;
+  display: block;
 }
 
 .import-card {

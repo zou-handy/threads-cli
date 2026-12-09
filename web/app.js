@@ -21,13 +21,20 @@
       webviewDesc:
         "Threads / 微信 / Instagram 内嵌页面可能限制文件选择或本地存储。请点击右上角菜单，选择「在系统浏览器中打开」（Safari / Chrome / Edge）。",
       dismiss: "知道了",
-      guideTitle: "手机 3 步导出 Threads 官方 ZIP（点此展开）",
+      guideTitle: "手机图文教程：5 步导出官方 JSON ZIP",
       guideStep1:
-        "打开 Threads App → 右上角菜单「设置」→「账号」→「下载你的信息」或进入 Meta 账号中心「你的信息和权限」。",
+        "打开 Threads App → 右上角菜单「设置」→ 顶部「Meta 账户」→「你的信息和权限」→「导出你的信息」（勿点最底部「应用连接」）。",
       guideStep2:
-        "选择「导出到设备」→ 仅勾选 Threads 账号 → 格式务必选 JSON（媒体画质可选低画质以缩小体积）→ 提交导出。",
+        "点「创建导出任务」→ 仅选 Threads 主页 → 选「导出到设备」（或「导出到外部服务」绑定 Google Drive）→ 务必把「格式」从默认 HTML 改为 JSON（日期范围可改全部时间、画质选低）→ 开始导出。",
       guideStep3:
         "收到通知后下载 ZIP 到手机，回到本页点「选择导出 ZIP / JSON」，即可在飞行模式下本地秒搜。",
+      guideGalleryHint: "左右滑动查看 5 步真机图示 · 点击可放大",
+      guideShot1: "设置 → Meta 账户",
+      guideShot2: "信息与权限 → 导出",
+      guideShot3: "仅选 Threads 主页",
+      guideShot4: "点「格式」(默认HTML)",
+      guideShot5: "务必改选 JSON 保存",
+      closeLightbox: "关闭",
       pickFile: "选择导出 ZIP / JSON",
       clearAll: "清空本地数据",
       dropHint:
@@ -73,13 +80,20 @@
       webviewDesc:
         "In-app browsers (Threads, Instagram, WeChat) may restrict file picking or IndexedDB storage. Tap the top-right menu and choose Open in System Browser (Safari / Chrome / Edge).",
       dismiss: "Dismiss",
-      guideTitle: "3-Step Mobile Guide to Export Your Threads ZIP",
+      guideTitle: "Visual Guide: Export Threads JSON ZIP (5 Steps)",
       guideStep1:
-        "Open Threads → Settings → Account → Download your information (or Meta Accounts Center → Your information and permissions).",
+        "Open Threads → Settings → Meta Accounts Center → Your information and permissions → Export your information (not App connections at the bottom).",
       guideStep2:
-        "Choose Export to device → select only your Threads profile → pick JSON format (low media quality keeps the ZIP small) → create export.",
+        "Tap Create export → select only your Threads profile → pick Export to device (or Export to external service for Google Drive) → switch Format from default HTML to JSON (optionally set Date range to All time and Low media quality) → Start export.",
       guideStep3:
         "Download the ZIP to your phone, return here, and tap Select Export ZIP / JSON — works even in airplane mode.",
+      guideGalleryHint: "Swipe 5 visual steps · Tap any image to zoom",
+      guideShot1: "Settings → Meta Account",
+      guideShot2: "Permissions → Export",
+      guideShot3: "Pick Threads profile",
+      guideShot4: "Tap Format (default HTML)",
+      guideShot5: "Select JSON & Save",
+      closeLightbox: "Close",
       pickFile: "Select Export ZIP / JSON",
       clearAll: "Clear Local Data",
       dropHint:
@@ -151,7 +165,39 @@
     loadMoreWrap: document.getElementById("load-more-wrap"),
     loadMoreBtn: document.getElementById("load-more-btn"),
     toast: document.getElementById("toast"),
+    guideShotButtons: Array.from(document.querySelectorAll(".guide-shot-btn")),
+    lightboxDialog: document.getElementById("lightbox-dialog"),
+    lightboxImg: document.getElementById("lightbox-img"),
+    lightboxCaption: document.getElementById("lightbox-caption"),
+    lightboxClose: document.getElementById("lightbox-close"),
   };
+
+  const GUIDE_ASSET_RE = /^\.\/assets\/guide-step-[1-5]\.webp$/;
+
+  function openGuideLightbox(btn) {
+    const src = btn.getAttribute("data-src") || "";
+    if (!GUIDE_ASSET_RE.test(src) || !els.lightboxDialog) return;
+    const capKey = btn.getAttribute("data-caption-key") || "";
+    const stepNum = btn.querySelector(".guide-shot-badge")?.textContent || "";
+    const capText = (capKey && typeof t(capKey) === "string" ? t(capKey) : "") || "";
+    els.lightboxImg.src = src;
+    els.lightboxImg.alt = capText;
+    els.lightboxCaption.textContent = stepNum ? `${stepNum}. ${capText}` : capText;
+    if (typeof els.lightboxDialog.showModal === "function") {
+      if (!els.lightboxDialog.open) els.lightboxDialog.showModal();
+    } else {
+      els.lightboxDialog.setAttribute("open", "");
+    }
+  }
+
+  function closeGuideLightbox() {
+    if (!els.lightboxDialog) return;
+    if (typeof els.lightboxDialog.close === "function" && els.lightboxDialog.open) {
+      els.lightboxDialog.close();
+    } else {
+      els.lightboxDialog.removeAttribute("open");
+    }
+  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -641,6 +687,18 @@
   els.downloadMdBtn.addEventListener("click", downloadFilteredMd);
   els.loadMoreBtn.addEventListener("click", loadNextBatch);
   els.clearDataBtn.addEventListener("click", handleClearAll);
+
+  for (const btn of els.guideShotButtons) {
+    btn.addEventListener("click", () => openGuideLightbox(btn));
+  }
+  if (els.lightboxClose) {
+    els.lightboxClose.addEventListener("click", closeGuideLightbox);
+  }
+  if (els.lightboxDialog) {
+    els.lightboxDialog.addEventListener("click", (ev) => {
+      if (ev.target === els.lightboxDialog) closeGuideLightbox();
+    });
+  }
 
   // Expose read-only test diagnostics hook (numeric/metadata only, no secrets)
   window.__threadsOfflineDebug = {
