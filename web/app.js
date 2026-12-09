@@ -374,9 +374,62 @@
     return card;
   }
 
+  let isAppendingMore = false;
+  let pendingAutoLoadRaf = 0;
+  let loadMoreObserver = null;
+
+  function hasMoreResults() {
+    return state.renderedCount < state.filtered.length;
+  }
+
+  function cancelPendingAutoLoad() {
+    if (pendingAutoLoadRaf) {
+      cancelAnimationFrame(pendingAutoLoadRaf);
+      pendingAutoLoadRaf = 0;
+    }
+  }
+
+  function syncLoadMoreObserver() {
+    if (!loadMoreObserver) return;
+    loadMoreObserver.unobserve(els.loadMoreWrap);
+    if (hasMoreResults() && !els.loadMoreWrap.classList.contains("hidden")) {
+      loadMoreObserver.observe(els.loadMoreWrap);
+    }
+  }
+
+  function loadNextBatch() {
+    if (isAppendingMore || !hasMoreResults()) return;
+    isAppendingMore = true;
+    try {
+      renderResults(true);
+    } finally {
+      isAppendingMore = false;
+    }
+  }
+
+  function initLoadMoreObserver() {
+    if (typeof window.IntersectionObserver !== "function") return;
+    loadMoreObserver = new IntersectionObserver(
+      (entries) => {
+        if (isAppendingMore || pendingAutoLoadRaf || !hasMoreResults()) return;
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            pendingAutoLoadRaf = requestAnimationFrame(() => {
+              pendingAutoLoadRaf = 0;
+              loadNextBatch();
+            });
+            break;
+          }
+        }
+      },
+      { root: null, rootMargin: "240px 0px", threshold: 0 }
+    );
+  }
+
   function renderResults(appendMore) {
     const total = state.filtered.length;
     if (!appendMore) {
+      cancelPendingAutoLoad();
       els.resultsList.textContent = "";
       state.renderedCount = 0;
     }
@@ -388,6 +441,7 @@
     if (!hasArchive) {
       els.resultMeta.textContent = "";
       els.loadMoreWrap.classList.add("hidden");
+      syncLoadMoreObserver();
       const empty = document.createElement("div");
       empty.className = "empty-state";
       empty.textContent = t("emptyNoArchive");
@@ -398,6 +452,7 @@
     if (total === 0) {
       els.resultMeta.textContent = t("resultMeta")(0, 0, state.lastSearchMs.toFixed(1));
       els.loadMoreWrap.classList.add("hidden");
+      syncLoadMoreObserver();
       const empty = document.createElement("div");
       empty.className = "empty-state";
       empty.textContent = t("emptyNoMatch");
@@ -423,6 +478,7 @@
     } else {
       els.loadMoreWrap.classList.add("hidden");
     }
+    syncLoadMoreObserver();
   }
 
   function runSearch() {
@@ -583,7 +639,7 @@
 
   els.copyAiBtn.addEventListener("click", copyFilteredForAi);
   els.downloadMdBtn.addEventListener("click", downloadFilteredMd);
-  els.loadMoreBtn.addEventListener("click", () => renderResults(true));
+  els.loadMoreBtn.addEventListener("click", loadNextBatch);
   els.clearDataBtn.addEventListener("click", handleClearAll);
 
   // Expose read-only test diagnostics hook (numeric/metadata only, no secrets)
@@ -591,6 +647,7 @@
     getStats: () => ({
       totalPosts: state.posts.length,
       filteredCount: state.filtered.length,
+      renderedCount: state.renderedCount,
       lastSearchMs: state.lastSearchMs,
       lastSummary: state.lastSummary,
     }),
@@ -600,6 +657,7 @@
 
   // Boot
   detectInAppWebView();
+  initLoadMoreObserver();
   applyI18n();
   loadPostsFromDb()
     .then(({ posts, summary }) => {
