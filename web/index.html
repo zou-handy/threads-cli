@@ -6,15 +6,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="color-scheme" content="light dark">
   <title>Threads Offline Archive Search · threads-cli</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101010' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='6' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M15.8 11.6c0 2.1-1.6 3.6-3.9 3.6-2.4 0-4.1-1.6-4.1-3.8 0-2.3 1.9-4.1 4.4-4.1 2.2 0 3.7 1.3 4.8 3.2.5.8.2 1.7-.7 1.9-1 .2-1.8-.3-2.3-.9M18.6 14.8c-1.4 3.1-4.6 4.7-8.2 4.1-3.9-.6-6.6-4-6.3-8 .3-4.2 3.8-7.4 8-7.4 4.1 0 7.4 2.9 7.8 6.8'/%3E%3Ccircle cx='14.5' cy='10.4' r='0.9' fill='%23101010' stroke='none'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101010' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='6' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M17.8 18.9A9 9 0 1 1 21 12c0 2.3-.9 3.6-2.2 3.9'/%3E%3Cpath d='M7.8 14.4c-.3-1-.1-2.1.5-2.7a1.65 1.65 0 1 1 3-.8h.9a1.65 1.65 0 1 1 2.9 1.1c.9.6 1.6 1.3 1.6 2.1 0 1.3-1.6 2.2-4.6 2.2-2.7 0-4.1-.7-4.3-1.9Z'/%3E%3Ccircle cx='13.9' cy='13.6' r='0.95' fill='%23101010' stroke='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-at-mouse" viewBox="0 0 24 24">
-      <path d="M15.8 11.6c0 2.1-1.6 3.6-3.9 3.6-2.4 0-4.1-1.6-4.1-3.8 0-2.3 1.9-4.1 4.4-4.1 2.2 0 3.7 1.3 4.8 3.2.5.8.2 1.7-.7 1.9-1 .2-1.8-.3-2.3-.9M18.6 14.8c-1.4 3.1-4.6 4.7-8.2 4.1-3.9-.6-6.6-4-6.3-8 .3-4.2 3.8-7.4 8-7.4 4.1 0 7.4 2.9 7.8 6.8"/>
-      <path d="M9.6 7.5a1.5 1.5 0 1 1 2.2-1.6M13.2 7.2a1.4 1.4 0 1 1 2.1-.9"/>
-      <circle cx="14.5" cy="10.4" r="0.85" fill="currentColor" stroke="none"/>
+      <path d="M17.8 18.9A9 9 0 1 1 21 12c0 2.3-.9 3.6-2.2 3.9"/>
+      <path d="M7.8 14.4c-.3-1-.1-2.1.5-2.7a1.65 1.65 0 1 1 3-.8h.9a1.65 1.65 0 1 1 2.9 1.1c.9.6 1.6 1.3 1.6 2.1 0 1.3-1.6 2.2-4.6 2.2-2.7 0-4.1-.7-4.3-1.9Z"/>
+      <circle cx="13.9" cy="13.6" r="0.95" fill="currentColor" stroke="none"/>
     </symbol>
     <symbol id="i-vine-leaf" viewBox="0 0 24 24">
       <path d="M6.5 17.5C6.5 10.5 11.5 6 18 5.5c-.5 6.5-5 11.5-11.5 12ZM6.5 17.5 13 11"/>
@@ -46,9 +46,10 @@
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5 3.5 8 12 12.5 20.5 8 12 3.5Z"/><path d="M3.5 12.5 12 17l8.5-4.5M3.5 17 12 21.5 20.5 17"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V6M4.5 12v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6"/></symbol>
   </svg>
 
-  <header class="nav" id="top-nav">
+  <header class="nav liquid-glass" id="top-nav">
     <div class="nav-inner">
       <div class="nav-brand">
         <span class="brand-mark" aria-hidden="true"><svg class="ic ic-thin"><use href="#i-at-mouse"/></svg></span>
@@ -58,6 +59,9 @@
         <button type="button" id="guide-open-btn" class="nav-guide-btn" aria-label="Export guide" title="Export guide">
           <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>
           <span class="nav-guide-label" data-i18n="guideOpenBtn">导出教程</span>
+        </button>
+        <button type="button" id="data-mgr-btn" class="icon-btn" aria-label="数据管理" title="数据管理">
+          <svg class="ic" aria-hidden="true"><use href="#i-database"/></svg>
         </button>
         <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle light / dark theme" title="Light / Dark">
           <svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg>
@@ -72,7 +76,7 @@
   </header>
 
   <div id="quick-bar" class="quick-bar" role="region" aria-label="Quick navigation" aria-hidden="true">
-    <div class="quick-bar-inner">
+    <div class="quick-bar-inner liquid-glass">
       <button type="button" id="quick-month-btn" class="qb-month-btn" disabled>
         <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
         <span id="quick-month-slot" class="partial-slot" data-i18n="timeJumpShort">时光跳跃</span>
@@ -99,49 +103,30 @@
       <button type="button" id="dismiss-webview" class="text-btn text-btn-sm" data-i18n="dismiss">知道了</button>
     </div>
 
+    <input type="file" id="file-input" accept=".zip,.json,application/zip,application/x-zip-compressed,application/json" multiple class="sr-only">
+
     <section class="profile" id="profile" aria-labelledby="profile-title">
       <div class="profile-top">
         <div class="profile-id">
           <h1 class="profile-title" id="profile-title" data-i18n="appTitle">Threads 离线搜藏</h1>
-          <p class="profile-handle">
-            <span data-i18n="offlineBadge">100% 离线 · 零上传</span>
-            <span class="handle-pill">threads-cli</span>
-          </p>
+          <p id="profile-summary" class="profile-summary hidden"></p>
         </div>
         <div class="profile-avatar" aria-hidden="true">
           <svg class="ic ic-thin"><use href="#i-at-mouse"/></svg>
         </div>
       </div>
-      <p class="profile-bio" data-i18n="appSubtitle">在手机浏览器本地解析 Meta 官方导出 ZIP，毫秒检索收藏、点赞与原创帖。</p>
-      <p id="profile-span" class="profile-span hidden"></p>
-      <div id="stats-grid" class="profile-metrics hidden" aria-label="Archive statistics">
-        <span class="metric"><b id="stat-total">0</b> <span data-i18n="statTotal">条回忆</span></span>
-        <span class="metric"><b id="stat-saved">0</b> <span data-i18n="statSaved">收藏</span></span>
-        <span class="metric"><b id="stat-liked">0</b> <span data-i18n="statLiked">点赞</span></span>
-        <span class="metric"><b id="stat-threads">0</b> <span data-i18n="statThreads">原创</span></span>
-        <span class="metric"><b id="stat-authors">0</b> <span data-i18n="statAuthors">位作者</span></span>
-      </div>
-      <ul class="privacy-strip" aria-label="Privacy guarantees">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="cspLock">CSP connect-src 'none' 网络已锁死</span></li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="skipDm">自动跳过私信 messages/inbox/*</span></li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="fixMojibake">自动修复 Meta 导出中文乱码</span></li>
-      </ul>
     </section>
 
     <section class="import-card" id="drop-zone">
-      <input type="file" id="file-input" accept=".zip,.json,application/zip,application/json" multiple class="sr-only">
-      <div class="import-hero">
-        <p class="import-title" data-i18n="importTitle">把你的 Threads 回忆带回本地</p>
-        <p class="import-hint" data-i18n="dropHint">支持 Meta 官方导出 .zip 或单独的 saved_threads.json / liked_threads.json / threads_and_replies.json（可拖拽至此）。</p>
-      </div>
+      <p class="import-lead" data-i18n="emptyLead">把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找回忆。</p>
       <div class="import-main">
         <button type="button" id="pick-file-btn" class="btn btn-primary">
-          <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="pickFile">选择导出 ZIP / JSON</span>
+          <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="pickFile">选择 Threads 导出 ZIP</span>
         </button>
-        <button type="button" id="clear-data-btn" class="btn btn-quiet-danger hidden">
-          <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearAll">清空本地数据</span>
-        </button>
-        <button type="button" id="empty-guide-trigger" class="inline-guide-link" data-i18n="emptyGuideLink">还没导出？看 5 步截图指南 →</button>
+      </div>
+      <p class="zip-find-tip" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点选择器右上角 🔍 搜 threads 一秒直达；iOS 点「浏览 → 下载项」。</p>
+      <div class="import-sub">
+        <button type="button" id="empty-guide-trigger" class="inline-guide-link" data-i18n="emptyGuideLink">看 6 步导出图文教程 →</button>
       </div>
       <ol id="import-progress" class="import-progress hidden" aria-label="Import progress">
         <li class="imp-stage" data-stage="read"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageRead">读取文件</span></li>
@@ -229,7 +214,7 @@
     </div>
 
     <footer class="footer">
-      <p data-i18n="footerNote">开源项目 threads-cli · 纯静态前端零后端 · 所有数据仅保存在当前浏览器 IndexedDB，随时可一键清空。</p>
+      <p data-i18n="footerNote">开源项目 threads-cli · 纯本地离线阅读，数据仅保存在你的浏览器中。</p>
     </footer>
   </div>
 
@@ -237,7 +222,7 @@
     <svg class="ic ic-thin" aria-hidden="true"><use href="#i-at-mouse"/></svg>
   </button>
 
-  <aside id="timejump-sheet" class="timejump-sheet" role="region" aria-labelledby="tj-title" aria-hidden="true">
+  <aside id="timejump-sheet" class="timejump-sheet liquid-glass" role="region" aria-labelledby="tj-title" aria-hidden="true">
     <div class="tj-handle-bar" id="tj-drag-handle" aria-hidden="true"><span class="tj-handle-pill"></span></div>
     <div class="tj-head">
       <div class="tj-title-wrap">
@@ -274,8 +259,9 @@
         <button type="button" class="ob-seg" data-step="2" role="tab" aria-selected="false" aria-label="Step 3"></button>
         <button type="button" class="ob-seg" data-step="3" role="tab" aria-selected="false" aria-label="Step 4"></button>
         <button type="button" class="ob-seg" data-step="4" role="tab" aria-selected="false" aria-label="Step 5"></button>
+        <button type="button" class="ob-seg" data-step="5" role="tab" aria-selected="false" aria-label="Step 6"></button>
       </div>
-      <span id="ob-counter" class="ob-counter">1 / 5</span>
+      <span id="ob-counter" class="ob-counter">1 / 6</span>
       <button type="button" id="ob-close-btn" class="icon-btn ob-close-btn" aria-label="Close">
         <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
       </button>
@@ -291,6 +277,7 @@
         <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-3.webp" data-caption-key="guideShot3"><img class="ob-img" src="./assets/guide-step-3.webp" alt="Step 3: Select Threads profile" width="540" height="570" loading="lazy"></button></div>
         <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-4.webp" data-caption-key="guideShot4"><img class="ob-img" src="./assets/guide-step-4.webp" alt="Step 4: Switch default HTML format to JSON" width="540" height="1055" loading="lazy"></button></div>
         <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-5.webp" data-caption-key="guideShot5"><img class="ob-img" src="./assets/guide-step-5.webp" alt="Step 5: Select JSON and save" width="540" height="570" loading="lazy"></button></div>
+        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-6.webp" data-caption-key="guideShot6"><img class="ob-img" src="./assets/guide-step-6.webp" alt="Step 6: Reopen Export your information and download ZIP" width="540" height="918" loading="lazy"></button></div>
       </div>
       <button type="button" id="ob-arrow-next" class="ob-side-btn ob-side-next" aria-label="Next step">
         <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
@@ -311,10 +298,62 @@
         <button type="button" id="ob-prev-btn" class="btn btn-pill ob-btn-sec"></button>
         <button type="button" id="ob-next-btn" class="btn btn-primary ob-btn-pri"></button>
       </div>
+      <p id="ob-zip-tip" class="zip-find-tip ob-zip-tip hidden" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点选择器右上角 🔍 搜 threads 一秒直达；iOS 点「浏览 → 下载项」。</p>
       <div class="ob-sub-links">
         <button type="button" id="ob-direct-pick" class="ob-link-strong" data-i18n="obDirectPick">已下好 ZIP？立即选择文件</button>
         <button type="button" id="ob-mute-btn" class="ob-link-muted" data-i18n="obMute">下次不再自动弹出</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="data-dialog" class="data-dialog" aria-labelledby="data-dialog-title">
+    <div class="data-head">
+      <div class="data-title-wrap">
+        <svg class="ic" aria-hidden="true"><use href="#i-database"/></svg>
+        <h2 id="data-dialog-title" class="data-title" data-i18n="dataMgrTitle">数据管理</h2>
+      </div>
+      <button type="button" id="data-close-btn" class="icon-btn" aria-label="Close">
+        <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="data-body">
+      <div id="data-stats-box" class="data-stats-box">
+        <p id="data-empty-note" class="data-empty-note" data-i18n="dataEmptyNote">当前尚未导入任何本地归档。</p>
+        <div id="data-loaded-stats" class="data-loaded-stats hidden">
+          <p id="data-span" class="data-span hidden"></p>
+          <div class="data-metrics-grid">
+            <div class="data-metric"><b id="stat-total">0</b><span data-i18n="statTotal">回忆</span></div>
+            <div class="data-metric"><b id="stat-saved">0</b><span data-i18n="statSaved">收藏</span></div>
+            <div class="data-metric"><b id="stat-liked">0</b><span data-i18n="statLiked">点赞</span></div>
+            <div class="data-metric"><b id="stat-threads">0</b><span data-i18n="statThreads">原创</span></div>
+            <div class="data-metric"><b id="stat-authors">0</b><span data-i18n="statAuthors">作者</span></div>
+            <div class="data-metric"><b id="stat-photos">0</b><span data-i18n="statPhotos">本地附图</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="data-actions">
+        <button type="button" id="data-pick-btn" class="btn btn-primary data-btn-full">
+          <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="dataPickBtn">导入 / 更新 ZIP 文件</span>
+        </button>
+        <p class="zip-find-tip" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点选择器右上角 🔍 搜 threads 一秒直达；iOS 点「浏览 → 下载项」。</p>
+        <ol id="data-import-progress" class="import-progress hidden" aria-label="Import progress">
+          <li class="imp-stage" data-stage="read"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageRead">读取文件</span></li>
+          <li class="imp-stage" data-stage="extract"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageExtract">解压筛选</span></li>
+          <li class="imp-stage" data-stage="merge"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageMerge">修复合并</span></li>
+          <li class="imp-stage" data-stage="save"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageSave">本地索引</span></li>
+        </ol>
+        <div id="data-status-line" class="status-line hidden" aria-live="polite"></div>
+        <button type="button" id="clear-data-btn" class="btn btn-quiet-danger data-btn-full hidden">
+          <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearAll">清空本地数据</span>
+        </button>
+      </div>
+
+      <p class="data-privacy-note">
+        <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>
+        <span data-i18n="dataPrivacyNote">100% 本地离线处理，自动跳过私信，随时可一键清空。</span>
+      </p>
     </div>
   </dialog>
 

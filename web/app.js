@@ -20,7 +20,9 @@
   const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const SCOPE_ICON = { saved: "i-bookmark", liked: "i-heart", threads: "i-pen" };
   const IMPORT_STAGES = ["read", "extract", "merge", "save"];
-  const GUIDE_ASSET_RE = /^\.\/assets\/guide-step-[1-5]\.webp$/;
+  const GUIDE_ASSET_RE = /^\.\/assets\/guide-step-[1-6]\.webp$/;
+  const OB_STEP_COUNT = 6;
+  const OB_LAST_STEP = OB_STEP_COUNT - 1;
 
   // 3 seamlessly stitched cubic Bezier vine segments (all start x=17 y=0, end x=17 y=100)
   const VINE_VARIANTS = [
@@ -44,12 +46,19 @@
         "Threads / 微信 / Instagram 内嵌页面可能限制文件选择或本地存储。请点击右上角菜单，选择「在系统浏览器中打开」（Safari / Chrome / Edge）。",
       dismiss: "知道了",
       guideOpenBtn: "导出教程",
-      emptyGuideLink: "还没导出？看 5 步截图指南 →",
+      emptyGuideLink: "看 6 步导出图文教程 →",
+      dataMgrTitle: "数据管理",
+      dataEmptyNote: "当前尚未导入任何本地归档。",
+      dataPickBtn: "导入 / 更新 ZIP 文件",
+      dataPrivacyNote: "100% 本地离线处理，自动跳过私信，随时可一键清空。",
+      emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找回忆。",
+      zipFindTip: "找不到刚下的 ZIP？安卓点选择器右上角 🔍 搜 threads 一秒直达（或在浏览器下载列表点分享→保存到文件管理）；iOS 点「浏览 → 下载项」。",
       guideShot1: "设置 → Meta 账户",
       guideShot2: "信息与权限 → 导出",
       guideShot3: "仅选 Threads 主页",
       guideShot4: "点「格式」(默认HTML)",
       guideShot5: "务必改选 JSON 保存",
+      guideShot6: "当前动态 → 下载 ZIP",
       obSteps: [
         {
           title: "第 1 步 · 进入 Meta 账户中心",
@@ -73,8 +82,13 @@
         },
         {
           title: "第 5 步 · 改选 JSON 并开始导出",
-          desc: "勾选「JSON」后点保存并开始导出。收到通知下载 ZIP 到手机后，直接点击下方按钮导入本地检索。",
-          warn: "再次确认：已选中 JSON（而非 HTML）。下载好的 .zip 无需解压，直接在本页选择即可 100% 离线解析。",
+          desc: "勾选「JSON」后点保存并开始导出。点「开始导出」后通常需要等待约 5 分钟（收藏和点赞越多等得越久），可以先切走做别的事，准备好后会收到通知。",
+          warn: "再次确认：已选中 JSON（而非 HTML）。无需留在页面干等，收到通知后再回来下载。",
+        },
+        {
+          title: "第 6 步 · 回到「导出你的信息」下载 ZIP",
+          desc: "几分钟后回到「导出你的信息 → 当前动态」，卡片下方会出现「下载」按钮，点两次下载把 .zip 存到手机。",
+          warn: "下载好的 .zip 无需解压，直接点下方按钮导入即可 100% 离线解析。",
         },
       ],
       obBrowse: "先逛逛",
@@ -85,21 +99,21 @@
       obMute: "下次不再自动弹出",
       obMutedToast: "已设置不再自动弹出，可随时点顶栏「导出教程」重开。",
       closeLightbox: "关闭",
-      importTitle: "把你的 Threads 回忆带回本地",
-      pickFile: "选择导出 ZIP / JSON",
+      pickFile: "选择 Threads 导出 ZIP",
       clearAll: "清空本地数据",
-      dropHint:
-        "支持 Meta 官方导出 .zip 或单独的 saved_threads.json / liked_threads.json / threads_and_replies.json（可拖拽至此）。",
       stageRead: "读取文件",
       stageExtract: "解压筛选",
       stageMerge: "修复合并",
       stageSave: "本地索引",
-      statTotal: "条回忆",
+      statTotal: "回忆",
       statSaved: "收藏",
       statLiked: "点赞",
       statThreads: "原创",
-      statAuthors: "位作者",
+      statAuthors: "作者",
+      statPhotos: "本地附图",
       spanLine: (from, to, months) => `${from} — ${to} · 跨越 ${months} 个月`,
+      summaryLine: (span, total, saved, liked, threads) =>
+        `${span ? `${span.from} — ${span.to} · ` : ""}${total} 条回忆 · ${saved} 收藏 · ${liked} 点赞 · ${threads} 原创`,
       searchPlaceholder: "搜索关键词或 @作者（支持简繁）…",
       quickSearchHint: "搜索关键词或 @作者…",
       scopeAll: "全部",
@@ -117,16 +131,23 @@
       copyForAi: "复制给 AI",
       downloadMd: "导出 .md",
       loadMore: "加载更多",
-      footerNote:
-        "开源项目 threads-cli · 纯静态前端零后端 · 所有数据仅保存在当前浏览器 IndexedDB，随时可一键清空。",
-      emptyNoArchive: "尚未导入数据。选择 Meta 官方导出的 Threads JSON ZIP，即可在本地展开回忆时间藤蔓。",
+      footerNote: "开源项目 threads-cli · 纯本地离线阅读，数据仅保存在你的浏览器中。",
+      emptyNoArchive: "尚未导入数据。选择 Threads 官方导出 ZIP，即可在本地展开回忆时间轴。",
       emptyNoMatch: "当前筛选条件下没有匹配的帖子，试试更短的关键词或切换上方范围。",
       parsing: "正在本地离线解析 ZIP/JSON…",
       importDone: (s) =>
         `本地导入完成：共 ${s.totalPosts} 条去重帖子（收藏 ${s.counts.saved} · 点赞 ${s.counts.liked} · 原创 ${s.counts.threads}${s.mediaExtracted > 0 ? ` · 附图 ${s.mediaExtracted} 张` : ""} · 跨集合互补拼全 ${s.complementaryMerged} 条，已跳过 ${s.filesSkipped} 个辅助/私信文件）。`,
+      importToast: (s) =>
+        `已导入 ${s.totalPosts} 条回忆${s.mediaExtracted > 0 ? `（含 ${s.mediaExtracted} 张附图）` : ""}`,
+      summaryParts: (total, saved, liked, threads) => [
+        `${total} 条回忆`,
+        `${saved} 收藏`,
+        `${liked} 点赞`,
+        `${threads} 原创`,
+      ],
       importEmpty: "未在所选文件中识别到 Threads 导出数据（saved_threads.json / liked_threads.json / threads_and_replies.json）。",
       importErr: (msg) => `解析失败：${msg}`,
-      clearedMsg: "已彻底清空浏览器本地 IndexedDB 归档数据。",
+      clearedMsg: "已清空当前浏览器中的本地归档数据。",
       copiedMsg: (n) => `已复制 ${n} 条精简 Markdown 结果，可直接粘贴给 AI。`,
       copyFailMsg: "系统剪切板受限，请改用「导出 .md」下载。",
       downloadedMsg: (n) => `已导出 ${n} 条记录为 Markdown 文件。`,
@@ -181,12 +202,19 @@
         "In-app browsers (Threads, Instagram, WeChat) may restrict file picking or IndexedDB storage. Tap the top-right menu and choose Open in System Browser (Safari / Chrome / Edge).",
       dismiss: "Dismiss",
       guideOpenBtn: "Guide",
-      emptyGuideLink: "Need your ZIP? View 5-step guide →",
+      emptyGuideLink: "View 6-step export guide →",
+      dataMgrTitle: "Archive & Data",
+      dataEmptyNote: "No local archive imported yet.",
+      dataPickBtn: "Import / Update ZIP",
+      dataPrivacyNote: "100% offline on this device. DMs are automatically skipped and data can be cleared anytime.",
+      emptyLead: "Pick your official Meta Threads export ZIP to browse and search offline.",
+      zipFindTip: 'Can\'t find your ZIP? On Android tap 🔍 in the picker and search "threads" (or Share → Save to Files from browser downloads); on iOS tap Browse → Downloads.',
       guideShot1: "Settings → Meta Account",
       guideShot2: "Permissions → Export",
       guideShot3: "Pick Threads profile",
       guideShot4: "Tap Format (default HTML)",
       guideShot5: "Select JSON & Save",
+      guideShot6: "Current activity → Download ZIP",
       obSteps: [
         {
           title: "Step 1 · Open Meta Accounts Center",
@@ -210,8 +238,13 @@
         },
         {
           title: "Step 5 · Pick JSON and Start export",
-          desc: "Select JSON, tap Save, and start export. Once downloaded, return here and pick the ZIP directly (no unzip needed).",
-          warn: "Double-check JSON is selected (not HTML). Pick the .zip directly below — 100% processed locally offline.",
+          desc: "Select JSON, tap Save, and tap Start export. Meta usually takes ~5 minutes to prepare the file (longer with more saves/likes) — switch away and wait for the notification.",
+          warn: "Double-check JSON is selected (not HTML). No need to stay on this screen while it prepares.",
+        },
+        {
+          title: "Step 6 · Reopen Export your information & Download ZIP",
+          desc: "A few minutes later, return to Export your information → Current activity. Tap Download on the card (confirm twice) to save the .zip to your phone.",
+          warn: "No need to unzip — pick the downloaded .zip directly below to parse 100% locally offline.",
         },
       ],
       obBrowse: "Browse first",
@@ -222,11 +255,8 @@
       obMute: "Don't show automatically",
       obMutedToast: "Auto-popup muted. Tap Guide in the top bar anytime.",
       closeLightbox: "Close",
-      importTitle: "Bring your Threads memories home",
-      pickFile: "Select Export ZIP / JSON",
+      pickFile: "Select Threads Export ZIP",
       clearAll: "Clear Local Data",
-      dropHint:
-        "Supports official Meta .zip exports or individual saved_threads.json / liked_threads.json / threads_and_replies.json files.",
       stageRead: "Read",
       stageExtract: "Extract",
       stageMerge: "Merge",
@@ -236,7 +266,10 @@
       statLiked: "liked",
       statThreads: "authored",
       statAuthors: "authors",
+      statPhotos: "photos",
       spanLine: (from, to, months) => `${from} — ${to} · ${months} ${months === 1 ? "month" : "months"}`,
+      summaryLine: (span, total, saved, liked, threads) =>
+        `${span ? `${span.from} — ${span.to} · ` : ""}${total} memories · ${saved} saved · ${liked} liked · ${threads} authored`,
       searchPlaceholder: "Search keywords or @handle locally in ms…",
       quickSearchHint: "Search memories…",
       scopeAll: "All",
@@ -254,16 +287,23 @@
       copyForAi: "Copy for AI",
       downloadMd: "Export .md",
       loadMore: "Load More",
-      footerNote:
-        "Open-source threads-cli · Zero-backend static page · All data stays inside your browser IndexedDB and can be wiped anytime.",
-      emptyNoArchive: "No local archive yet. Pick your official Meta Threads JSON ZIP to grow your offline memory vine.",
+      footerNote: "Open-source threads-cli · Offline local reader, stored only in this browser.",
+      emptyNoArchive: "No local archive yet. Pick your official Meta Threads JSON ZIP to start browsing offline.",
       emptyNoMatch: "No archived posts match your current query or scope filter.",
       parsing: "Parsing ZIP/JSON locally offline…",
       importDone: (s) =>
         `Imported locally: ${s.totalPosts} unique posts (Saved ${s.counts.saved} · Liked ${s.counts.liked} · Authored ${s.counts.threads}${s.mediaExtracted > 0 ? ` · ${s.mediaExtracted} ${s.mediaExtracted === 1 ? "photo" : "photos"}` : ""} · ${s.complementaryMerged} cross-merged, skipped ${s.filesSkipped} non-post/DM files).`,
+      importToast: (s) =>
+        `Imported ${s.totalPosts} memories${s.mediaExtracted > 0 ? ` (${s.mediaExtracted} ${s.mediaExtracted === 1 ? "photo" : "photos"})` : ""}`,
+      summaryParts: (total, saved, liked, threads) => [
+        `${total} memories`,
+        `${saved} saved`,
+        `${liked} liked`,
+        `${threads} authored`,
+      ],
       importEmpty: "No supported Threads export JSON found (saved_threads.json / liked_threads.json / threads_and_replies.json).",
       importErr: (msg) => `Import failed: ${msg}`,
-      clearedMsg: "Cleared all local IndexedDB archive data.",
+      clearedMsg: "Cleared all local archive data from this browser.",
       copiedMsg: (n) => `Copied ${n} compact Markdown items for AI.`,
       copyFailMsg: "Clipboard blocked by browser; use Export .md instead.",
       downloadedMsg: (n) => `Downloaded ${n} items as Markdown.`,
@@ -364,6 +404,7 @@
   const els = {
     topNav: document.getElementById("top-nav"),
     guideOpenBtn: document.getElementById("guide-open-btn"),
+    dataMgrBtn: document.getElementById("data-mgr-btn"),
     themeToggle: document.getElementById("theme-toggle"),
     langToggle: document.getElementById("lang-toggle"),
     quickBar: document.getElementById("quick-bar"),
@@ -375,7 +416,7 @@
     webviewBanner: document.getElementById("webview-banner"),
     dismissWebview: document.getElementById("dismiss-webview"),
     profileTitle: document.getElementById("profile-title"),
-    profileSpan: document.getElementById("profile-span"),
+    profileSummary: document.getElementById("profile-summary"),
     dropZone: document.getElementById("drop-zone"),
     fileInput: document.getElementById("file-input"),
     pickFileBtn: document.getElementById("pick-file-btn"),
@@ -383,12 +424,20 @@
     emptyGuideTrigger: document.getElementById("empty-guide-trigger"),
     importProgress: document.getElementById("import-progress"),
     statusLine: document.getElementById("status-line"),
-    statsGrid: document.getElementById("stats-grid"),
+    dataDialog: document.getElementById("data-dialog"),
+    dataCloseBtn: document.getElementById("data-close-btn"),
+    dataEmptyNote: document.getElementById("data-empty-note"),
+    dataLoadedStats: document.getElementById("data-loaded-stats"),
+    dataSpan: document.getElementById("data-span"),
+    dataPickBtn: document.getElementById("data-pick-btn"),
+    dataImportProgress: document.getElementById("data-import-progress"),
+    dataStatusLine: document.getElementById("data-status-line"),
     statTotal: document.getElementById("stat-total"),
     statSaved: document.getElementById("stat-saved"),
     statLiked: document.getElementById("stat-liked"),
     statThreads: document.getElementById("stat-threads"),
     statAuthors: document.getElementById("stat-authors"),
+    statPhotos: document.getElementById("stat-photos"),
     searchInput: document.getElementById("search-input"),
     clearQueryBtn: document.getElementById("clear-query-btn"),
     scopeTabs: document.getElementById("scope-tabs"),
@@ -439,6 +488,7 @@
     obWarnText: document.getElementById("ob-warn-text"),
     obPrevBtn: document.getElementById("ob-prev-btn"),
     obNextBtn: document.getElementById("ob-next-btn"),
+    obZipTip: document.getElementById("ob-zip-tip"),
     obDirectPick: document.getElementById("ob-direct-pick"),
     obMuteBtn: document.getElementById("ob-mute-btn"),
     toast: document.getElementById("toast"),
@@ -593,7 +643,7 @@
       typeof document.startViewTransition !== "function" ||
       document.visibilityState === "hidden"
     ) {
-      document.documentElement.classList.remove("theme-transition-reverse");
+      document.documentElement.classList.remove("theme-transition-reverse", "theme-transitioning");
       applyThemeDirect(next);
       return;
     }
@@ -620,6 +670,7 @@
     const root = document.documentElement;
     const isReverse = !goingDark;
     themeTransitionActive = true;
+    root.classList.add("theme-transitioning");
     if (isReverse) {
       root.classList.add("theme-transition-reverse");
     } else {
@@ -632,7 +683,7 @@
         applyThemeDirect(next);
       });
     } catch (_) {
-      root.classList.remove("theme-transition-reverse");
+      root.classList.remove("theme-transition-reverse", "theme-transitioning");
       themeTransitionActive = false;
       applyThemeDirect(next);
       return;
@@ -643,33 +694,41 @@
         const fromCircle = `circle(${startR.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
         const toCircle = `circle(${maxR.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
         if (isReverse) {
-          // Dark -> Light: NeriPlayer ReverseFadeSpan=0.12, 560ms, cubic-bezier(0.55, 0, 0.3, 1)
+          // Dark -> Light: strictly 2-keyframe clipPath (zero mid-way braking) + separate linear tail fade (last 12%)
           root.animate(
             [
-              { clipPath: toCircle, opacity: 1 },
-              {
-                clipPath: `circle(${(maxR * 0.12).toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`,
-                opacity: 1,
-                offset: 0.88,
-              },
-              { clipPath: `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`, opacity: 0 },
+              { clipPath: toCircle },
+              { clipPath: `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)` },
             ],
             {
-              duration: 560,
-              easing: "cubic-bezier(0.55, 0, 0.3, 1)",
+              duration: 400,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
               pseudoElement: "::view-transition-old(root)",
-              fill: "forwards",
+              fill: "both",
+            }
+          );
+          root.animate(
+            [{ opacity: 1 }, { opacity: 0 }],
+            {
+              delay: 352,
+              duration: 48,
+              easing: "linear",
+              pseudoElement: "::view-transition-old(root)",
+              fill: "both",
             }
           );
         } else {
-          // Light -> Dark: NeriPlayer 640ms, cubic-bezier(0.45, 0, 0.15, 1)
+          // Light -> Dark: strictly 2-keyframe smooth expand, zero startup delay
           root.animate(
-            { clipPath: [fromCircle, toCircle] },
+            [
+              { clipPath: fromCircle },
+              { clipPath: toCircle },
+            ],
             {
-              duration: 640,
-              easing: "cubic-bezier(0.45, 0, 0.15, 1)",
+              duration: 440,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
               pseudoElement: "::view-transition-new(root)",
-              fill: "forwards",
+              fill: "both",
             }
           );
         }
@@ -681,7 +740,7 @@
     vt.finished
       .catch(() => {})
       .finally(() => {
-        root.classList.remove("theme-transition-reverse");
+        root.classList.remove("theme-transition-reverse", "theme-transitioning");
         themeTransitionActive = false;
       });
   }
@@ -950,7 +1009,7 @@
   }
 
   function renderOnboardingStep(step, animate) {
-    const clamped = clamp(step, 0, 4);
+    const clamped = clamp(step, 0, OB_LAST_STEP);
     state.obStep = clamped;
     preloadAdjacentGuideImages(clamped);
 
@@ -970,7 +1029,7 @@
       seg.classList.toggle("is-done", i < clamped);
       seg.setAttribute("aria-selected", active ? "true" : "false");
     }
-    els.obCounter.textContent = `${clamped + 1} / 5`;
+    els.obCounter.textContent = `${clamped + 1} / ${OB_STEP_COUNT}`;
 
     const steps = t("obSteps");
     const info = steps[clamped] || steps[0];
@@ -985,9 +1044,10 @@
     }
 
     els.obPrevBtn.textContent = clamped === 0 ? t("obBrowse") : t("obPrev");
-    els.obNextBtn.textContent = clamped === 4 ? t("obFinishPick") : t("obNext");
+    els.obNextBtn.textContent = clamped === OB_LAST_STEP ? t("obFinishPick") : t("obNext");
+    if (els.obZipTip) els.obZipTip.classList.toggle("hidden", clamped !== OB_LAST_STEP);
     els.obArrowPrev.disabled = clamped === 0;
-    els.obArrowNext.disabled = clamped === 4;
+    els.obArrowNext.disabled = clamped === OB_LAST_STEP;
   }
 
   function openOnboardingModal(step, triggerEl) {
@@ -1059,7 +1119,7 @@
       if (axis !== "x") return;
       // SPT 11.7 boundary rubber-band damping (0.28)
       let effDx = dx;
-      if ((state.obStep === 0 && dx > 0) || (state.obStep === 4 && dx < 0)) {
+      if ((state.obStep === 0 && dx > 0) || (state.obStep === OB_LAST_STEP && dx < 0)) {
         effDx = dx * 0.28;
       }
       const basePx = -state.obStep * width;
@@ -1074,7 +1134,7 @@
       const dt = Math.max(performance.now() - startTs, 1);
       const vx = dx / dt; // px/ms
       let nextStep = state.obStep;
-      if ((dx < -width * 0.25 || vx < -0.35) && state.obStep < 4) nextStep++;
+      if ((dx < -width * 0.25 || vx < -0.35) && state.obStep < OB_LAST_STEP) nextStep++;
       else if ((dx > width * 0.25 || vx > 0.35) && state.obStep > 0) nextStep--;
       renderOnboardingStep(nextStep, true);
     }
@@ -1083,6 +1143,69 @@
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
+  }
+
+  // ---------- Data Management Dialog & Smart ZIP Picker ----------
+
+  let lastDataTrigger = null;
+
+  function openDataDialog(triggerEl) {
+    if (!els.dataDialog) return;
+    lastDataTrigger = triggerEl || document.activeElement;
+    updateStatsUi();
+    setChromeState("expanded");
+    if (typeof els.dataDialog.showModal === "function") {
+      if (!els.dataDialog.open) els.dataDialog.showModal();
+    } else {
+      els.dataDialog.setAttribute("open", "");
+    }
+    if (document.activeElement === els.dataCloseBtn) {
+      els.dataDialog.setAttribute("tabindex", "-1");
+      els.dataDialog.focus({ preventScroll: true });
+    }
+  }
+
+  function closeDataDialog(restoreFocus) {
+    if (!els.dataDialog) return;
+    if (typeof els.dataDialog.close === "function" && els.dataDialog.open) {
+      els.dataDialog.close();
+    } else {
+      els.dataDialog.removeAttribute("open");
+    }
+    if (restoreFocus !== false && lastDataTrigger && typeof lastDataTrigger.focus === "function") {
+      lastDataTrigger.focus();
+    }
+  }
+
+  async function triggerFilePick() {
+    if (typeof window.showOpenFilePicker === "function") {
+      try {
+        const handles = await window.showOpenFilePicker({
+          multiple: true,
+          startIn: "downloads",
+          types: [
+            {
+              description: "Threads Export (ZIP / JSON)",
+              accept: {
+                "application/zip": [".zip"],
+                "application/json": [".json"],
+              },
+            },
+          ],
+        });
+        const files = [];
+        for (const h of handles) {
+          if (h && typeof h.getFile === "function") {
+            files.push(await h.getFile());
+          }
+        }
+        if (files.length > 0) handleFiles(files);
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    els.fileInput.click();
   }
 
   // ---------- Toast ----------
@@ -1111,10 +1234,15 @@
       if (typeof val === "string") node.setAttribute("placeholder", val);
     }
     if (state.lastSummary) {
-      els.statusLine.textContent = t("importDone")(state.lastSummary);
+      setStatusMessage(t("importDone")(state.lastSummary));
+    }
+    if (els.dataMgrBtn) {
+      const dm = t("dataMgrTitle");
+      els.dataMgrBtn.setAttribute("aria-label", dm);
+      els.dataMgrBtn.setAttribute("title", dm);
     }
     syncThemeToggleLabel();
-    updateProfileSpan();
+    updateStatsUi();
     renderOnboardingStep(state.obStep, false);
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
@@ -1284,17 +1412,6 @@
     };
   }
 
-  function updateProfileSpan() {
-    const span = state.posts.length ? archiveSpan() : null;
-    if (!span) {
-      els.profileSpan.classList.add("hidden");
-      els.profileSpan.textContent = "";
-      return;
-    }
-    els.profileSpan.textContent = t("spanLine")(span.from, span.to, span.months);
-    els.profileSpan.classList.remove("hidden");
-  }
-
   function recomputeTopAuthors() {
     const freq = new Map();
     for (const p of state.posts) {
@@ -1318,15 +1435,23 @@
     els.viewSwitch.classList.toggle("hidden", !loaded);
     els.timejumpOpenBtn.classList.toggle("hidden", !loaded);
     els.quickMonthBtn.disabled = !loaded;
-    updateProfileSpan();
+
     if (!loaded) {
-      els.statsGrid.classList.add("hidden");
+      els.profileSummary.textContent = "";
+      els.profileSummary.classList.add("hidden");
+      if (els.dataEmptyNote) els.dataEmptyNote.classList.remove("hidden");
+      if (els.dataLoadedStats) els.dataLoadedStats.classList.add("hidden");
+      if (els.dataSpan) {
+        els.dataSpan.textContent = "";
+        els.dataSpan.classList.add("hidden");
+      }
       els.clearDataBtn.classList.add("hidden");
       state.topAuthors = [];
       closeTimeJumpSheet();
       setViewMode("timeline", false);
       return;
     }
+
     let saved = 0;
     let liked = 0;
     let threads = 0;
@@ -1337,12 +1462,35 @@
       if (p.scopes.includes("threads")) threads++;
       if (p.username && !isSelfPost(p)) authors.add(p.username.toLowerCase());
     }
+
+    const span = archiveSpan();
+    els.profileSummary.textContent = "";
+    if (span) {
+      els.profileSummary.appendChild(el("span", "summary-item summary-span", `${span.from} — ${span.to}`));
+    }
+    const parts = t("summaryParts")(posts.length, saved, liked, threads);
+    for (const part of parts) {
+      els.profileSummary.appendChild(el("span", "summary-item", part));
+    }
+    els.profileSummary.classList.remove("hidden");
+
+    if (els.dataEmptyNote) els.dataEmptyNote.classList.add("hidden");
+    if (els.dataLoadedStats) els.dataLoadedStats.classList.remove("hidden");
+    if (els.dataSpan) {
+      if (span) {
+        els.dataSpan.textContent = t("spanLine")(span.from, span.to, span.months);
+        els.dataSpan.classList.remove("hidden");
+      } else {
+        els.dataSpan.textContent = "";
+        els.dataSpan.classList.add("hidden");
+      }
+    }
     els.statTotal.textContent = String(posts.length);
     els.statSaved.textContent = String(saved);
     els.statLiked.textContent = String(liked);
     els.statThreads.textContent = String(threads);
     els.statAuthors.textContent = String(authors.size);
-    els.statsGrid.classList.remove("hidden");
+    if (els.statPhotos) els.statPhotos.textContent = String(mediaUrlCache.size);
     els.clearDataBtn.classList.remove("hidden");
     recomputeTopAuthors();
     requestAnimationFrame(() => syncViewIndicator(false));
@@ -1571,6 +1719,7 @@
     if (state.timeJumpOpen) return true;
     if (state.viewMode === "deck") return true;
     if (els.onboardingDialog && els.onboardingDialog.open) return true;
+    if (els.dataDialog && els.dataDialog.open) return true;
     if (els.lightboxDialog && els.lightboxDialog.open) return true;
     return false;
   }
@@ -2492,18 +2641,33 @@
   // ---------- Search & Four-Stage Real Import Stream (SPT 22.1 + 22.3 + 24) ----------
 
   function setImportProgressStage(stageId) {
-    if (!els.importProgress) return;
-    if (!stageId) {
-      els.importProgress.classList.add("hidden");
-      return;
-    }
-    els.importProgress.classList.remove("hidden");
+    const targets = [els.importProgress, els.dataImportProgress].filter(Boolean);
     const activeIdx = IMPORT_STAGES.indexOf(stageId);
-    const items = els.importProgress.querySelectorAll(".imp-stage");
-    for (let i = 0; i < items.length; i++) {
-      const li = items[i];
-      li.classList.toggle("is-done", stageId === "done" || i < activeIdx);
-      li.classList.toggle("is-active", stageId !== "done" && i === activeIdx);
+    for (const list of targets) {
+      if (!stageId) {
+        list.classList.add("hidden");
+        continue;
+      }
+      list.classList.remove("hidden");
+      const items = list.querySelectorAll(".imp-stage");
+      for (let i = 0; i < items.length; i++) {
+        const li = items[i];
+        li.classList.toggle("is-done", stageId === "done" || i < activeIdx);
+        li.classList.toggle("is-active", stageId !== "done" && i === activeIdx);
+      }
+    }
+  }
+
+  function setStatusMessage(msg) {
+    const targets = [els.statusLine, els.dataStatusLine].filter(Boolean);
+    for (const elNode of targets) {
+      if (!msg) {
+        elNode.textContent = "";
+        elNode.classList.add("hidden");
+      } else {
+        elNode.textContent = msg;
+        elNode.classList.remove("hidden");
+      }
     }
   }
 
@@ -2539,8 +2703,7 @@
     }
 
     setImportProgressStage("read");
-    els.statusLine.textContent = t("parsing");
-    els.statusLine.classList.remove("hidden");
+    setStatusMessage(t("parsing"));
 
     try {
       const { posts, summary, mediaBlobs } = await Parser.parseImportInputs(files, state.posts, (stage) => {
@@ -2550,7 +2713,7 @@
 
       if (summary.filesProcessed.length === 0) {
         setImportProgressStage(null);
-        els.statusLine.textContent = t("importEmpty");
+        setStatusMessage(t("importEmpty"));
         return;
       }
 
@@ -2563,14 +2726,15 @@
       if (mySeq !== state.importSeq) return;
 
       setImportProgressStage("done");
-      els.statusLine.textContent = t("importDone")(summary);
+      setStatusMessage(t("importDone")(summary));
+      showToast(t("importToast")(summary));
       setTimeout(() => {
         if (mySeq === state.importSeq) setImportProgressStage(null);
       }, 900);
     } catch (err) {
       if (mySeq !== state.importSeq) return;
       setImportProgressStage(null);
-      els.statusLine.textContent = t("importErr")(err && err.message ? err.message : String(err));
+      setStatusMessage(t("importErr")(err && err.message ? err.message : String(err)));
     } finally {
       els.fileInput.value = "";
     }
@@ -2642,11 +2806,11 @@
       btn.setAttribute("aria-selected", isAll ? "true" : "false");
     }
     syncScopeIndicator(false);
-    els.statusLine.textContent = t("clearedMsg");
-    els.statusLine.classList.remove("hidden");
+    setStatusMessage(t("clearedMsg"));
     setChromeState("expanded");
     updateStatsUi();
     renderResults(false);
+    closeDataDialog(false);
     showToast(t("clearedMsg"));
   }
 
@@ -2668,9 +2832,37 @@
 
   els.guideOpenBtn.addEventListener("click", () => openOnboardingModal(0, els.guideOpenBtn));
   els.emptyGuideTrigger.addEventListener("click", () => openOnboardingModal(0, els.emptyGuideTrigger));
+  if (els.dataMgrBtn) {
+    els.dataMgrBtn.addEventListener("click", () => openDataDialog(els.dataMgrBtn));
+  }
+  if (els.dataCloseBtn) {
+    els.dataCloseBtn.addEventListener("click", (ev) => closeDataDialog(ev.detail === 0));
+  }
+  if (els.dataDialog) {
+    els.dataDialog.addEventListener("click", (ev) => {
+      if (ev.target === els.dataDialog) closeDataDialog(false);
+    });
+  }
+  if (els.dataPickBtn) {
+    els.dataPickBtn.addEventListener("click", () => triggerFilePick());
+  }
 
-  els.pickFileBtn.addEventListener("click", () => els.fileInput.click());
+  els.pickFileBtn.addEventListener("click", () => triggerFilePick());
   els.fileInput.addEventListener("change", (ev) => handleFiles(ev.target.files));
+
+  document.body.addEventListener("dragover", (ev) => {
+    if (ev.dataTransfer && Array.from(ev.dataTransfer.types || []).includes("Files")) {
+      ev.preventDefault();
+    }
+  });
+  document.body.addEventListener("drop", (ev) => {
+    if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length > 0) {
+      ev.preventDefault();
+      if (!els.dropZone.contains(ev.target)) {
+        handleFiles(ev.dataTransfer.files);
+      }
+    }
+  });
 
   els.dropZone.addEventListener("dragover", (ev) => {
     ev.preventDefault();
@@ -2788,10 +2980,10 @@
     else renderOnboardingStep(state.obStep - 1, true);
   });
   els.obNextBtn.addEventListener("click", () => {
-    if (state.obStep < 4) renderOnboardingStep(state.obStep + 1, true);
-    else els.fileInput.click();
+    if (state.obStep < OB_LAST_STEP) renderOnboardingStep(state.obStep + 1, true);
+    else triggerFilePick();
   });
-  els.obDirectPick.addEventListener("click", () => els.fileInput.click());
+  els.obDirectPick.addEventListener("click", () => triggerFilePick());
   els.obMuteBtn.addEventListener("click", () => {
     storageSet("localStorage", OB_MUTE_KEY, "1");
     closeOnboardingModal(true);
@@ -2824,6 +3016,7 @@
   // Global keyboard navigation (Onboarding arrows, Memory Deck arrows, Time Jump Escape)
   window.addEventListener("keydown", (ev) => {
     if (els.lightboxDialog && els.lightboxDialog.open) return;
+    if (els.dataDialog && els.dataDialog.open) return;
 
     if (els.onboardingDialog && els.onboardingDialog.open) {
       if (ev.key === "ArrowRight") {
@@ -2887,15 +3080,19 @@
       timeJumpOpen: state.timeJumpOpen,
       onboardingOpen: !!(els.onboardingDialog && els.onboardingDialog.open),
       onboardingStep: state.obStep,
+      dataDialogOpen: !!(els.dataDialog && els.dataDialog.open),
+      dropZoneLoaded: els.dropZone.classList.contains("is-loaded"),
       sparkVisible: !els.spark.classList.contains("hidden"),
       topAuthorsCount: state.topAuthors.length,
       mediaCount: mediaUrlCache.size,
       hasReverseThemeClass: document.documentElement.classList.contains("theme-transition-reverse"),
+      hasTransitioningClass: document.documentElement.classList.contains("theme-transitioning"),
     }),
     avatarGlyph,
     runSearch,
     clearAll: handleClearAll,
     openOnboarding: (s) => openOnboardingModal(s || 0),
+    openDataDialog: () => openDataDialog(),
     setViewMode,
     openTimeJump: () => openTimeJumpSheet(),
   };
@@ -2915,8 +3112,7 @@
       if (posts.length > 0) {
         onArchiveLoaded(posts, summary);
         if (summary) {
-          els.statusLine.textContent = t("importDone")(summary);
-          els.statusLine.classList.remove("hidden");
+          setStatusMessage(t("importDone")(summary));
         }
       } else if (
         storageGet("sessionStorage", OB_SEEN_KEY) !== "1" &&
