@@ -25,7 +25,7 @@
       guideStep1:
         "打开 Threads App → 右上角菜单「设置」→ 顶部「Meta 账户」→「你的信息和权限」→「导出你的信息」（勿点最底部「应用连接」）。",
       guideStep2:
-        "点「创建导出任务」→ 仅选 Threads 主页 → 选「导出到设备」（或「导出到外部服务」绑定 Google Drive）→ 务必把「格式」从默认 HTML 改为 JSON（日期范围可改全部时间、画质选低）→ 开始导出。",
+        "点「创建导出任务」→ 仅选 Threads 主页（自动进入「导出到设备 · 一次」）→ 务必把「格式」从默认 HTML 改为 JSON（日期范围可改全部时间、画质选低）→ 开始导出。",
       guideStep3:
         "收到通知后下载 ZIP 到手机，回到本页点「选择导出 ZIP / JSON」，即可在飞行模式下本地秒搜。",
       guideGalleryHint: "左右滑动查看 5 步真机图示 · 点击可放大",
@@ -84,7 +84,7 @@
       guideStep1:
         "Open Threads → Settings → Meta Accounts Center → Your information and permissions → Export your information (not App connections at the bottom).",
       guideStep2:
-        "Tap Create export → select only your Threads profile → pick Export to device (or Export to external service for Google Drive) → switch Format from default HTML to JSON (optionally set Date range to All time and Low media quality) → Start export.",
+        "Tap Create export → select only your Threads profile (locked to Export to device · Once) → switch Format from default HTML to JSON (optionally set Date range to All time and Low media quality) → Start export.",
       guideStep3:
         "Download the ZIP to your phone, return here, and tap Select Export ZIP / JSON — works even in airplane mode.",
       guideGalleryHint: "Swipe 5 visual steps · Tap any image to zoom",
