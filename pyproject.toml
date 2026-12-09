@@ -1,0 +1,77 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "threads-cli"
+version = "0.1.0"
+description = "A read-only terminal-first CLI and Python library for Meta Threads — zero-login public reading plus opt-in session reuse for personal Saved exports"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "zou-handy" }]
+keywords = ["threads", "meta", "cli", "saved", "bookmarks", "agent", "terminal"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "click>=8.0",
+    "rich>=13.0",
+    "PyYAML>=6.0",
+    # >=0.15.0 is required: earlier releases are affected by
+    # GHSA-qw2m-4pqf-rmpp (CVE-2026-33752), a redirect-based SSRF.
+    "curl_cffi>=0.15.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+    "mypy>=1.14,<1.15",
+    "types-PyYAML>=6.0.12",
+]
+
+[project.urls]
+Homepage = "https://github.com/zou-handy/threads-cli"
+Repository = "https://github.com/zou-handy/threads-cli"
+Issues = "https://github.com/zou-handy/threads-cli/issues"
+
+[project.scripts]
+threads = "threads_cli.cli:cli"
+threads-cli = "threads_cli.cli:cli"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-m 'not smoke'"
+markers = [
+    "smoke: real-network integration tests (run with: pytest -m smoke)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+no_implicit_optional = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["threads_cli"]

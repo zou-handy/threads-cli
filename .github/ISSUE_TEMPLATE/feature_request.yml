@@ -1,0 +1,14 @@
+name: Feature Request
+description: Propose a read-only improvement to threads-cli
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "`threads-cli` is strictly read-only and does not accept write/mutation or challenge-bypass features."
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem & Proposed Solution
+      description: Describe the workflow and expected CLI behavior.
+    validations:
+      required: true

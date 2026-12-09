@@ -1,0 +1,13 @@
+# Default configuration template for threads-cli.
+# Copy to $XDG_CONFIG_HOME/threads-cli/config.yaml (or ~/.config/threads-cli/config.yaml) to override.
+
+rateLimit:
+  publicDelay: 1.2
+  authDelay: 1.5
+  defaultSavedPages: 3
+  maxSavedPages: 10
+  timeout: 20
+
+display:
+  output: auto      # auto | rich | yaml | json
+  compact: false
