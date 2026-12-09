@@ -32,6 +32,23 @@ Not using a terminal? Open the zero-backend static page directly on your phone o
 - Live page: **[https://zou-handy.github.io/threads-cli/](https://zou-handy.github.io/threads-cli/)** (source in [`web/`](./web))
 - Strict CSP (`connect-src 'none'`, zero external CDNs, works in airplane mode) — parses your Meta Threads export ZIP locally via native `DecompressionStream('deflate-raw')`, skips `messages/inbox/*`, repairs Meta UTF-8 mojibake, cross-merges Saved + Liked posts, persists to local IndexedDB with one-click clear, and copies filtered compact Markdown for AI.
 
+<details>
+<summary>Visual Guide: How to export your Threads JSON ZIP on mobile (5 steps)</summary>
+
+1. Open Threads → **Settings** → **Meta Accounts Center** → **Your information and permissions** → **Export your information** (do not tap *App connections* at the bottom).
+2. Tap **Create export** → select only your **Threads** profile (locked to *Export to device · Once*) → switch **Format** from default **HTML** to **JSON** → **Start export**.
+3. Download the ZIP when ready and load it on the offline page above or via `threads import-export <export.zip>`.
+
+<p>
+  <img src="./web/assets/guide-step-1.webp" width="160" alt="Step 1: Settings to Meta Accounts Center" />
+  <img src="./web/assets/guide-step-2.webp" width="160" alt="Step 2: Your information and permissions to Export" />
+  <img src="./web/assets/guide-step-3.webp" width="160" alt="Step 3: Select Threads profile" />
+  <img src="./web/assets/guide-step-4.webp" width="160" alt="Step 4: Tap Format (default HTML)" />
+  <img src="./web/assets/guide-step-5.webp" width="160" alt="Step 5: Switch to JSON and save" />
+</p>
+
+</details>
+
 ### Installation
 
 ```bash
@@ -165,6 +182,23 @@ with ArchiveStore(get_archive_db_path()) as store:
 
 - 在线入口：**[https://zou-handy.github.io/threads-cli/](https://zou-handy.github.io/threads-cli/)**（源码位于 [`web/`](./web)）
 - 严格 CSP（`connect-src 'none'`、零外部 CDN、飞行模式可用）：浏览器原生流式解压 Meta 官方导出 ZIP，自动跳过私信 `messages/inbox/*`、幂等修复中文乱码、跨集合互补合并收藏与点赞，本地 IndexedDB 持久化并支持一键清空与「复制筛选结果给 AI（精简 Markdown）」。
+
+<details>
+<summary>手机图文教程：5 步导出官方 JSON ZIP（点击展开）</summary>
+
+1. 打开 Threads App → 右上角菜单「设置」→ 顶部「Meta 账户」→「你的信息和权限」→「导出你的信息」（勿点最底部「应用连接」）。
+2. 点「创建导出任务」→ 仅选 **Threads** 主页（自动进入「导出到设备 · 一次」）→ 务必把「格式」从默认 **HTML** 改为 **JSON** → 开始导出。
+3. 收到通知后下载 ZIP 到手机，直接导入上方离线网页，或用 `threads import-export <导出.zip>` 导入本地库。
+
+<p>
+  <img src="./web/assets/guide-step-1.webp" width="160" alt="步骤 1：设置 → Meta 账户" />
+  <img src="./web/assets/guide-step-2.webp" width="160" alt="步骤 2：你的信息和权限 → 导出你的信息" />
+  <img src="./web/assets/guide-step-3.webp" width="160" alt="步骤 3：仅选 Threads 主页" />
+  <img src="./web/assets/guide-step-4.webp" width="160" alt="步骤 4：点击格式（默认 HTML）" />
+  <img src="./web/assets/guide-step-5.webp" width="160" alt="步骤 5：改选 JSON 并保存" />
+</p>
+
+</details>
 
 ### 安装
 
