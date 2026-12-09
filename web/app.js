@@ -4,9 +4,10 @@
 
   const Parser = window.ThreadsExportParser;
   const DB_NAME = "threads-cli-offline-archive";
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const STORE_POSTS = "posts";
   const STORE_META = "meta";
+  const STORE_MEDIA = "media";
   const PAGE_SIZE = 50;
 
   const THEME_KEY = "threads-cli-theme";
@@ -122,7 +123,7 @@
       emptyNoMatch: "当前筛选条件下没有匹配的帖子，试试更短的关键词或切换上方范围。",
       parsing: "正在本地离线解析 ZIP/JSON…",
       importDone: (s) =>
-        `本地导入完成：共 ${s.totalPosts} 条去重帖子（收藏 ${s.counts.saved} · 点赞 ${s.counts.liked} · 原创 ${s.counts.threads} · 跨集合互补拼全 ${s.complementaryMerged} 条，已跳过 ${s.filesSkipped} 个辅助/私信文件）。`,
+        `本地导入完成：共 ${s.totalPosts} 条去重帖子（收藏 ${s.counts.saved} · 点赞 ${s.counts.liked} · 原创 ${s.counts.threads}${s.mediaExtracted > 0 ? ` · 附图 ${s.mediaExtracted} 张` : ""} · 跨集合互补拼全 ${s.complementaryMerged} 条，已跳过 ${s.filesSkipped} 个辅助/私信文件）。`,
       importEmpty: "未在所选文件中识别到 Threads 导出数据（saved_threads.json / liked_threads.json / threads_and_replies.json）。",
       importErr: (msg) => `解析失败：${msg}`,
       clearedMsg: "已彻底清空浏览器本地 IndexedDB 归档数据。",
@@ -259,7 +260,7 @@
       emptyNoMatch: "No archived posts match your current query or scope filter.",
       parsing: "Parsing ZIP/JSON locally offline…",
       importDone: (s) =>
-        `Imported locally: ${s.totalPosts} unique posts (Saved ${s.counts.saved} · Liked ${s.counts.liked} · Authored ${s.counts.threads} · ${s.complementaryMerged} cross-merged, skipped ${s.filesSkipped} non-post/DM files).`,
+        `Imported locally: ${s.totalPosts} unique posts (Saved ${s.counts.saved} · Liked ${s.counts.liked} · Authored ${s.counts.threads}${s.mediaExtracted > 0 ? ` · ${s.mediaExtracted} ${s.mediaExtracted === 1 ? "photo" : "photos"}` : ""} · ${s.complementaryMerged} cross-merged, skipped ${s.filesSkipped} non-post/DM files).`,
       importEmpty: "No supported Threads export JSON found (saved_threads.json / liked_threads.json / threads_and_replies.json).",
       importErr: (msg) => `Import failed: ${msg}`,
       clearedMsg: "Cleared all local IndexedDB archive data.",
@@ -448,7 +449,10 @@
   };
 
   function t(key) {
-    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+    const dict = I18N[state.lang];
+    if (dict && Object.prototype.hasOwnProperty.call(dict, key)) return dict[key];
+    if (Object.prototype.hasOwnProperty.call(I18N.en, key)) return I18N.en[key];
+    return key;
   }
 
   // ---------- Small DOM helpers (strictly zero innerHTML / zero HTML style attr) ----------
@@ -837,10 +841,79 @@
     }
   }
 
+  // ---------- Offline Local Media Blob URL Cache (authored posts only, zero DM media) ----------
+
+  const mediaUrlCache = new Map(); // normalized uri -> blob: URL
+  const mediaBlobUrls = new Set(); // active blob: URLs owned by this session
+
+  function registerMediaBlobs(mediaMap) {
+    if (!mediaMap || typeof mediaMap.entries !== "function") return;
+    for (const [uri, blob] of mediaMap.entries()) {
+      if (!uri || !(blob instanceof Blob)) continue;
+      const prev = mediaUrlCache.get(uri);
+      if (prev) {
+        try {
+          URL.revokeObjectURL(prev);
+        } catch (_) {
+          /* ignore */
+        }
+        mediaBlobUrls.delete(prev);
+      }
+      const objUrl = URL.createObjectURL(blob);
+      mediaUrlCache.set(uri, objUrl);
+      mediaBlobUrls.add(objUrl);
+    }
+  }
+
+  function revokeAllMediaUrls() {
+    for (const url of mediaBlobUrls) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch (_) {
+        /* ignore */
+      }
+    }
+    mediaBlobUrls.clear();
+    mediaUrlCache.clear();
+  }
+
+  function buildPostMediaGrid(p) {
+    if (!p || !Array.isArray(p.mediaUris) || p.mediaUris.length === 0) return null;
+    const resolved = [];
+    for (const uri of p.mediaUris) {
+      const objUrl = mediaUrlCache.get(uri);
+      if (objUrl) resolved.push({ uri, url: objUrl });
+    }
+    if (resolved.length === 0) return null;
+
+    const grid = el("div", resolved.length === 1 ? "post-media-grid is-single" : "post-media-grid is-multi");
+    const d = postDate(p);
+    const baseCap = d ? `${identityOf(p).label} · ${t("fullDate")(d)}` : identityOf(p).label;
+
+    for (let i = 0; i < resolved.length; i++) {
+      const item = resolved[i];
+      const btn = el("button", "post-media-btn");
+      btn.type = "button";
+      const cap = resolved.length > 1 ? `${baseCap} (${i + 1}/${resolved.length})` : baseCap;
+      btn.setAttribute("aria-label", cap);
+
+      const img = el("img", "post-media-img");
+      img.src = item.url;
+      img.alt = cap;
+      img.loading = "lazy";
+      btn.appendChild(img);
+
+      btn.addEventListener("click", () => openGuideLightbox(item.url, cap));
+      grid.appendChild(btn);
+    }
+    return grid;
+  }
+
   // ---------- Lightbox ----------
 
   function openGuideLightbox(src, captionText) {
-    if (!GUIDE_ASSET_RE.test(src) || !els.lightboxDialog) return;
+    const allowed = GUIDE_ASSET_RE.test(src) || mediaBlobUrls.has(src);
+    if (!allowed || !els.lightboxDialog) return;
     els.lightboxImg.src = src;
     els.lightboxImg.alt = captionText || "";
     els.lightboxCaption.textContent = captionText || "";
@@ -848,6 +921,10 @@
       if (!els.lightboxDialog.open) els.lightboxDialog.showModal();
     } else {
       els.lightboxDialog.setAttribute("open", "");
+    }
+    if (document.activeElement === els.lightboxClose) {
+      els.lightboxDialog.setAttribute("tabindex", "-1");
+      els.lightboxDialog.focus({ preventScroll: true });
     }
   }
 
@@ -1073,17 +1150,23 @@
         if (!db.objectStoreNames.contains(STORE_META)) {
           db.createObjectStore(STORE_META, { keyPath: "key" });
         }
+        if (!db.objectStoreNames.contains(STORE_MEDIA)) {
+          db.createObjectStore(STORE_MEDIA, { keyPath: "uri" });
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
   }
 
-  async function savePostsToDb(posts, summary) {
+  async function savePostsToDb(posts, summary, mediaBlobs) {
     const db = await openDb();
     if (!db) return;
     await new Promise((resolve, reject) => {
-      const tx = db.transaction([STORE_POSTS, STORE_META], "readwrite");
+      const storeNames = db.objectStoreNames.contains(STORE_MEDIA)
+        ? [STORE_POSTS, STORE_META, STORE_MEDIA]
+        : [STORE_POSTS, STORE_META];
+      const tx = db.transaction(storeNames, "readwrite");
       const postStore = tx.objectStore(STORE_POSTS);
       const metaStore = tx.objectStore(STORE_META);
       postStore.clear();
@@ -1096,9 +1179,18 @@
           takenAt: p.takenAt,
           url: p.url,
           scopes: p.scopes,
+          mediaUris: Array.isArray(p.mediaUris) ? p.mediaUris : [],
         });
       }
       metaStore.put({ key: "summary", value: summary });
+      if (mediaBlobs && mediaBlobs.size > 0 && db.objectStoreNames.contains(STORE_MEDIA)) {
+        const mediaStore = tx.objectStore(STORE_MEDIA);
+        for (const [uri, blob] of mediaBlobs.entries()) {
+          if (blob instanceof Blob) {
+            mediaStore.put({ uri, blob });
+          }
+        }
+      }
       tx.oncomplete = () => {
         db.close();
         resolve();
@@ -1112,16 +1204,27 @@
 
   async function loadPostsFromDb() {
     const db = await openDb();
-    if (!db) return { posts: [], summary: null };
+    if (!db) return { posts: [], summary: null, mediaBlobs: new Map() };
     return new Promise((resolve, reject) => {
-      const tx = db.transaction([STORE_POSTS, STORE_META], "readonly");
+      const hasMediaStore = db.objectStoreNames.contains(STORE_MEDIA);
+      const storeNames = hasMediaStore ? [STORE_POSTS, STORE_META, STORE_MEDIA] : [STORE_POSTS, STORE_META];
+      const tx = db.transaction(storeNames, "readonly");
       const postReq = tx.objectStore(STORE_POSTS).getAll();
       const metaReq = tx.objectStore(STORE_META).get("summary");
+      const mediaReq = hasMediaStore ? tx.objectStore(STORE_MEDIA).getAll() : null;
       tx.oncomplete = () => {
         db.close();
         const posts = (postReq.result || []).sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
         const summary = metaReq.result ? metaReq.result.value : null;
-        resolve({ posts, summary });
+        const mediaBlobs = new Map();
+        if (mediaReq && Array.isArray(mediaReq.result)) {
+          for (const row of mediaReq.result) {
+            if (row && row.uri && row.blob instanceof Blob) {
+              mediaBlobs.set(row.uri, row.blob);
+            }
+          }
+        }
+        resolve({ posts, summary, mediaBlobs });
       };
       tx.onerror = () => {
         db.close();
@@ -1134,9 +1237,12 @@
     const db = await openDb();
     if (!db) return;
     await new Promise((resolve, reject) => {
-      const tx = db.transaction([STORE_POSTS, STORE_META], "readwrite");
+      const hasMediaStore = db.objectStoreNames.contains(STORE_MEDIA);
+      const storeNames = hasMediaStore ? [STORE_POSTS, STORE_META, STORE_MEDIA] : [STORE_POSTS, STORE_META];
+      const tx = db.transaction(storeNames, "readwrite");
       tx.objectStore(STORE_POSTS).clear();
       tx.objectStore(STORE_META).clear();
+      if (hasMediaStore) tx.objectStore(STORE_MEDIA).clear();
       tx.oncomplete = () => {
         db.close();
         resolve();
@@ -1737,6 +1843,7 @@
     }
     main.appendChild(head);
 
+    const mediaGrid = buildPostMediaGrid(p);
     if (p.text && isLongPostText(p.text)) {
       const wrap = el("div", "post-body-wrap is-clamped");
       const body = el("p", "post-body");
@@ -1751,11 +1858,14 @@
       expandBtn.appendChild(svgIcon("i-chevron"));
       wireLongPostDisclosure(wrap, expandBtn);
       main.appendChild(expandBtn);
-    } else {
+    } else if (p.text || !mediaGrid) {
       const body = el("p", p.text ? "post-body" : "post-body muted");
       if (p.text) appendHighlighted(body, p.text, terms);
       else body.textContent = t("noTextMetaOnly");
       main.appendChild(body);
+    }
+    if (mediaGrid) {
+      main.appendChild(mediaGrid);
     }
 
     const foot = el("div", "post-foot");
@@ -2054,10 +2164,16 @@
     top.appendChild(idWrap);
     els.deckCard.appendChild(top);
 
-    const body = el("p", p.text ? "deck-card-body" : "deck-card-body muted");
-    if (p.text) appendHighlighted(body, p.text, highlightTerms());
-    else body.textContent = t("noTextMetaOnly");
-    els.deckCard.appendChild(body);
+    const deckMedia = buildPostMediaGrid(p);
+    if (p.text || !deckMedia) {
+      const body = el("p", p.text ? "deck-card-body" : "deck-card-body muted");
+      if (p.text) appendHighlighted(body, p.text, highlightTerms());
+      else body.textContent = t("noTextMetaOnly");
+      els.deckCard.appendChild(body);
+    }
+    if (deckMedia) {
+      els.deckCard.appendChild(deckMedia);
+    }
 
     const foot = el("div", "deck-card-foot");
     const badges = el("div", "post-badges");
@@ -2427,7 +2543,7 @@
     els.statusLine.classList.remove("hidden");
 
     try {
-      const { posts, summary } = await Parser.parseImportInputs(files, state.posts, (stage) => {
+      const { posts, summary, mediaBlobs } = await Parser.parseImportInputs(files, state.posts, (stage) => {
         if (mySeq === state.importSeq) setImportProgressStage(stage);
       });
       if (mySeq !== state.importSeq) return; // SPT 22.3 stale import isolation
@@ -2439,8 +2555,11 @@
       }
 
       setImportProgressStage("save");
+      if (mediaBlobs && mediaBlobs.size > 0) {
+        registerMediaBlobs(mediaBlobs);
+      }
       onArchiveLoaded(posts, summary);
-      await savePostsToDb(state.posts, summary);
+      await savePostsToDb(state.posts, summary, mediaBlobs);
       if (mySeq !== state.importSeq) return;
 
       setImportProgressStage("done");
@@ -2506,6 +2625,7 @@
   async function handleClearAll() {
     state.importSeq++;
     setImportProgressStage(null);
+    revokeAllMediaUrls();
     await clearDb();
     state.posts = [];
     state.filtered = [];
@@ -2769,6 +2889,7 @@
       onboardingStep: state.obStep,
       sparkVisible: !els.spark.classList.contains("hidden"),
       topAuthorsCount: state.topAuthors.length,
+      mediaCount: mediaUrlCache.size,
       hasReverseThemeClass: document.documentElement.classList.contains("theme-transition-reverse"),
     }),
     avatarGlyph,
@@ -2787,7 +2908,10 @@
   applyI18n();
 
   loadPostsFromDb()
-    .then(({ posts, summary }) => {
+    .then(({ posts, summary, mediaBlobs }) => {
+      if (mediaBlobs && mediaBlobs.size > 0) {
+        registerMediaBlobs(mediaBlobs);
+      }
       if (posts.length > 0) {
         onArchiveLoaded(posts, summary);
         if (summary) {

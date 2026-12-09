@@ -324,6 +324,41 @@
     return out;
   }
 
+  const IMAGE_MIME_BY_EXT = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+  };
+
+  function normalizeSafeMediaPath(rawPath) {
+    const s = String(rawPath || "").trim().replace(/\\/g, "/");
+    if (!s || /^[a-z][a-z0-9+.-]*:/i.test(s)) return "";
+    const parts = [];
+    for (const seg of s.split("/")) {
+      if (!seg || seg === ".") continue;
+      if (seg === "..") return "";
+      parts.push(seg);
+    }
+    if (parts.length === 0) return "";
+    const norm = parts.join("/");
+    const lower = norm.toLowerCase();
+    // Strictly isolate private DMs (messages/inbox/*/photos/*, etc.)
+    if (lower.startsWith("messages/") || lower.includes("/messages/")) return "";
+    const dot = lower.lastIndexOf(".");
+    if (dot < 0) return "";
+    const ext = lower.slice(dot);
+    if (!IMAGE_MIME_BY_EXT[ext]) return "";
+    return norm;
+  }
+
+  function mediaMimeForPath(normPath) {
+    const lower = String(normPath || "").toLowerCase();
+    const dot = lower.lastIndexOf(".");
+    return dot >= 0 ? (IMAGE_MIME_BY_EXT[lower.slice(dot)] || "") : "";
+  }
+
   function parseThreadsAndRepliesJson(data) {
     if (!data || typeof data !== "object" || !Array.isArray(data.text_post_app_text_posts)) {
       return [];
@@ -335,6 +370,8 @@
       if (mediaEntries.length === 0) continue;
 
       const texts = [];
+      const mediaUris = [];
+      const seenUris = new Set();
       let firstUri = "";
       let firstTs = entry.creation_timestamp != null ? entry.creation_timestamp : null;
       for (const m of mediaEntries) {
@@ -346,9 +383,14 @@
         if (t && !texts.includes(t)) {
           texts.push(t);
         }
-        const uri = String(m.uri || "").trim();
-        if (uri && !firstUri) {
-          firstUri = uri;
+        const rawUri = decodeMetaMojibake(String(m.uri || "")).trim();
+        if (rawUri && !firstUri) {
+          firstUri = rawUri;
+        }
+        const safeUri = normalizeSafeMediaPath(rawUri);
+        if (safeUri && !seenUris.has(safeUri)) {
+          seenUris.add(safeUri);
+          mediaUris.push(safeUri);
         }
       }
       if (texts.length === 0 && entry.title) {
@@ -357,7 +399,7 @@
       }
 
       const body = texts.join("\n").trim();
-      if (!body && !firstUri) continue;
+      if (!body && !firstUri && mediaUris.length === 0) continue;
       const { timestamp, epoch } = formatUnixUtc(firstTs);
       const digest = sha256Hex(`${epoch || 0}|${body}|${firstUri}`).slice(0, 10);
       out.push({
@@ -368,6 +410,7 @@
         takenAt: epoch,
         url: "",
         scope: "threads",
+        mediaUris,
       });
     }
     return out;
@@ -486,6 +529,95 @@
     return { candidates, skipped };
   }
 
+  async function extractReferencedMediaFromZip(arrayBuffer, wantedUris) {
+    const out = new Map();
+    if (!wantedUris || wantedUris.size === 0) return out;
+
+    const bytes = new Uint8Array(arrayBuffer);
+    const view = new DataView(arrayBuffer);
+    const len = bytes.byteLength;
+
+    const minPos = Math.max(0, len - 65557);
+    let eocdOffset = -1;
+    for (let i = len - 22; i >= minPos; i--) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+    if (eocdOffset < 0) return out;
+
+    const totalEntries = view.getUint16(eocdOffset + 10, true);
+    const cdSize = view.getUint32(eocdOffset + 12, true);
+    const cdOffset = view.getUint32(eocdOffset + 16, true);
+    if (cdOffset + cdSize > len) return out;
+
+    const wantedList = Array.from(wantedUris);
+    let ptr = cdOffset;
+
+    for (let idx = 0; idx < totalEntries && ptr + 46 <= cdOffset + cdSize; idx++) {
+      const sig = view.getUint32(ptr, true);
+      if (sig !== 0x02014b50) break;
+
+      const method = view.getUint16(ptr + 10, true);
+      const compSize = view.getUint32(ptr + 20, true);
+      const nameLen = view.getUint16(ptr + 28, true);
+      const extraLen = view.getUint16(ptr + 30, true);
+      const commentLen = view.getUint16(ptr + 32, true);
+      const localHeaderOffset = view.getUint32(ptr + 42, true);
+
+      const nameBytes = bytes.subarray(ptr + 46, ptr + 46 + nameLen);
+      const fileName = UTF8_LENIENT_DECODER.decode(nameBytes);
+      ptr += 46 + nameLen + extraLen + commentLen;
+
+      if (fileName.endsWith("/")) continue;
+      const safeName = normalizeSafeMediaPath(fileName);
+      if (!safeName) continue;
+
+      let matchedKey = "";
+      if (wantedUris.has(safeName)) {
+        matchedKey = safeName;
+      } else {
+        for (let k = 0; k < wantedList.length; k++) {
+          const w = wantedList[k];
+          if (safeName.endsWith(`/${w}`)) {
+            matchedKey = w;
+            break;
+          }
+        }
+      }
+      if (!matchedKey || out.has(matchedKey)) continue;
+
+      if (localHeaderOffset + 30 > len || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
+        continue;
+      }
+      const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+      const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+      const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+      const dataEnd = dataStart + compSize;
+      if (dataEnd > len) continue;
+
+      const rawSlice = bytes.subarray(dataStart, dataEnd);
+      let plainBytes;
+      if (method === 0) {
+        plainBytes = rawSlice.slice();
+      } else if (method === 8) {
+        plainBytes = await inflateRaw(rawSlice);
+      } else {
+        continue;
+      }
+
+      const mime = mediaMimeForPath(safeName) || "application/octet-stream";
+      if (typeof Blob !== "undefined") {
+        out.set(matchedKey, new Blob([plainBytes], { type: mime }));
+      } else {
+        out.set(matchedKey, { bytes: plainBytes, type: mime });
+      }
+    }
+
+    return out;
+  }
+
   function mergeRecordsIntoMap(recordsMap, items) {
     let addedInScope = 0;
     let updatedInScope = 0;
@@ -500,9 +632,17 @@
           takenAt: item.takenAt || 0,
           url: item.url || "",
           scopes: [item.scope],
+          mediaUris: Array.isArray(item.mediaUris) ? [...item.mediaUris] : [],
         });
         addedInScope++;
         continue;
+      }
+
+      if (Array.isArray(item.mediaUris) && item.mediaUris.length > 0) {
+        if (!Array.isArray(existing.mediaUris)) existing.mediaUris = [];
+        for (const u of item.mediaUris) {
+          if (u && !existing.mediaUris.includes(u)) existing.mediaUris.push(u);
+        }
       }
 
       const hadScope = existing.scopes.includes(item.scope);
@@ -548,16 +688,19 @@
       recordsMap.set(rec.code, {
         ...rec,
         scopes: Array.isArray(rec.scopes) ? [...rec.scopes] : [],
+        mediaUris: Array.isArray(rec.mediaUris) ? [...rec.mediaUris] : [],
       });
     }
 
     const rawCandidates = [];
+    const zipBuffers = [];
     let filesSkipped = 0;
 
     for (const file of files) {
       const lower = String(file.name || "").toLowerCase();
       if (lower.endsWith(".zip")) {
         const buf = await file.arrayBuffer();
+        zipBuffers.push(buf);
         emit("extract");
         const { candidates, skipped } = await extractTargetJsonsFromZip(buf);
         rawCandidates.push(...candidates);
@@ -616,6 +759,27 @@
 
     const posts = Array.from(recordsMap.values()).sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
 
+    // Extract ONLY local images explicitly referenced by authored threads_and_replies posts (strictly excluding messages/*)
+    const wantedMedia = new Set();
+    for (const p of posts) {
+      if (Array.isArray(p.mediaUris) && p.scopes.includes("threads")) {
+        for (const u of p.mediaUris) {
+          const safe = normalizeSafeMediaPath(u);
+          if (safe) wantedMedia.add(safe);
+        }
+      }
+    }
+    const mediaBlobs = new Map();
+    if (wantedMedia.size > 0 && zipBuffers.length > 0) {
+      for (const buf of zipBuffers) {
+        const found = await extractReferencedMediaFromZip(buf, wantedMedia);
+        for (const [k, blob] of found.entries()) {
+          if (!mediaBlobs.has(k)) mediaBlobs.set(k, blob);
+        }
+      }
+      filesSkipped = Math.max(0, filesSkipped - mediaBlobs.size);
+    }
+
     let complementaryMerged = 0;
     let savedCount = 0;
     let likedCount = 0;
@@ -634,6 +798,7 @@
 
     return {
       posts,
+      mediaBlobs,
       summary: {
         filesProcessed,
         filesSkipped,
@@ -641,6 +806,7 @@
         totalPosts: posts.length,
         counts: { saved: savedCount, liked: likedCount, threads: threadsCount },
         complementaryMerged,
+        mediaExtracted: mediaBlobs.size,
       },
     };
   }
@@ -711,7 +877,9 @@
     parseSavedThreadsJson,
     parseLikedThreadsJson,
     parseThreadsAndRepliesJson,
+    normalizeSafeMediaPath,
     extractTargetJsonsFromZip,
+    extractReferencedMediaFromZip,
     parseImportInputs,
     searchPosts,
     formatCompactMarkdown,
