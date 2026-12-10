@@ -6,15 +6,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="color-scheme" content="light dark">
   <title>Threads Offline Archive Search · threads-cli</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101010' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='6' fill='%23ffffff' stroke='none'/%3E%3Cpath d='M17.8 18.9A9 9 0 1 1 21 12c0 2.3-.9 3.6-2.2 3.9'/%3E%3Cpath d='M7.8 14.4c-.3-1-.1-2.1.5-2.7a1.65 1.65 0 1 1 3-.8h.9a1.65 1.65 0 1 1 2.9 1.1c.9.6 1.6 1.3 1.6 2.1 0 1.3-1.6 2.2-4.6 2.2-2.7 0-4.1-.7-4.3-1.9Z'/%3E%3Ccircle cx='13.9' cy='13.6' r='0.95' fill='%23101010' stroke='none'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101010' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='12' fill='%23ffffff' stroke='none'/%3E%3Ccircle cx='11.6' cy='12' r='3.4'/%3E%3Cpath d='M15 8.6v4.2a2.7 2.7 0 0 0 5.4-.8A8.4 8.4 0 1 0 17.8 18.1'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-at-mouse" viewBox="0 0 24 24">
-      <path d="M17.8 18.9A9 9 0 1 1 21 12c0 2.3-.9 3.6-2.2 3.9"/>
-      <path d="M7.8 14.4c-.3-1-.1-2.1.5-2.7a1.65 1.65 0 1 1 3-.8h.9a1.65 1.65 0 1 1 2.9 1.1c.9.6 1.6 1.3 1.6 2.1 0 1.3-1.6 2.2-4.6 2.2-2.7 0-4.1-.7-4.3-1.9Z"/>
-      <circle cx="13.9" cy="13.6" r="0.95" fill="currentColor" stroke="none"/>
+      <circle cx="11.6" cy="12" r="3.4"/>
+      <path d="M15 8.6v4.2a2.7 2.7 0 0 0 5.4-.8A8.4 8.4 0 1 0 17.8 18.1"/>
     </symbol>
     <symbol id="i-vine-leaf" viewBox="0 0 24 24">
       <path d="M6.5 17.5C6.5 10.5 11.5 6 18 5.5c-.5 6.5-5 11.5-11.5 12ZM6.5 17.5 13 11"/>
@@ -47,19 +46,22 @@
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></symbol>
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V6M4.5 12v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   </svg>
 
   <header class="nav liquid-glass" id="top-nav">
     <div class="nav-inner">
-      <div class="nav-brand">
-        <span class="brand-mark" aria-hidden="true"><svg class="ic ic-thin"><use href="#i-at-mouse"/></svg></span>
-        <span class="brand-name">threads-cli</span>
+      <button type="button" id="brand-top-btn" class="brand-mark" aria-label="回到顶部" title="回到顶部">
+        <svg class="ic ic-thin" aria-hidden="true"><use href="#i-at-mouse"/></svg>
+      </button>
+      <div class="nav-search">
+        <svg class="ic search-ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜索关键词或 @作者…" data-i18n-placeholder="searchPlaceholder">
+        <button type="button" id="clear-query-btn" class="icon-clear hidden" aria-label="Clear query">
+          <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
       </div>
       <div class="nav-actions">
-        <button type="button" id="guide-open-btn" class="nav-guide-btn" aria-label="Export guide" title="Export guide">
-          <svg class="ic" aria-hidden="true"><use href="#i-book"/></svg>
-          <span class="nav-guide-label" data-i18n="guideOpenBtn">导出教程</span>
-        </button>
         <button type="button" id="data-mgr-btn" class="icon-btn" aria-label="数据管理" title="数据管理">
           <svg class="ic" aria-hidden="true"><use href="#i-database"/></svg>
         </button>
@@ -67,31 +69,10 @@
           <svg class="ic ic-moon" aria-hidden="true"><use href="#i-moon"/></svg>
           <svg class="ic ic-sun" aria-hidden="true"><use href="#i-sun"/></svg>
         </button>
-        <button type="button" id="lang-toggle" class="text-btn" aria-label="Switch language">EN</button>
-        <a class="icon-btn" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
-          <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>
-        </a>
+        <button type="button" id="lang-toggle" class="text-btn nav-lang-btn" aria-label="Switch language">EN</button>
       </div>
     </div>
   </header>
-
-  <div id="quick-bar" class="quick-bar" role="region" aria-label="Quick navigation" aria-hidden="true">
-    <div class="quick-bar-inner liquid-glass">
-      <button type="button" id="quick-month-btn" class="qb-month-btn" disabled>
-        <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
-        <span id="quick-month-slot" class="partial-slot" data-i18n="timeJumpShort">时光跳跃</span>
-        <svg class="ic qb-chev" aria-hidden="true"><use href="#i-chevron"/></svg>
-      </button>
-      <button type="button" id="quick-search-btn" class="qb-search-btn">
-        <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-        <span id="quick-search-text" data-i18n="quickSearchHint">搜索回忆…</span>
-      </button>
-      <button type="button" id="quick-top-btn" class="qb-top-btn" aria-label="Back to top" title="Back to top">
-        <svg class="ic ic-thin" aria-hidden="true"><use href="#i-at-mouse"/></svg>
-        <svg class="ic qb-up-ic" aria-hidden="true"><use href="#i-arrow-up"/></svg>
-      </button>
-    </div>
-  </div>
 
   <div class="app-shell">
     <div id="webview-banner" class="banner hidden" role="alert">
@@ -103,18 +84,11 @@
       <button type="button" id="dismiss-webview" class="text-btn text-btn-sm" data-i18n="dismiss">知道了</button>
     </div>
 
-    <input type="file" id="file-input" accept=".zip,.json,application/zip,application/x-zip-compressed,application/json" multiple class="sr-only">
+    <input type="file" id="file-input" accept=".zip,.json,application/zip,application/x-zip-compressed,application/octet-stream,application/json" multiple class="sr-only">
 
     <section class="profile" id="profile" aria-labelledby="profile-title">
-      <div class="profile-top">
-        <div class="profile-id">
-          <h1 class="profile-title" id="profile-title" data-i18n="appTitle">Threads 离线搜藏</h1>
-          <p id="profile-summary" class="profile-summary hidden"></p>
-        </div>
-        <div class="profile-avatar" aria-hidden="true">
-          <svg class="ic ic-thin"><use href="#i-at-mouse"/></svg>
-        </div>
-      </div>
+      <h1 class="profile-title" id="profile-title" data-i18n="appTitle">Threads 离线搜藏</h1>
+      <p id="profile-summary" class="profile-summary hidden"></p>
     </section>
 
     <section class="import-card" id="drop-zone">
@@ -124,7 +98,7 @@
           <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="pickFile">选择 Threads 导出 ZIP</span>
         </button>
       </div>
-      <p class="zip-find-tip" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点选择器右上角 🔍 搜 threads 一秒直达；iOS 点「浏览 → 下载项」。</p>
+      <p class="zip-find-tip" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。</p>
       <div class="import-sub">
         <button type="button" id="empty-guide-trigger" class="inline-guide-link" data-i18n="emptyGuideLink">看 6 步导出图文教程 →</button>
       </div>
@@ -137,15 +111,7 @@
       <div id="status-line" class="status-line hidden" aria-live="polite"></div>
     </section>
 
-    <section class="search-panel" id="search-panel">
-      <div class="search-box-wrap">
-        <svg class="ic search-ic" aria-hidden="true"><use href="#i-search"/></svg>
-        <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜索关键词或 @作者（支持简繁）…" data-i18n-placeholder="searchPlaceholder">
-        <button type="button" id="clear-query-btn" class="icon-clear hidden" aria-label="Clear query">
-          <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
-        </button>
-      </div>
-
+    <section class="search-panel hidden" id="search-panel">
       <div class="scope-tabs" id="scope-tabs" role="tablist" aria-label="Scope filter">
         <span class="tab-indicator" id="scope-indicator" aria-hidden="true"></span>
         <button type="button" class="tab active" data-scope="all" role="tab" aria-selected="true" data-i18n="scopeAll">全部</button>
@@ -157,7 +123,7 @@
       <div class="toolbar">
         <div class="result-meta" id="result-meta"></div>
         <div class="action-bar">
-          <div class="view-switch hidden" id="view-switch" role="group" aria-label="View mode">
+          <div class="view-switch" id="view-switch" role="group" aria-label="View mode">
             <span class="view-indicator" id="view-indicator" aria-hidden="true"></span>
             <button type="button" id="view-timeline-btn" class="view-btn active" data-view="timeline" aria-pressed="true">
               <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="viewTimeline">时间轴</span>
@@ -166,11 +132,11 @@
               <svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span data-i18n="viewDeck">抽卡</span>
             </button>
           </div>
-          <button type="button" id="timejump-open-btn" class="btn btn-pill hidden">
+          <button type="button" id="timejump-open-btn" class="btn btn-pill">
             <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span data-i18n="timeJumpShort">时光跳跃</span>
           </button>
           <button type="button" id="copy-ai-btn" class="btn btn-pill" disabled>
-            <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyForAi">复制给 AI</span>
+            <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyForAi">复制 AI</span>
           </button>
           <button type="button" id="download-md-btn" class="btn btn-pill" disabled>
             <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="downloadMd">导出 .md</span>
@@ -214,9 +180,16 @@
     </div>
 
     <footer class="footer">
-      <p data-i18n="footerNote">开源项目 threads-cli · 纯本地离线阅读，数据仅保存在你的浏览器中。</p>
+      <p>
+        <a class="footer-link" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer">threads-cli</a>
+        <span data-i18n="footerNote"> · 纯本地离线阅读，数据仅保存在你的浏览器中。</span>
+      </p>
     </footer>
   </div>
+
+  <button type="button" id="fab-guide-btn" class="fab-guide-btn" aria-label="导入与导出教程" title="导入与导出教程">
+    <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>
+  </button>
 
   <button type="button" id="vine-mouse-cursor" class="vine-mouse-cursor hidden" aria-label="Time Jump" title="Time Jump">
     <svg class="ic ic-thin" aria-hidden="true"><use href="#i-at-mouse"/></svg>
@@ -298,7 +271,7 @@
         <button type="button" id="ob-prev-btn" class="btn btn-pill ob-btn-sec"></button>
         <button type="button" id="ob-next-btn" class="btn btn-primary ob-btn-pri"></button>
       </div>
-      <p id="ob-zip-tip" class="zip-find-tip ob-zip-tip hidden" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点选择器右上角 🔍 搜 threads 一秒直达；iOS 点「浏览 → 下载项」。</p>
+      <p id="ob-zip-tip" class="zip-find-tip ob-zip-tip hidden" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。</p>
       <div class="ob-sub-links">
         <button type="button" id="ob-direct-pick" class="ob-link-strong" data-i18n="obDirectPick">已下好 ZIP？立即选择文件</button>
         <button type="button" id="ob-mute-btn" class="ob-link-muted" data-i18n="obMute">下次不再自动弹出</button>
@@ -337,7 +310,7 @@
         <button type="button" id="data-pick-btn" class="btn btn-primary data-btn-full">
           <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="dataPickBtn">导入 / 更新 ZIP 文件</span>
         </button>
-        <p class="zip-find-tip" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点选择器右上角 🔍 搜 threads 一秒直达；iOS 点「浏览 → 下载项」。</p>
+        <p class="zip-find-tip" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。</p>
         <ol id="data-import-progress" class="import-progress hidden" aria-label="Import progress">
           <li class="imp-stage" data-stage="read"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageRead">读取文件</span></li>
           <li class="imp-stage" data-stage="extract"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageExtract">解压筛选</span></li>
@@ -350,10 +323,16 @@
         </button>
       </div>
 
-      <p class="data-privacy-note">
-        <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>
-        <span data-i18n="dataPrivacyNote">100% 本地离线处理，自动跳过私信，随时可一键清空。</span>
-      </p>
+      <div class="data-foot">
+        <p class="data-privacy-note">
+          <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>
+          <span data-i18n="dataPrivacyNote">100% 本地离线处理，自动跳过私信，随时可一键清空。</span>
+        </p>
+        <a class="data-gh-link" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer">
+          <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
     </div>
   </dialog>
 

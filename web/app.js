@@ -46,13 +46,15 @@
         "Threads / 微信 / Instagram 内嵌页面可能限制文件选择或本地存储。请点击右上角菜单，选择「在系统浏览器中打开」（Safari / Chrome / Edge）。",
       dismiss: "知道了",
       guideOpenBtn: "导出教程",
+      fabLabel: "导入与导出教程",
+      backToTop: "回到顶部",
       emptyGuideLink: "看 6 步导出图文教程 →",
       dataMgrTitle: "数据管理",
       dataEmptyNote: "当前尚未导入任何本地归档。",
       dataPickBtn: "导入 / 更新 ZIP 文件",
       dataPrivacyNote: "100% 本地离线处理，自动跳过私信，随时可一键清空。",
       emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找回忆。",
-      zipFindTip: "找不到刚下的 ZIP？安卓点选择器右上角 🔍 搜 threads 一秒直达（或在浏览器下载列表点分享→保存到文件管理）；iOS 点「浏览 → 下载项」。",
+      zipFindTip: "找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。",
       guideShot1: "设置 → Meta 账户",
       guideShot2: "信息与权限 → 导出",
       guideShot3: "仅选 Threads 主页",
@@ -97,7 +99,7 @@
       obFinishPick: "选择导出 ZIP",
       obDirectPick: "已下好 ZIP？立即选择文件",
       obMute: "下次不再自动弹出",
-      obMutedToast: "已设置不再自动弹出，可随时点顶栏「导出教程」重开。",
+      obMutedToast: "已设置不再自动弹出，可随时点右下角「+」重开教程。",
       closeLightbox: "关闭",
       pickFile: "选择 Threads 导出 ZIP",
       clearAll: "清空本地数据",
@@ -114,7 +116,7 @@
       spanLine: (from, to, months) => `${from} — ${to} · 跨越 ${months} 个月`,
       summaryLine: (span, total, saved, liked, threads) =>
         `${span ? `${span.from} — ${span.to} · ` : ""}${total} 条回忆 · ${saved} 收藏 · ${liked} 点赞 · ${threads} 原创`,
-      searchPlaceholder: "搜索关键词或 @作者（支持简繁）…",
+      searchPlaceholder: "搜索关键词或 @作者…",
       quickSearchHint: "搜索关键词或 @作者…",
       scopeAll: "全部",
       scopeSaved: "收藏",
@@ -128,10 +130,10 @@
       clearAuthorFilter: "清除筛选",
       monthHeatmapLabel: "按年月直达",
       monthsTotalMeta: (n) => `共 ${n} 个月份`,
-      copyForAi: "复制给 AI",
+      copyForAi: "复制 AI",
       downloadMd: "导出 .md",
       loadMore: "加载更多",
-      footerNote: "开源项目 threads-cli · 纯本地离线阅读，数据仅保存在你的浏览器中。",
+      footerNote: " · 纯本地离线阅读，数据仅保存在你的浏览器中。",
       emptyNoArchive: "尚未导入数据。选择 Threads 官方导出 ZIP，即可在本地展开回忆时间轴。",
       emptyNoMatch: "当前筛选条件下没有匹配的帖子，试试更短的关键词或切换上方范围。",
       parsing: "正在本地离线解析 ZIP/JSON…",
@@ -202,13 +204,15 @@
         "In-app browsers (Threads, Instagram, WeChat) may restrict file picking or IndexedDB storage. Tap the top-right menu and choose Open in System Browser (Safari / Chrome / Edge).",
       dismiss: "Dismiss",
       guideOpenBtn: "Guide",
+      fabLabel: "Import & Export Guide",
+      backToTop: "Back to top",
       emptyGuideLink: "View 6-step export guide →",
       dataMgrTitle: "Archive & Data",
       dataEmptyNote: "No local archive imported yet.",
       dataPickBtn: "Import / Update ZIP",
       dataPrivacyNote: "100% offline on this device. DMs are automatically skipped and data can be cleared anytime.",
       emptyLead: "Pick your official Meta Threads export ZIP to browse and search offline.",
-      zipFindTip: 'Can\'t find your ZIP? On Android tap 🔍 in the picker and search "threads" (or Share → Save to Files from browser downloads); on iOS tap Browse → Downloads.',
+      zipFindTip: "Can't find your ZIP? Android: tap ≡ (top-left) → File Manager → Archives (or ≡ → Downloads, scroll past folders). iOS: Browse → Downloads.",
       guideShot1: "Settings → Meta Account",
       guideShot2: "Permissions → Export",
       guideShot3: "Pick Threads profile",
@@ -253,7 +257,7 @@
       obFinishPick: "Select Export ZIP",
       obDirectPick: "Already have the ZIP? Pick file now",
       obMute: "Don't show automatically",
-      obMutedToast: "Auto-popup muted. Tap Guide in the top bar anytime.",
+      obMutedToast: 'Auto-popup muted. Tap the bottom-right "+" button anytime.',
       closeLightbox: "Close",
       pickFile: "Select Threads Export ZIP",
       clearAll: "Clear Local Data",
@@ -270,7 +274,7 @@
       spanLine: (from, to, months) => `${from} — ${to} · ${months} ${months === 1 ? "month" : "months"}`,
       summaryLine: (span, total, saved, liked, threads) =>
         `${span ? `${span.from} — ${span.to} · ` : ""}${total} memories · ${saved} saved · ${liked} liked · ${threads} authored`,
-      searchPlaceholder: "Search keywords or @handle locally in ms…",
+      searchPlaceholder: "Search memories…",
       quickSearchHint: "Search memories…",
       scopeAll: "All",
       scopeSaved: "Saved",
@@ -284,10 +288,10 @@
       clearAuthorFilter: "Clear filter",
       monthHeatmapLabel: "Jump by Month",
       monthsTotalMeta: (n) => `${n} ${n === 1 ? "month" : "months"}`,
-      copyForAi: "Copy for AI",
+      copyForAi: "Copy AI",
       downloadMd: "Export .md",
       loadMore: "Load More",
-      footerNote: "Open-source threads-cli · Offline local reader, stored only in this browser.",
+      footerNote: " · Offline local reader, stored only in this browser.",
       emptyNoArchive: "No local archive yet. Pick your official Meta Threads JSON ZIP to start browsing offline.",
       emptyNoMatch: "No archived posts match your current query or scope filter.",
       parsing: "Parsing ZIP/JSON locally offline…",
@@ -403,21 +407,18 @@
 
   const els = {
     topNav: document.getElementById("top-nav"),
-    guideOpenBtn: document.getElementById("guide-open-btn"),
+    brandTopBtn: document.getElementById("brand-top-btn"),
+    fabGuideBtn: document.getElementById("fab-guide-btn"),
     dataMgrBtn: document.getElementById("data-mgr-btn"),
     themeToggle: document.getElementById("theme-toggle"),
     langToggle: document.getElementById("lang-toggle"),
-    quickBar: document.getElementById("quick-bar"),
-    quickMonthBtn: document.getElementById("quick-month-btn"),
-    quickMonthSlot: document.getElementById("quick-month-slot"),
-    quickSearchBtn: document.getElementById("quick-search-btn"),
-    quickSearchText: document.getElementById("quick-search-text"),
-    quickTopBtn: document.getElementById("quick-top-btn"),
     webviewBanner: document.getElementById("webview-banner"),
     dismissWebview: document.getElementById("dismiss-webview"),
+    profile: document.getElementById("profile"),
     profileTitle: document.getElementById("profile-title"),
     profileSummary: document.getElementById("profile-summary"),
     dropZone: document.getElementById("drop-zone"),
+    searchPanel: document.getElementById("search-panel"),
     fileInput: document.getElementById("file-input"),
     pickFileBtn: document.getElementById("pick-file-btn"),
     clearDataBtn: document.getElementById("clear-data-btn"),
@@ -1222,7 +1223,7 @@
 
   function applyI18n() {
     document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
-    els.langToggle.textContent = state.lang === "zh" ? "EN" : "中文";
+    els.langToggle.textContent = state.lang === "zh" ? "EN" : "中";
     for (const node of document.querySelectorAll("[data-i18n]")) {
       const k = node.getAttribute("data-i18n");
       const val = t(k);
@@ -1241,13 +1242,22 @@
       els.dataMgrBtn.setAttribute("aria-label", dm);
       els.dataMgrBtn.setAttribute("title", dm);
     }
+    if (els.fabGuideBtn) {
+      const fl = t("fabLabel");
+      els.fabGuideBtn.setAttribute("aria-label", fl);
+      els.fabGuideBtn.setAttribute("title", fl);
+    }
+    if (els.brandTopBtn) {
+      const bt = t("backToTop");
+      els.brandTopBtn.setAttribute("aria-label", bt);
+      els.brandTopBtn.setAttribute("title", bt);
+    }
     syncThemeToggleLabel();
     updateStatsUi();
     renderOnboardingStep(state.obStep, false);
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
     if (state.timeJumpOpen) renderTimeJumpSheet();
-    syncQuickBarLabels();
     requestAnimationFrame(() => {
       syncScopeIndicator(false);
       syncViewIndicator(false);
@@ -1429,12 +1439,11 @@
   function updateStatsUi() {
     const posts = state.posts;
     const loaded = posts.length > 0;
+    if (els.profile) els.profile.classList.toggle("is-loaded", loaded);
     els.dropZone.classList.toggle("is-loaded", loaded);
+    if (els.searchPanel) els.searchPanel.classList.toggle("hidden", !loaded);
     els.profileTitle.setAttribute("data-i18n", loaded ? "heroLoaded" : "appTitle");
     els.profileTitle.textContent = t(loaded ? "heroLoaded" : "appTitle");
-    els.viewSwitch.classList.toggle("hidden", !loaded);
-    els.timejumpOpenBtn.classList.toggle("hidden", !loaded);
-    els.quickMonthBtn.disabled = !loaded;
 
     if (!loaded) {
       els.profileSummary.textContent = "";
@@ -1493,7 +1502,10 @@
     if (els.statPhotos) els.statPhotos.textContent = String(mediaUrlCache.size);
     els.clearDataBtn.classList.remove("hidden");
     recomputeTopAuthors();
-    requestAnimationFrame(() => syncViewIndicator(false));
+    requestAnimationFrame(() => {
+      syncScopeIndicator(false);
+      syncViewIndicator(false);
+    });
   }
 
   // ---------- Memory Spark (往日拾遗) ----------
@@ -1728,20 +1740,6 @@
     if (state.chromeState === next) return;
     state.chromeState = next;
     document.body.classList.toggle("chrome-compact", next === "reading-compact");
-    document.body.classList.toggle("chrome-quick", next === "quick-search");
-    els.quickBar.setAttribute("aria-hidden", next === "quick-search" ? "false" : "true");
-  }
-
-  function syncQuickBarLabels() {
-    if (state.activeMonthKey) {
-      swapPartialSlot(els.quickMonthSlot, formatMonthCompact(state.activeMonthKey));
-    } else if (state.monthOrder.length > 0) {
-      swapPartialSlot(els.quickMonthSlot, formatMonthCompact(state.monthOrder[0]));
-    } else {
-      els.quickMonthSlot.textContent = t("timeJumpShort");
-    }
-    const q = String(state.query || "").trim();
-    els.quickSearchText.textContent = q || t("quickSearchHint");
   }
 
   function updateVineAndChromeFrame() {
@@ -1752,7 +1750,7 @@
     const dy = sy - lastScrollY;
     lastScrollY = sy;
 
-    // 1. Direction-aware chrome with hysteresis deadband (+16px down / -18px up)
+    // 1. Direction-aware single sticky search nav (+16px down hides, -18px up reveals same real nav)
     if (isChromeLocked() || sy <= 72 || state.posts.length === 0) {
       accScrollDelta = 0;
       setChromeState("expanded");
@@ -1766,8 +1764,8 @@
       }
       if (accScrollDelta >= 16 && sy > 110) {
         setChromeState("reading-compact");
-      } else if (accScrollDelta <= -18 && sy > 130) {
-        setChromeState("quick-search");
+      } else if (accScrollDelta <= -18) {
+        setChromeState("expanded");
       }
     }
 
@@ -1826,7 +1824,6 @@
 
     if (activeMonth && activeMonth !== state.activeMonthKey) {
       state.activeMonthKey = activeMonth;
-      swapPartialSlot(els.quickMonthSlot, formatMonthCompact(activeMonth));
     }
 
     // Update At-Mouse tip cursor strictly inside active post vine segment (never over .month-divider or 26px node)
@@ -2122,7 +2119,6 @@
     state.monthCounts = counts;
     state.monthOrder = order;
     state.activeMonthKey = order[0] || "";
-    syncQuickBarLabels();
   }
 
   function renderEmpty(iconId, text) {
@@ -2559,7 +2555,6 @@
     if (idx === -1) return;
 
     state.activeMonthKey = monthKey;
-    swapPartialSlot(els.quickMonthSlot, formatMonthCompact(monthKey));
 
     if (state.viewMode === "deck") {
       state.deckIndex = idx;
@@ -2588,6 +2583,7 @@
     els.timejumpSheet.style.transform = "";
     els.timejumpSheet.classList.add("is-open");
     els.timejumpSheet.setAttribute("aria-hidden", "false");
+    document.body.classList.add("sheet-open");
     setChromeState("expanded");
   }
 
@@ -2597,6 +2593,7 @@
     els.timejumpSheet.style.transform = "";
     els.timejumpSheet.classList.remove("is-open", "is-dragging");
     els.timejumpSheet.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("sheet-open");
   }
 
   // SPT 26.3: Separate inner list scroll vs handle drag-down close
@@ -2678,7 +2675,6 @@
     state.deckIndex = 0;
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
-    syncQuickBarLabels();
     return {
       total: state.filtered.length,
       ms: state.lastSearchMs,
@@ -2830,7 +2826,15 @@
     els.themeToggle.addEventListener("click", toggleTheme);
   }
 
-  els.guideOpenBtn.addEventListener("click", () => openOnboardingModal(0, els.guideOpenBtn));
+  if (els.brandTopBtn) {
+    els.brandTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      setChromeState("expanded");
+    });
+  }
+  if (els.fabGuideBtn) {
+    els.fabGuideBtn.addEventListener("click", () => openOnboardingModal(0, els.fabGuideBtn));
+  }
   els.emptyGuideTrigger.addEventListener("click", () => openOnboardingModal(0, els.emptyGuideTrigger));
   if (els.dataMgrBtn) {
     els.dataMgrBtn.addEventListener("click", () => openDataDialog(els.dataMgrBtn));
@@ -2935,7 +2939,6 @@
     if (state.timeJumpOpen) closeTimeJumpSheet();
     else openTimeJumpSheet();
   });
-  els.quickMonthBtn.addEventListener("click", () => openTimeJumpSheet(state.activeMonthKey));
   els.vineCursor.addEventListener("click", () => openTimeJumpSheet(state.activeMonthKey));
   els.tjCloseBtn.addEventListener("click", closeTimeJumpSheet);
   els.tjClearAuthor.addEventListener("click", () => {
@@ -2944,17 +2947,6 @@
     els.clearQueryBtn.classList.add("hidden");
     runSearch();
     renderTimeJumpSheet();
-  });
-
-  els.quickSearchBtn.addEventListener("click", () => {
-    setChromeState("expanded");
-    els.searchInput.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "center" });
-    setTimeout(() => els.searchInput.focus(), 140);
-  });
-
-  els.quickTopBtn.addEventListener("click", () => {
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    setChromeState("expanded");
   });
 
   els.copyAiBtn.addEventListener("click", copyFilteredForAi);
@@ -2974,9 +2966,9 @@
   }
   els.obArrowPrev.addEventListener("click", () => renderOnboardingStep(state.obStep - 1, true));
   els.obArrowNext.addEventListener("click", () => renderOnboardingStep(state.obStep + 1, true));
-  els.obCloseBtn.addEventListener("click", () => closeOnboardingModal(true));
-  els.obPrevBtn.addEventListener("click", () => {
-    if (state.obStep === 0) closeOnboardingModal(true);
+  els.obCloseBtn.addEventListener("click", (ev) => closeOnboardingModal(ev.detail === 0));
+  els.obPrevBtn.addEventListener("click", (ev) => {
+    if (state.obStep === 0) closeOnboardingModal(ev.detail === 0);
     else renderOnboardingStep(state.obStep - 1, true);
   });
   els.obNextBtn.addEventListener("click", () => {
@@ -2984,13 +2976,13 @@
     else triggerFilePick();
   });
   els.obDirectPick.addEventListener("click", () => triggerFilePick());
-  els.obMuteBtn.addEventListener("click", () => {
+  els.obMuteBtn.addEventListener("click", (ev) => {
     storageSet("localStorage", OB_MUTE_KEY, "1");
-    closeOnboardingModal(true);
+    closeOnboardingModal(ev.detail === 0);
     showToast(t("obMutedToast"));
   });
   els.onboardingDialog.addEventListener("click", (ev) => {
-    if (ev.target === els.onboardingDialog) closeOnboardingModal(true);
+    if (ev.target === els.onboardingDialog) closeOnboardingModal(false);
   });
   els.onboardingDialog.addEventListener("cancel", () => {
     storageSet("sessionStorage", OB_SEEN_KEY, "1");
@@ -3120,7 +3112,7 @@
       ) {
         setTimeout(() => {
           if (state.posts.length === 0 && !els.onboardingDialog.open) {
-            openOnboardingModal(0, els.guideOpenBtn);
+            openOnboardingModal(0, els.fabGuideBtn);
           }
         }, 120);
       }
@@ -3132,7 +3124,7 @@
       ) {
         setTimeout(() => {
           if (state.posts.length === 0 && !els.onboardingDialog.open) {
-            openOnboardingModal(0, els.guideOpenBtn);
+            openOnboardingModal(0, els.fabGuideBtn);
           }
         }, 120);
       }
