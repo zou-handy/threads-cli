@@ -12,7 +12,6 @@
 
   const THEME_KEY = "threads-cli-theme";
   const LANG_KEY = "threads-cli-lang";
-  const SPARK_DISMISS_KEY = "threads-cli-spark-dismissed";
   const OB_SEEN_KEY = "threads_onboarding_seen_v1";
   const OB_MUTE_KEY = "threads_onboarding_mute_v1";
 
@@ -52,6 +51,8 @@
       dataMgrTitle: "数据管理",
       dataEmptyNote: "当前尚未导入任何本地归档。",
       dataPickBtn: "导入 / 更新 ZIP 文件",
+      pwaInstallBtn: "安装到手机桌面",
+      pwaInstallHint: "iOS Safari 点底部「分享」→「添加到主屏幕」；安卓浏览器点菜单 →「添加到主屏幕 / 安装应用」。",
       dataPrivacyNote: "100% 本地离线处理，自动跳过私信，随时可一键清空。",
       emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找回忆。",
       zipFindTip: "找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。",
@@ -176,13 +177,6 @@
       daysAgo: (n) => (n <= 0 ? "今天" : `${n} 天前`),
       postTime: (d) => `${d.getMonth() + 1}月${d.getDate()}日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
       fullDate: (d) => `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日`,
-      sparkTitle: "往日拾遗",
-      sparkOnThisDay: (n) => `${n} 年前的今天`,
-      sparkThisMonth: (n) => `${n} 年前的这个月`,
-      sparkFrom: (d, scope) => `来自 ${d.getFullYear()} 年 ${d.getMonth() + 1} 月的${scope}`,
-      sparkUndated: (scope) => `随手翻到的一条${scope}`,
-      sparkShuffle: "换一条",
-      sparkDismiss: "收起往日拾遗",
       deckPrev: "上一条",
       deckNext: "下一条",
       deckShuffle: "随机一张",
@@ -212,6 +206,8 @@
       dataMgrTitle: "Archive & Data",
       dataEmptyNote: "No local archive imported yet.",
       dataPickBtn: "Import / Update ZIP",
+      pwaInstallBtn: "Install to Home Screen",
+      pwaInstallHint: "iOS Safari: tap Share → Add to Home Screen. Android browser: open menu → Add to Home screen / Install app.",
       dataPrivacyNote: "100% offline on this device. DMs are automatically skipped and data can be cleared anytime.",
       emptyLead: "Pick your official Meta Threads export ZIP to browse and search offline.",
       zipFindTip: "Can't find your ZIP? Android: tap ≡ (top-left) → File Manager → Archives (or ≡ → Downloads, scroll past folders). iOS: Browse → Downloads.",
@@ -336,13 +332,6 @@
       daysAgo: (n) => (n <= 0 ? "today" : `${n}d ago`),
       postTime: (d) => `${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
       fullDate: (d) => `${MONTHS_EN[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
-      sparkTitle: "Memory Spark",
-      sparkOnThisDay: (n) => `${n} ${n === 1 ? "year" : "years"} ago today`,
-      sparkThisMonth: (n) => `This month, ${n} ${n === 1 ? "yr" : "yrs"} ago`,
-      sparkFrom: (d, scope) => `${scope} · ${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}`,
-      sparkUndated: (scope) => `A quiet ${scope.toLowerCase()} memory`,
-      sparkShuffle: "Another",
-      sparkDismiss: "Hide Memory Spark",
       deckPrev: "Prev",
       deckNext: "Next",
       deckShuffle: "Random",
@@ -400,8 +389,6 @@
     monthOrder: [],
     topAuthors: [],
     activeMonthKey: "",
-    sparkPost: null,
-    sparkDismissed: storageGet("sessionStorage", SPARK_DISMISS_KEY) === "1",
     isComposing: false,
     importSeq: 0,
     obStep: 0,
@@ -437,6 +424,9 @@
     dataPickBtn: document.getElementById("data-pick-btn"),
     dataImportProgress: document.getElementById("data-import-progress"),
     dataStatusLine: document.getElementById("data-status-line"),
+    pwaInstallWrap: document.getElementById("pwa-install-wrap"),
+    pwaInstallBtn: document.getElementById("pwa-install-btn"),
+    pwaInstallHint: document.getElementById("pwa-install-hint"),
     statTotal: document.getElementById("stat-total"),
     statSaved: document.getElementById("stat-saved"),
     statLiked: document.getElementById("stat-liked"),
@@ -454,7 +444,6 @@
     copyAiBtn: document.getElementById("copy-ai-btn"),
     downloadMdBtn: document.getElementById("download-md-btn"),
     resultMeta: document.getElementById("result-meta"),
-    spark: document.getElementById("memory-spark"),
     memoryDeck: document.getElementById("memory-deck"),
     deckCounter: document.getElementById("deck-counter"),
     deckLocateBtn: document.getElementById("deck-locate-btn"),
@@ -612,11 +601,22 @@
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
+  function syncThemeColorMeta() {
+    const color = effectiveTheme() === "dark" ? "#101010" : "#ffffff";
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (const m of metas) {
+      if (document.documentElement.getAttribute("data-theme")) {
+        m.setAttribute("content", color);
+      }
+    }
+  }
+
   function syncThemeToggleLabel() {
     if (!els.themeToggle) return;
     const label = effectiveTheme() === "dark" ? t("themeToLight") : t("themeToDark");
     els.themeToggle.setAttribute("aria-label", label);
     els.themeToggle.setAttribute("title", label);
+    syncThemeColorMeta();
   }
 
   function initTheme() {
@@ -1250,7 +1250,10 @@
       els.fabGuideBtn.setAttribute("aria-label", fl);
       els.fabGuideBtn.setAttribute("title", fl);
     }
-    if (els.brandTopBtn) {
+    if (els.topNav) {
+    els.topNav.addEventListener("focusin", () => setChromeState("expanded"));
+  }
+  if (els.brandTopBtn) {
       const bt = t("backToTop");
       els.brandTopBtn.setAttribute("aria-label", bt);
       els.brandTopBtn.setAttribute("title", bt);
@@ -1509,119 +1512,6 @@
       syncScopeIndicator(false);
       syncViewIndicator(false);
     });
-  }
-
-  // ---------- Memory Spark (往日拾遗) ----------
-
-  function sparkCandidates() {
-    return state.posts.filter((p) => p.text && p.text.trim());
-  }
-
-  function pickInitialSpark() {
-    const pool = sparkCandidates();
-    if (!pool.length) return null;
-    const now = new Date();
-    const onThisDay = [];
-    const thisMonth = [];
-    const savedPool = [];
-    for (const p of pool) {
-      const d = postDate(p);
-      if (d && d.getFullYear() < now.getFullYear() && d.getMonth() === now.getMonth()) {
-        if (d.getDate() === now.getDate()) onThisDay.push(p);
-        else thisMonth.push(p);
-      }
-      if (p.scopes.includes("saved")) savedPool.push(p);
-    }
-    const choose = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    if (onThisDay.length) return choose(onThisDay);
-    if (thisMonth.length) return choose(thisMonth);
-    if (savedPool.length) return choose(savedPool);
-    return choose(pool);
-  }
-
-  function shuffleSpark() {
-    const pool = sparkCandidates().filter((p) => p !== state.sparkPost);
-    if (!pool.length) return;
-    state.sparkPost = pool[Math.floor(Math.random() * pool.length)];
-    renderSpark();
-  }
-
-  function sparkLabel(p) {
-    const d = postDate(p);
-    const labels = t("scopeLabel");
-    const primaryScope = p.scopes.includes("threads") ? "threads" : p.scopes.includes("saved") ? "saved" : p.scopes[0];
-    const scopeName = labels[primaryScope] || "";
-    if (!d) return t("sparkUndated")(scopeName);
-    const now = new Date();
-    const years = now.getFullYear() - d.getFullYear();
-    if (years >= 1 && d.getMonth() === now.getMonth()) {
-      return d.getDate() === now.getDate() ? t("sparkOnThisDay")(years) : t("sparkThisMonth")(years);
-    }
-    return t("sparkFrom")(d, scopeName);
-  }
-
-  function renderSpark() {
-    const p = state.sparkPost;
-    const visible =
-      !!p &&
-      state.posts.length > 0 &&
-      state.viewMode === "timeline" &&
-      !String(state.query || "").trim() &&
-      !state.sparkDismissed;
-    els.spark.textContent = "";
-    els.spark.classList.toggle("hidden", !visible);
-    if (!visible) return;
-
-    const head = el("div", "spark-head");
-    const eyebrow = el("span", "spark-eyebrow");
-    eyebrow.appendChild(svgIcon("i-rewind"));
-    eyebrow.appendChild(el("span", "spark-eyebrow-text", `${t("sparkTitle")} · ${sparkLabel(p)}`));
-    head.appendChild(eyebrow);
-
-    const actions = el("div", "spark-actions");
-    const shuffleBtn = el("button", "spark-btn");
-    shuffleBtn.type = "button";
-    shuffleBtn.id = "spark-shuffle";
-    shuffleBtn.appendChild(svgIcon("i-shuffle"));
-    shuffleBtn.appendChild(el("span", "", t("sparkShuffle")));
-    shuffleBtn.addEventListener("click", shuffleSpark);
-
-    const closeBtn = el("button", "spark-btn spark-btn-icon");
-    closeBtn.type = "button";
-    closeBtn.id = "spark-dismiss";
-    closeBtn.setAttribute("aria-label", t("sparkDismiss"));
-    closeBtn.setAttribute("title", t("sparkDismiss"));
-    closeBtn.appendChild(svgIcon("i-close"));
-    closeBtn.addEventListener("click", () => {
-      state.sparkDismissed = true;
-      storageSet("sessionStorage", SPARK_DISMISS_KEY, "1");
-      renderSpark();
-    });
-    actions.appendChild(shuffleBtn);
-    actions.appendChild(closeBtn);
-    head.appendChild(actions);
-    els.spark.appendChild(head);
-
-    els.spark.appendChild(el("p", "spark-body", p.text));
-
-    const id = identityOf(p);
-    const meta = el("div", "spark-meta");
-    meta.appendChild(el("span", id.kind === "excerpt" ? "spark-author is-excerpt" : "spark-author", id.label));
-    const d = postDate(p);
-    if (d) {
-      const timeEl = el("time", "", t("fullDate")(d));
-      timeEl.dateTime = d.toISOString();
-      if (p.timestamp) timeEl.title = p.timestamp;
-      meta.appendChild(timeEl);
-    }
-    if (p.url) {
-      const link = el("a", "", `${t("openOriginal")} ↗`);
-      link.href = p.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      meta.appendChild(link);
-    }
-    els.spark.appendChild(meta);
   }
 
   // ---------- Result Meta with SPT 11.3 Partial Text Transition ----------
@@ -2158,7 +2048,6 @@
       state.renderedCount = 0;
       feedCursor = { key: null, list: null, lastYear: "" };
       recomputeMonthCounts();
-      renderSpark();
     }
 
     const hasArchive = state.posts.length > 0;
@@ -2271,10 +2160,8 @@
       } else {
         state.deckIndex = clamp(state.deckIndex, 0, Math.max(0, state.filtered.length - 1));
       }
-      renderSpark();
       renderDeckCard();
     } else {
-      renderSpark();
       if (hasMoreResults() && state.posts.length > 0) {
         els.loadMoreWrap.classList.remove("hidden");
       }
@@ -2591,6 +2478,7 @@
     if (focusMonth) state.activeMonthKey = focusMonth;
     state.timeJumpOpen = true;
     renderTimeJumpSheet();
+    els.timejumpSheet.inert = false;
     els.timejumpSheet.style.transform = "";
     els.timejumpSheet.classList.add("is-open");
     els.timejumpSheet.setAttribute("aria-hidden", "false");
@@ -2604,6 +2492,7 @@
     els.timejumpSheet.style.transform = "";
     els.timejumpSheet.classList.remove("is-open", "is-dragging");
     els.timejumpSheet.setAttribute("aria-hidden", "true");
+    els.timejumpSheet.inert = true;
     document.body.classList.remove("sheet-open");
   }
 
@@ -2695,7 +2584,6 @@
   function onArchiveLoaded(posts, summary) {
     state.posts = hydrateSearchIndex(posts);
     state.lastSummary = summary;
-    state.sparkPost = pickInitialSpark();
     updateStatsUi();
     runSearch();
   }
@@ -2801,7 +2689,6 @@
     state.posts = [];
     state.filtered = [];
     state.lastSummary = null;
-    state.sparkPost = null;
     state.query = "";
     state.scope = "all";
     state.deckIndex = 0;
@@ -2837,6 +2724,9 @@
     els.themeToggle.addEventListener("click", toggleTheme);
   }
 
+  if (els.topNav) {
+    els.topNav.addEventListener("focusin", () => setChromeState("expanded"));
+  }
   if (els.brandTopBtn) {
     els.brandTopBtn.addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
@@ -3062,6 +2952,75 @@
   wireDeckSwipe();
   wireTimeJumpDragClose();
 
+  // ---------- PWA Install Prompt (inside Data Manager only) & Offline SW ----------
+
+  let deferredInstallPrompt = null;
+  let swRegistered = false;
+
+  function isStandalonePwa() {
+    return (
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function syncPwaInstallUi() {
+    if (!els.pwaInstallWrap) return;
+    els.pwaInstallWrap.classList.toggle("hidden", isStandalonePwa());
+  }
+
+  window.addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault();
+    deferredInstallPrompt = ev;
+    syncPwaInstallUi();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (els.pwaInstallWrap) els.pwaInstallWrap.classList.add("hidden");
+  });
+
+  if (els.pwaInstallBtn) {
+    els.pwaInstallBtn.addEventListener("click", async () => {
+      if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === "function") {
+        const promptEv = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+          await promptEv.prompt();
+          const choice = await promptEv.userChoice;
+          if (choice && choice.outcome === "accepted" && els.pwaInstallWrap) {
+            els.pwaInstallWrap.classList.add("hidden");
+          }
+        } catch (_) {
+          if (els.pwaInstallHint) els.pwaInstallHint.classList.remove("hidden");
+        }
+        return;
+      }
+      if (els.pwaInstallHint) {
+        els.pwaInstallHint.classList.toggle("hidden");
+      }
+    });
+  }
+
+  function registerOfflineServiceWorker() {
+    if (
+      !("serviceWorker" in navigator) ||
+      (location.protocol !== "https:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost")
+    ) {
+      return;
+    }
+    const doRegister = () => {
+      navigator.serviceWorker
+        .register("./sw.js", { scope: "./" })
+        .then(() => {
+          swRegistered = true;
+        })
+        .catch(() => {});
+    };
+    if (document.readyState === "complete") doRegister();
+    else window.addEventListener("load", doRegister, { once: true });
+  }
+
   // Read-only test diagnostics hook (numeric/state metadata only, zero secrets)
   window.__threadsOfflineDebug = {
     getStats: () => ({
@@ -3081,11 +3040,12 @@
       onboardingStep: state.obStep,
       dataDialogOpen: !!(els.dataDialog && els.dataDialog.open),
       dropZoneLoaded: els.dropZone.classList.contains("is-loaded"),
-      sparkVisible: !els.spark.classList.contains("hidden"),
       topAuthorsCount: state.topAuthors.length,
       mediaCount: mediaUrlCache.size,
       hasReverseThemeClass: document.documentElement.classList.contains("theme-transition-reverse"),
       hasTransitioningClass: document.documentElement.classList.contains("theme-transitioning"),
+      swRegistered,
+      isStandalone: isStandalonePwa(),
     }),
     avatarGlyph,
     runSearch,
@@ -3098,6 +3058,9 @@
 
   // Boot
   initTheme();
+  if (els.timejumpSheet) els.timejumpSheet.inert = true;
+  syncPwaInstallUi();
+  registerOfflineServiceWorker();
   detectInAppWebView();
   initLoadMoreObserver();
   initVineObservers();

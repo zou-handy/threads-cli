@@ -1074,148 +1074,13 @@ html.theme-transitioning .liquid-glass {
   color: var(--text);
 }
 
-/* ---------- Memory Spark (往日拾遗) ---------- */
-
-.spark {
-  position: relative;
-  padding: 14px 14px 14px 16px;
-  border-radius: var(--radius-card);
-  background: var(--warm-bg);
-  border: 1px solid var(--warm-line);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  animation: spark-in 0.3s ease both;
-}
-
-@keyframes spark-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.spark-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.spark-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--warm-ink);
-}
-
-.spark-eyebrow .ic {
-  width: 15px;
-  height: 15px;
-}
-
-.spark-eyebrow-text {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.35;
-}
-
-.spark-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-.spark-btn {
-  height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--warm-ink);
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.spark-btn:hover {
-  background: var(--warm-soft);
-}
-
-.spark-btn .ic {
-  width: 14px;
-  height: 14px;
-}
-
-.spark-btn-icon {
-  width: 30px;
-  padding: 0;
-  justify-content: center;
-}
-
-.spark-body {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 5;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.spark-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.spark-meta .spark-author {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.spark-meta .spark-author.is-excerpt {
-  color: var(--warm-ink);
-  font-weight: 500;
-}
-
-.spark-meta a {
-  color: var(--warm-ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.spark-meta a:hover {
-  text-decoration: underline;
-}
-
 /* ---------- Feed: Organic Growing Vine Rail + Stationery Nodes ---------- */
 
 .results-list {
   display: flex;
   flex-direction: column;
   position: relative;
+  margin-top: -4px;
 }
 
 .month-group + .month-group {
@@ -1243,7 +1108,7 @@ html.theme-transitioning .liquid-glass {
   width: 100%;
   border: 0;
   background: transparent;
-  padding: 13px 0 9px;
+  padding: 10px 0 9px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2572,6 +2437,33 @@ mark {
   justify-content: center;
 }
 
+.btn-quiet-neutral {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.btn-quiet-neutral:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.pwa-install-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pwa-install-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
 .data-foot {
   margin-top: 2px;
   padding-top: 10px;
@@ -2805,7 +2697,6 @@ body.sheet-open .fab-guide-btn {
   .ob-track,
   .ob-seg,
   .partial-slot,
-  .spark,
   #theme-toggle .ic-moon,
   #theme-toggle .ic-sun {
     animation: none !important;

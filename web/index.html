@@ -3,9 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Threads Offline Archive Search · threads-cli</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="192x192" href="./assets/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101010' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='12' fill='%23ffffff' stroke='none'/%3E%3Ccircle cx='11.6' cy='12' r='3.4'/%3E%3Cpath d='M15 8.6v4.2a2.7 2.7 0 0 0 5.4-.8A8.4 8.4 0 1 0 17.8 18.1'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -34,7 +40,6 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6.2v5.3c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6.2Z"/><path d="m9.2 12 2 2 3.8-3.8"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h12.5v14H6a1.5 1.5 0 0 0-1.5 1.5Zm0 14A1.5 1.5 0 0 0 6 21h12.5v-3"/></symbol>
-    <symbol id="i-rewind" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4v4.5H8"/><path d="M12 8v4.3l2.8 1.7"/></symbol>
     <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 4h4v4M20 4l-5.5 5.5M4 20l6.2-6.2M16 20h4v-4M20 20 4 4"/></symbol>
     <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 4.5h11v15.5L12 16l-5.5 4Z"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/></symbol>
@@ -47,6 +52,7 @@
     <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></symbol>
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V6M4.5 12v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2.8" width="12" height="18.4" rx="2.4"/><path d="M11 17.8h2"/></symbol>
   </svg>
 
   <header class="nav liquid-glass" id="top-nav">
@@ -143,8 +149,6 @@
         </div>
       </div>
     </section>
-
-    <aside id="memory-spark" class="spark hidden" aria-live="polite"></aside>
 
     <section id="memory-deck" class="deck-shell hidden" aria-label="Memory Deck">
       <div class="deck-header">
@@ -317,6 +321,12 @@
           <li class="imp-stage" data-stage="save"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageSave">本地索引</span></li>
         </ol>
         <div id="data-status-line" class="status-line hidden" aria-live="polite"></div>
+        <div id="pwa-install-wrap" class="pwa-install-wrap">
+          <button type="button" id="pwa-install-btn" class="btn btn-quiet-neutral data-btn-full">
+            <svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg><span data-i18n="pwaInstallBtn">安装到手机桌面</span>
+          </button>
+          <p id="pwa-install-hint" class="pwa-install-hint hidden" data-i18n="pwaInstallHint">iOS Safari 点底部「分享」→「添加到主屏幕」；安卓浏览器点菜单 →「添加到主屏幕 / 安装应用」。</p>
+        </div>
         <button type="button" id="clear-data-btn" class="btn btn-quiet-danger data-btn-full hidden">
           <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearAll">清空本地数据</span>
         </button>
