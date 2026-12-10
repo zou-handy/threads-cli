@@ -56,6 +56,8 @@
       pwaInstallHint: "若在 Threads 内置页打开，请先点右上角「⋯ → 在浏览器中打开」；iOS Safari 点「分享 → 添加到主屏幕」，安卓浏览器点菜单 →「添加到主屏幕 / 安装应用」。",
       dataPrivacyNote: "100% 本地离线处理，自动跳过私信，随时可一键清空。",
       emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找记忆。",
+      iabZipTip: "脆内置页不会自动筛出 .zip，点右上角「⋯ → 在浏览器中打开」更好找文件。",
+      iabStep6Warn: "脆内置页不自动筛出 .zip，点右上角「⋯ → 在浏览器中打开」更好找；若直接选：安卓点 ≡ →「文件管理」→「压缩包」，iOS 点「浏览 → 下载项」。",
       zipFindTip: "找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。",
       guideShot1: "设置 → Meta 账户",
       guideShot2: "信息与权限 → 导出",
@@ -204,6 +206,8 @@
       pwaInstallHint: "If opened inside Threads, tap ⋯ → Open in Browser first. iOS Safari: Share → Add to Home Screen; Android browser: Menu → Add to Home screen / Install app.",
       dataPrivacyNote: "100% offline on this device. DMs are automatically skipped and data can be cleared anytime.",
       emptyLead: "Pick your official Meta Threads export ZIP to browse and search offline.",
+      iabZipTip: "Threads' in-app page won't filter .zip files — tap ⋯ → Open in Browser for easier picking.",
+      iabStep6Warn: "In-app page won't filter .zip — tap ⋯ → Open in Browser, or pick manually (Android: ≡ → File Manager → Archives; iOS: Browse → Downloads).",
       zipFindTip: "Can't find your ZIP? Android: tap ≡ (top-left) → File Manager → Archives (or ≡ → Downloads, scroll past folders). iOS: Browse → Downloads.",
       guideShot1: "Settings → Meta Account",
       guideShot2: "Permissions → Export",
@@ -406,6 +410,7 @@
     searchPanel: document.getElementById("search-panel"),
     fileInput: document.getElementById("file-input"),
     pickFileBtn: document.getElementById("pick-file-btn"),
+    emptyIabTip: document.getElementById("empty-iab-tip"),
     clearDataBtn: document.getElementById("clear-data-btn"),
     emptyGuideTrigger: document.getElementById("empty-guide-trigger"),
     importProgress: document.getElementById("import-progress"),
@@ -657,7 +662,8 @@
         cy = r.top + r.height / 2;
         startR = Math.max(r.width, r.height) / 2;
       }
-    } else if (ev && typeof ev.clientX === "number" && ev.clientX > 0) {
+    }
+    if (ev && typeof ev.clientX === "number" && (ev.clientX > 0 || ev.clientY > 0)) {
       cx = ev.clientX;
       cy = ev.clientY;
     }
@@ -1032,8 +1038,9 @@
     els.obStepTitle.textContent = info.title;
     els.obStepDesc.textContent = info.desc;
 
-    if (info.warn) {
-      els.obWarnText.textContent = info.warn;
+    const warnMsg = clamped === OB_LAST_STEP && isInAppWebView() ? t("iabStep6Warn") : info.warn;
+    if (warnMsg) {
+      els.obWarnText.textContent = warnMsg;
       els.obWarnBox.classList.remove("hidden");
     } else {
       els.obWarnBox.classList.add("hidden");
@@ -1084,28 +1091,33 @@
     let startX = 0;
     let startY = 0;
     let lastX = 0;
-    let startTs = 0;
+    let sampleX = 0;
+    let sampleTs = 0;
     let width = 360;
 
-    function onDown(ev) {
-      if (ev.pointerType === "mouse" && ev.button !== 0) return;
-      if (ev.target && ev.target.closest(".ob-side-btn")) return;
+    function beginDrag(x, y, target) {
+      if (target && target.closest(".ob-side-btn")) return;
       tracking = true;
       axis = "";
-      startX = lastX = ev.clientX;
-      startY = ev.clientY;
-      startTs = performance.now();
+      startX = lastX = sampleX = x;
+      startY = y;
+      sampleTs = performance.now();
       width = Math.max(els.obViewport.clientWidth, 1);
     }
 
-    function onMove(ev) {
+    function moveDrag(x, y, rawEv) {
       if (!tracking) return;
-      const dx = ev.clientX - startX;
-      const dy = ev.clientY - startY;
-      lastX = ev.clientX;
+      const now = performance.now();
+      const dx = x - startX;
+      const dy = y - startY;
+      if (now - sampleTs > 75) {
+        sampleX = lastX;
+        sampleTs = now;
+      }
+      lastX = x;
       if (!axis) {
-        if (Math.hypot(dx, dy) < 10) return;
-        if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+        if (Math.hypot(dx, dy) < 6) return;
+        if (Math.abs(dx) >= Math.abs(dy) * 0.85) {
           axis = "x";
           els.obTrack.classList.add("is-dragging");
         } else {
@@ -1114,7 +1126,7 @@
         }
       }
       if (axis !== "x") return;
-      // SPT 11.7 boundary rubber-band damping (0.28)
+      if (rawEv && rawEv.cancelable) rawEv.preventDefault();
       let effDx = dx;
       if ((state.obStep === 0 && dx > 0) || (state.obStep === OB_LAST_STEP && dx < 0)) {
         effDx = dx * 0.28;
@@ -1123,23 +1135,36 @@
       els.obTrack.style.transform = `translate3d(${(basePx + effDx).toFixed(1)}px, 0, 0)`;
     }
 
-    function onUp() {
+    function endDrag() {
       if (!tracking) return;
       tracking = false;
       if (axis !== "x") return;
       const dx = lastX - startX;
-      const dt = Math.max(performance.now() - startTs, 1);
-      const vx = dx / dt; // px/ms
+      const dt = Math.max(performance.now() - sampleTs, 8);
+      const vx = (lastX - sampleX) / dt;
       let nextStep = state.obStep;
-      if ((dx < -width * 0.25 || vx < -0.35) && state.obStep < OB_LAST_STEP) nextStep++;
-      else if ((dx > width * 0.25 || vx > 0.35) && state.obStep > 0) nextStep--;
+      if ((dx < -width * 0.18 || vx < -0.25) && state.obStep < OB_LAST_STEP) nextStep++;
+      else if ((dx > width * 0.18 || vx > 0.25) && state.obStep > 0) nextStep--;
       renderOnboardingStep(nextStep, true);
     }
 
-    els.obViewport.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    els.obViewport.addEventListener("touchstart", (ev) => {
+      if (ev.touches.length !== 1) return;
+      beginDrag(ev.touches[0].clientX, ev.touches[0].clientY, ev.target);
+    }, { passive: true });
+    els.obViewport.addEventListener("touchmove", (ev) => {
+      if (!tracking || ev.touches.length !== 1) return;
+      moveDrag(ev.touches[0].clientX, ev.touches[0].clientY, ev);
+    }, { passive: false });
+    els.obViewport.addEventListener("touchend", endDrag);
+    els.obViewport.addEventListener("touchcancel", endDrag);
+
+    els.obViewport.addEventListener("mousedown", (ev) => {
+      if (ev.button !== 0) return;
+      beginDrag(ev.clientX, ev.clientY, ev.target);
+    });
+    window.addEventListener("mousemove", (ev) => moveDrag(ev.clientX, ev.clientY, null));
+    window.addEventListener("mouseup", endDrag);
   }
 
   // ---------- Data Management Dialog & Smart ZIP Picker ----------
@@ -1281,9 +1306,19 @@
 
   const IAB_DISMISS_KEY = "threads_cli_web_iab_dismissed";
 
+  function isInAppWebView() {
+    return /(Barcelona|Threads|Instagram|MicroMessenger|WeChat|FBAN|FBAV|Line\/|QQ\/)/i.test(navigator.userAgent || "");
+  }
+
   function detectInAppWebView() {
-    // Threads (Barcelona) & modern mobile WebViews support File Picker, DecompressionStream, and IndexedDB natively.
-    // Only warn if IndexedDB is genuinely unavailable, and honor persistent dismissal.
+    const inApp = isInAppWebView();
+    if (els.emptyIabTip) {
+      els.emptyIabTip.classList.toggle("hidden", !inApp);
+    }
+    if (state.obStep === OB_LAST_STEP) {
+      renderOnboardingStep(state.obStep, false);
+    }
+    // Only show top warning banner if IndexedDB is genuinely unavailable, and honor persistent dismissal.
     if (typeof indexedDB === "undefined" && storageGet("localStorage", IAB_DISMISS_KEY) !== "1") {
       els.webviewBanner.classList.remove("hidden");
     } else if (els.webviewBanner) {
@@ -2357,29 +2392,33 @@
     let startX = 0;
     let startY = 0;
     let lastX = 0;
-    let startTs = 0;
+    let sampleX = 0;
+    let sampleTs = 0;
 
-    function onDown(ev) {
+    function beginDrag(x, y, target) {
       if (state.viewMode !== "deck" || state.filtered.length === 0) return;
-      if (ev.pointerType === "mouse" && ev.button !== 0) return;
-      if (ev.target && ev.target.closest("a, button")) return;
-      // 11.5: cancel any in-flight settle transition and grab immediately
+      if (target && target.closest("a, button")) return;
       deckAnimSeq++;
       tracking = true;
       axis = "";
-      startX = lastX = ev.clientX;
-      startY = ev.clientY;
-      startTs = performance.now();
+      startX = lastX = sampleX = x;
+      startY = y;
+      sampleTs = performance.now();
     }
 
-    function onMove(ev) {
+    function moveDrag(x, y, rawEv) {
       if (!tracking) return;
-      const dx = ev.clientX - startX;
-      const dy = ev.clientY - startY;
-      lastX = ev.clientX;
+      const now = performance.now();
+      const dx = x - startX;
+      const dy = y - startY;
+      if (now - sampleTs > 75) {
+        sampleX = lastX;
+        sampleTs = now;
+      }
+      lastX = x;
       if (!axis) {
-        if (Math.hypot(dx, dy) < 10) return;
-        if (Math.abs(dx) > Math.abs(dy) * 1.25) {
+        if (Math.hypot(dx, dy) < 6) return;
+        if (Math.abs(dx) >= Math.abs(dy) * 0.85) {
           axis = "x";
           els.deckCard.classList.remove("is-settling");
           els.deckCard.classList.add("is-dragging");
@@ -2389,26 +2428,27 @@
         }
       }
       if (axis !== "x") return;
+      if (rawEv && rawEv.cancelable) rawEv.preventDefault();
       let effDx = dx;
       const atStart = state.deckIndex === 0 && dx > 0;
       const atEnd = state.deckIndex === state.filtered.length - 1 && dx < 0;
       if (atStart || atEnd) effDx = dx * 0.28;
-      const rot = clamp(effDx / 42, -4.5, 4.5);
+      const rot = clamp(effDx / 40, -5.5, 5.5);
       els.deckCard.style.transform = `translate3d(${effDx.toFixed(1)}px, 0, 0) rotate(${rot.toFixed(2)}deg)`;
     }
 
-    function onUp() {
+    function endDrag() {
       if (!tracking) return;
       tracking = false;
       if (axis !== "x") return;
       els.deckCard.classList.remove("is-dragging");
       const dx = lastX - startX;
-      const dt = Math.max(performance.now() - startTs, 1);
-      const vx = dx / dt;
+      const dt = Math.max(performance.now() - sampleTs, 8);
+      const vx = (lastX - sampleX) / dt;
       const cardW = Math.max(els.deckCard.clientWidth, 260);
-      if ((dx < -cardW * 0.24 || vx < -0.35) && state.deckIndex < state.filtered.length - 1) {
+      if ((dx < -cardW * 0.17 || vx < -0.25) && state.deckIndex < state.filtered.length - 1) {
         stepDeck(1);
-      } else if ((dx > cardW * 0.24 || vx > 0.35) && state.deckIndex > 0) {
+      } else if ((dx > cardW * 0.17 || vx > 0.25) && state.deckIndex > 0) {
         stepDeck(-1);
       } else {
         els.deckCard.classList.add("is-settling");
@@ -2417,10 +2457,24 @@
       }
     }
 
-    els.deckCard.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    const touchSurface = els.deckStage || els.deckCard;
+    touchSurface.addEventListener("touchstart", (ev) => {
+      if (ev.touches.length !== 1) return;
+      beginDrag(ev.touches[0].clientX, ev.touches[0].clientY, ev.target);
+    }, { passive: true });
+    touchSurface.addEventListener("touchmove", (ev) => {
+      if (!tracking || ev.touches.length !== 1) return;
+      moveDrag(ev.touches[0].clientX, ev.touches[0].clientY, ev);
+    }, { passive: false });
+    touchSurface.addEventListener("touchend", endDrag);
+    touchSurface.addEventListener("touchcancel", endDrag);
+
+    els.deckCard.addEventListener("mousedown", (ev) => {
+      if (ev.button !== 0) return;
+      beginDrag(ev.clientX, ev.clientY, ev.target);
+    });
+    window.addEventListener("mousemove", (ev) => moveDrag(ev.clientX, ev.clientY, null));
+    window.addEventListener("mouseup", endDrag);
   }
 
   // ---------- P1: Non-Modal Time Jump Bottom Sheet (SPT 26.3) ----------
