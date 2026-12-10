@@ -51,6 +51,9 @@
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V6M4.5 12v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5.5h17l-6.6 7.4v5.2l-3.8 1.9v-7.1Z"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5.5 3.5h13v17l-2.2-1.5-2.1 1.5-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5Z"/><path d="M9 8.5h6M9 12h6M9 15.5h3.8"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13.5v4.2A2.3 2.3 0 0 0 7.3 20h9.4a2.3 2.3 0 0 0 2.3-2.3v-4.2"/></symbol>
+    <symbol id="i-copy-sm" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
     <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="5.5" y="2.5" width="13" height="19" rx="2.5"/><path d="M12 7v6.2M9.5 10.8 12 13.3l2.5-2.5M10 17.6h4"/></symbol>
   </svg>
 
@@ -373,6 +376,13 @@
       </div>
 
       <div class="data-actions">
+        <button type="button" id="open-persona-btn" class="btn persona-entry-btn data-btn-full hidden">
+          <span class="persona-entry-main">
+            <svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg>
+            <span data-i18n="personaEntryBtn">查看成分报告</span>
+          </span>
+          <span class="persona-entry-sub" data-i18n="personaEntrySub">离线小票 · AI 锐评 →</span>
+        </button>
         <button type="button" id="download-md-btn" class="btn btn-primary data-btn-full" disabled>
           <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span id="download-md-label" data-i18n="downloadMd">导出 Markdown (.md)</span>
         </button>
@@ -403,6 +413,111 @@
     </div>
   </dialog>
 
+  <dialog id="persona-dialog" class="persona-dialog" aria-labelledby="persona-dialog-title">
+    <div class="persona-head">
+      <div class="persona-title-wrap">
+        <svg class="ic" aria-hidden="true"><use href="#i-receipt"/></svg>
+        <h2 id="persona-dialog-title" class="persona-title" data-i18n="personaTitle">Threads 成分报告</h2>
+      </div>
+      <button type="button" id="persona-close-btn" class="icon-btn" aria-label="Close">
+        <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+
+    <div class="persona-body" id="persona-body">
+      <section class="persona-card persona-hero">
+        <span class="persona-eyebrow" data-i18n="personaArchetypeEyebrow">行为人格</span>
+        <h3 id="persona-archetype" class="persona-archetype"></h3>
+        <p id="persona-contrast" class="persona-contrast"></p>
+        <p id="persona-mix" class="persona-mix"></p>
+      </section>
+
+      <section class="persona-card">
+        <div class="persona-sec-head">
+          <span class="persona-eyebrow" data-i18n="personaClockEyebrow">24h 刷脆生物钟</span>
+          <span id="persona-clock-readout" class="persona-sec-meta"></span>
+        </div>
+        <div id="persona-clock-svg-wrap" class="persona-clock-svg-wrap"></div>
+        <p id="persona-clock-meta" class="persona-note"></p>
+      </section>
+
+      <section class="persona-card">
+        <div class="persona-sec-head">
+          <span class="persona-eyebrow" data-i18n="personaTopicsEyebrow">主题成分</span>
+          <span id="persona-cat-denom" class="persona-sec-meta"></span>
+        </div>
+        <div id="persona-cat-bars" class="persona-cat-bars"></div>
+        <p id="persona-drift-note" class="persona-drift-note hidden"></p>
+      </section>
+
+      <section class="persona-card" id="persona-kw-section">
+        <div class="persona-sec-head">
+          <span class="persona-eyebrow" data-i18n="personaKwEyebrow">个人高频词印</span>
+          <span class="persona-sec-meta" data-i18n="personaKwHint">点击剔除不想晒的词</span>
+        </div>
+        <div id="persona-kw-chips" class="persona-kw-chips" role="group" aria-label="高频词筛选"></div>
+      </section>
+
+      <section class="persona-card" id="persona-creators-section">
+        <div class="persona-sec-head persona-sec-head-wrap">
+          <span class="persona-eyebrow" data-i18n="personaCreatorsEyebrow">最常点赞的创作者</span>
+          <div class="persona-seg" id="persona-creator-mode" role="group" aria-label="创作者隐私显示">
+            <button type="button" class="persona-seg-btn active" data-creator-mode="masked" aria-pressed="true" data-i18n="creatorMasked">打码</button>
+            <button type="button" class="persona-seg-btn" data-creator-mode="hidden" aria-pressed="false" data-i18n="creatorHidden">隐藏</button>
+            <button type="button" class="persona-seg-btn" data-creator-mode="full" aria-pressed="false" data-i18n="creatorFull">完整</button>
+          </div>
+        </div>
+        <div id="persona-creators-list" class="persona-creators-list"></div>
+      </section>
+
+      <section class="persona-card">
+        <div class="persona-sec-head">
+          <span class="persona-eyebrow" data-i18n="personaMilestonesEyebrow">记忆里程碑</span>
+          <span id="persona-span-meta" class="persona-sec-meta"></span>
+        </div>
+        <div id="persona-milestones" class="persona-milestones"></div>
+      </section>
+
+      <section class="persona-card persona-poster-card">
+        <div class="persona-sec-head persona-sec-head-wrap">
+          <span class="persona-eyebrow" data-i18n="personaPosterEyebrow">4:5 成分小票图</span>
+          <div class="persona-seg" id="persona-poster-theme" role="group" aria-label="小票主题">
+            <button type="button" class="persona-seg-btn active" data-poster-theme="light" aria-pressed="true" data-i18n="posterLight">白纸黑墨</button>
+            <button type="button" class="persona-seg-btn" data-poster-theme="dark" aria-pressed="false" data-i18n="posterDark">暗夜纯黑</button>
+          </div>
+        </div>
+        <div class="persona-poster-frame">
+          <img id="persona-receipt-img" class="persona-receipt-img" alt="Threads 成分小票" width="1080" height="1350">
+        </div>
+        <p class="persona-note persona-poster-tip" data-i18n="personaPosterTip">100% 本地 Canvas 绘制（0 EXIF · 永不印原文），也可直接长按图片保存。</p>
+        <button type="button" id="persona-share-btn" class="btn btn-primary data-btn-full">
+          <svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span data-i18n="personaShareBtn">保存 / 分享小票</span>
+        </button>
+      </section>
+
+      <section class="persona-card persona-ai-card">
+        <div class="persona-sec-head">
+          <span class="persona-eyebrow" data-i18n="personaAiEyebrow">AI 毒舌锐评摘要</span>
+          <span id="persona-prompt-len" class="persona-sec-meta"></span>
+        </div>
+        <p class="persona-note" data-i18n="personaAiDesc">不上传任何数据——仅生成 ≤2,000 字脱敏行为摘要，贴给你信任的 ChatGPT / Claude / Gemini 即可收获毒舌锐评。</p>
+        <label class="persona-checkbox-row">
+          <input type="checkbox" id="persona-snippets-toggle">
+          <span data-i18n="personaSnippetsOpt">附带最多 8 条匿名抽样短句（自动剥离 @账号、链接、邮箱与长数字）</span>
+        </label>
+        <div class="persona-ai-actions">
+          <button type="button" id="persona-copy-prompt-btn" class="btn btn-primary persona-ai-btn-main">
+            <svg class="ic" aria-hidden="true"><use href="#i-copy-sm"/></svg><span data-i18n="personaCopyPromptBtn">复制 AI 锐评摘要</span>
+          </button>
+          <button type="button" id="persona-dl-prompt-btn" class="btn btn-quiet-neutral persona-ai-btn-sub">
+            <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="personaDlPromptBtn">.txt</span>
+          </button>
+        </div>
+        <p id="persona-ai-status" class="persona-ai-status hidden" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <dialog id="lightbox-dialog" class="lightbox-dialog" aria-labelledby="lightbox-caption">
@@ -416,6 +531,7 @@
   </dialog>
 
   <script src="./parser.js"></script>
+  <script src="./persona.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

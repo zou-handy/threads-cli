@@ -3,6 +3,7 @@
   "use strict";
 
   const Parser = window.ThreadsExportParser;
+  const Persona = window.ThreadsPersona;
   const DB_NAME = "threads-cli-offline-archive";
   const DB_VERSION = 3;
   const STORE_POSTS = "posts";
@@ -145,6 +146,60 @@
       removeTagAria: (name) => `移除筛选：${name}`,
       deleteCustomCatAria: (name) => `删除自定义分类：${name}`,
       noCategoriesHint: "当前范围下暂无可筛选分类",
+      personaEntryBtn: "查看成分报告",
+      personaEntrySub: "离线小票 · AI 锐评 →",
+      personaToastLink: "查看成分报告 →",
+      personaTitle: "Threads 成分报告",
+      personaArchetypeEyebrow: "行为人格",
+      personaClockEyebrow: "24h 刷脆生物钟",
+      personaTopicsEyebrow: "主题成分",
+      personaKwEyebrow: "个人高频词印",
+      personaKwHint: "点击剔除不想晒的词",
+      personaCreatorsEyebrow: "最常点赞的创作者",
+      creatorMasked: "打码",
+      creatorHidden: "隐藏",
+      creatorFull: "完整",
+      personaCreatorsHiddenNote: "已隐藏创作者栏（海报与摘要均不显示）",
+      personaCreatorsEmptyNote: "当前样本中未包含可统计的创作者记录",
+      personaMilestonesEyebrow: "记忆里程碑",
+      personaPosterEyebrow: "4:5 成分小票图",
+      posterLight: "白纸黑墨",
+      posterDark: "暗夜纯黑",
+      personaPosterTip: "100% 本地 Canvas 绘制（0 EXIF · 永不印原文），也可直接长按图片保存。",
+      personaShareBtn: "保存 / 分享小票",
+      personaSavedImgToast: "已生成 4:5 成分小票 PNG",
+      personaAiEyebrow: "AI 毒舌锐评摘要",
+      personaAiDesc: "不上传任何数据——仅生成 ≤2,000 字脱敏行为摘要，贴给你信任的 ChatGPT / Claude / Gemini 即可收获毒舌锐评。",
+      personaSnippetsOpt: "附带最多 8 条匿名抽样短句（自动剥离 @账号、链接、邮箱与长数字）",
+      personaCopyPromptBtn: "复制 AI 锐评摘要",
+      personaDlPromptBtn: ".txt",
+      personaPromptLenFmt: (n) => `${n} / 2000 字`,
+      personaPromptCopied: (n) => `已复制脱敏 AI 锐评摘要（${n} 字），直接粘贴给 ChatGPT / Claude / Gemini`,
+      personaPromptCopyFail: "系统剪贴板受限，请点右侧「.txt」下载摘要",
+      personaPromptDlToast: "已下载脱敏 AI 锐评摘要 (.txt)",
+      personaDenomText: (n) => `基于 ${n} 条含正文记忆`,
+      personaClockPeak: (w) => `峰值 ${w}`,
+      personaClockHourTip: (h, c) => `${pad2(h)}:00–${pad2(h)}:59 · ${c} 条`,
+      personaClockSummary: (late, wk, anchor) =>
+        `凌晨 00–05 点占 ${late}% · 周末占 ${wk}%${anchor ? ` · 最晚记录 ${anchor}` : ""}`,
+      personaNoClock: "当前样本暂无时间戳记录",
+      personaDriftFmt: (d) =>
+        d.fromZh
+          ? `↗ 兴趣漂移：前期偏爱「${d.fromZh}」→ 近期转向「${d.toZh}」(+${d.deltaPct}%)`
+          : `↗ 兴趣漂移：近期「${d.toZh}」显著上升 (+${d.deltaPct}%)`,
+      personaMsSpan: "时间跨度",
+      personaMsSpanVal: (days, months) => `${days} 天 · ${months} 个月`,
+      personaMsBurst: "单日最大爆发",
+      personaMsBurstVal: (d, c) => `${d}（${c} 条）`,
+      personaMsBreak: "最长沉默回归",
+      personaMsBreakVal: (d) => `${d} 天后回归`,
+      personaMsBreakNone: "保持稳定活跃",
+      personaMsFormat: "内容形态偏好",
+      personaKwEmpty: "含正文记忆较少，暂未提取到高频词",
+      personaMixSaved: (n) => `${n} 收藏`,
+      personaMixLiked: (n) => `${n} 点赞`,
+      personaMixAuthored: (n) => `${n} 原创`,
+      personaNoTopics: "含正文记忆较少，暂未形成明显主题聚类",
       timeJumpShort: "时光跳跃",
       timeJumpTitle: "时光跳跃",
       tjBackToLatest: "回到最新",
@@ -313,6 +368,60 @@
       removeTagAria: (name) => `Remove filter: ${name}`,
       deleteCustomCatAria: (name) => `Delete custom category: ${name}`,
       noCategoriesHint: "No categories in this scope",
+      personaEntryBtn: "Profile Report",
+      personaEntrySub: "Offline Receipt · AI Roast →",
+      personaToastLink: "View Profile →",
+      personaTitle: "Threads Profile Report",
+      personaArchetypeEyebrow: "Behavior Archetype",
+      personaClockEyebrow: "24h Bio-Clock",
+      personaTopicsEyebrow: "Media Diet",
+      personaKwEyebrow: "Top Word Imprints",
+      personaKwHint: "Tap to exclude from poster",
+      personaCreatorsEyebrow: "Most-Liked Creators",
+      creatorMasked: "Mask",
+      creatorHidden: "Hide",
+      creatorFull: "Full",
+      personaCreatorsHiddenNote: "Creators hidden from report & poster",
+      personaCreatorsEmptyNote: "No external creator records in this archive",
+      personaMilestonesEyebrow: "Memory Milestones",
+      personaPosterEyebrow: "4:5 Receipt Poster",
+      posterLight: "Paper",
+      posterDark: "Dark",
+      personaPosterTip: "100% local Canvas PNG (0 EXIF · zero post text). Long-press image to save anytime.",
+      personaShareBtn: "Save / Share Receipt",
+      personaSavedImgToast: "Downloaded 4:5 Receipt PNG",
+      personaAiEyebrow: "BYO-AI Roast Prompt",
+      personaAiDesc: "Zero uploads — generates a ≤2,000-char anonymized summary you can paste into ChatGPT / Claude / Gemini.",
+      personaSnippetsOpt: "Include up to 8 anonymized snippets (strips @handles, URLs, emails & long digits)",
+      personaCopyPromptBtn: "Copy AI Roast Prompt",
+      personaDlPromptBtn: ".txt",
+      personaPromptLenFmt: (n) => `${n} / 2000 chars`,
+      personaPromptCopied: (n) => `Copied anonymized AI prompt (${n} chars) — paste into ChatGPT / Claude / Gemini`,
+      personaPromptCopyFail: "Clipboard blocked; use the .txt download button instead",
+      personaPromptDlToast: "Downloaded anonymized AI prompt (.txt)",
+      personaDenomText: (n) => `Based on ${n} posts with text`,
+      personaClockPeak: (w) => `Peak ${w}`,
+      personaClockHourTip: (h, c) => `${pad2(h)}:00–${pad2(h)}:59 · ${c} ${c === 1 ? "item" : "items"}`,
+      personaClockSummary: (late, wk, anchor) =>
+        `Late-night (00–05h) ${late}% · Weekend ${wk}%${anchor ? ` · Latest ${anchor}` : ""}`,
+      personaNoClock: "No timestamps available in archive",
+      personaDriftFmt: (d) =>
+        d.fromEn
+          ? `↗ Interest drift: ${d.fromEn} → ${d.toEn} (+${d.deltaPct}%)`
+          : `↗ Interest drift: ${d.toEn} rose sharply (+${d.deltaPct}%)`,
+      personaMsSpan: "Time Span",
+      personaMsSpanVal: (days, months) => `${days}d · ${months} ${months === 1 ? "mo" : "mos"}`,
+      personaMsBurst: "Peak Single Day",
+      personaMsBurstVal: (d, c) => `${d} (${c})`,
+      personaMsBreak: "Longest Break",
+      personaMsBreakVal: (d) => `Returned after ${d}d`,
+      personaMsBreakNone: "Steady cadence",
+      personaMsFormat: "Format Preference",
+      personaKwEmpty: "Not enough text posts for top keywords yet",
+      personaMixSaved: (n) => `${n} saved`,
+      personaMixLiked: (n) => `${n} liked`,
+      personaMixAuthored: (n) => `${n} authored`,
+      personaNoTopics: "Not enough text posts for topic clusters yet",
       timeJumpShort: "Jump",
       timeJumpTitle: "Time Jump",
       tjBackToLatest: "Latest",
@@ -459,6 +568,31 @@
     statusLine: document.getElementById("status-line"),
     dataDialog: document.getElementById("data-dialog"),
     dataCloseBtn: document.getElementById("data-close-btn"),
+    openPersonaBtn: document.getElementById("open-persona-btn"),
+    personaDialog: document.getElementById("persona-dialog"),
+    personaCloseBtn: document.getElementById("persona-close-btn"),
+    personaArchetype: document.getElementById("persona-archetype"),
+    personaContrast: document.getElementById("persona-contrast"),
+    personaMix: document.getElementById("persona-mix"),
+    personaClockReadout: document.getElementById("persona-clock-readout"),
+    personaClockSvgWrap: document.getElementById("persona-clock-svg-wrap"),
+    personaClockMeta: document.getElementById("persona-clock-meta"),
+    personaCatDenom: document.getElementById("persona-cat-denom"),
+    personaCatBars: document.getElementById("persona-cat-bars"),
+    personaDriftNote: document.getElementById("persona-drift-note"),
+    personaKwChips: document.getElementById("persona-kw-chips"),
+    personaCreatorMode: document.getElementById("persona-creator-mode"),
+    personaCreatorsList: document.getElementById("persona-creators-list"),
+    personaSpanMeta: document.getElementById("persona-span-meta"),
+    personaMilestones: document.getElementById("persona-milestones"),
+    personaPosterTheme: document.getElementById("persona-poster-theme"),
+    personaReceiptImg: document.getElementById("persona-receipt-img"),
+    personaShareBtn: document.getElementById("persona-share-btn"),
+    personaPromptLen: document.getElementById("persona-prompt-len"),
+    personaSnippetsToggle: document.getElementById("persona-snippets-toggle"),
+    personaCopyPromptBtn: document.getElementById("persona-copy-prompt-btn"),
+    personaDlPromptBtn: document.getElementById("persona-dl-prompt-btn"),
+    personaAiStatus: document.getElementById("persona-ai-status"),
     dataEmptyNote: document.getElementById("data-empty-note"),
     dataLoadedStats: document.getElementById("data-loaded-stats"),
     dataSpan: document.getElementById("data-span"),
@@ -1294,11 +1428,518 @@
   // ---------- Toast ----------
 
   let toastTimer = null;
-  function showToast(msg) {
-    els.toast.textContent = msg;
+  function showToast(msg, actionLabel, actionFn) {
+    els.toast.textContent = "";
+    els.toast.appendChild(document.createTextNode(msg));
+    if (actionLabel && typeof actionFn === "function") {
+      const btn = el("button", "toast-action-btn", actionLabel);
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        els.toast.classList.add("hidden");
+        if (toastTimer) clearTimeout(toastTimer);
+        actionFn();
+      });
+      els.toast.appendChild(btn);
+    }
     els.toast.classList.remove("hidden");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 2600);
+    toastTimer = setTimeout(() => els.toast.classList.add("hidden"), actionLabel ? 4600 : 2600);
+  }
+
+  // ---------- Offline Persona / Receipt Dialog & BYO-AI Roast Builder (v12) ----------
+
+  const personaState = {
+    profile: null,
+    excludedKeywords: new Set(),
+    creatorMode: "masked", // "masked" | "hidden" | "full"
+    posterTheme: "light", // "light" | "dark"
+    includeSnippets: false,
+    readyBlob: null,
+    readyFile: null,
+    readyUrl: "",
+    renderSeq: 0,
+  };
+  let lastPersonaTrigger = null;
+
+  function revokeReceiptUrl() {
+    if (personaState.readyUrl) {
+      try {
+        URL.revokeObjectURL(personaState.readyUrl);
+      } catch (_) {}
+      personaState.readyUrl = "";
+    }
+    personaState.readyBlob = null;
+    personaState.readyFile = null;
+  }
+
+  function currentAiPromptText() {
+    if (!Persona || !personaState.profile) return "";
+    return Persona.buildAiRoastPrompt(personaState.profile, {
+      lang: state.lang,
+      excludedKeywords: personaState.excludedKeywords,
+      includeSnippets: personaState.includeSnippets,
+      posts: state.posts,
+    });
+  }
+
+  function syncPersonaPromptMeta() {
+    if (!els.personaPromptLen || !personaState.profile) return;
+    const text = currentAiPromptText();
+    els.personaPromptLen.textContent = t("personaPromptLenFmt")(text.length);
+  }
+
+  function scheduleReceiptRender() {
+    if (!Persona || !personaState.profile || !els.personaReceiptImg) return;
+    const seq = ++personaState.renderSeq;
+    const canvas = document.createElement("canvas");
+    Persona.renderReceiptCanvas(canvas, personaState.profile, {
+      theme: personaState.posterTheme,
+      lang: state.lang,
+      creatorMode: personaState.creatorMode,
+      excludedKeywords: personaState.excludedKeywords,
+    });
+    if (typeof canvas.toBlob === "function") {
+      canvas.toBlob((blob) => {
+        if (seq !== personaState.renderSeq || !blob) return;
+        const prevUrl = personaState.readyUrl;
+        const nextUrl = URL.createObjectURL(blob);
+        personaState.readyBlob = blob;
+        personaState.readyUrl = nextUrl;
+        try {
+          personaState.readyFile = new File([blob], "threads-memory-receipt.png", { type: "image/png" });
+        } catch (_) {
+          personaState.readyFile = null;
+        }
+        els.personaReceiptImg.src = nextUrl;
+        if (prevUrl) {
+          try {
+            URL.revokeObjectURL(prevUrl);
+          } catch (_) {}
+        }
+      }, "image/png");
+    }
+  }
+
+  function renderPersonaClockSvg(profile) {
+    const wrap = els.personaClockSvgWrap;
+    if (!wrap) return;
+    wrap.textContent = "";
+
+    const hours = profile.clock.hours;
+    const maxH = Math.max(1, ...hours);
+    const pStart = profile.clock.peakWindow.startHour;
+    const pNext = (pStart + 1) % 24;
+
+    if (els.personaClockReadout) {
+      els.personaClockReadout.textContent =
+        profile.timedPostsCount > 0 ? t("personaClockPeak")(profile.clock.peakWindow.label) : "";
+    }
+
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "persona-clock-svg");
+    svg.setAttribute("viewBox", "0 0 288 72");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", t("personaClockEyebrow"));
+
+    const bars = [];
+    const setActiveBar = (hr) => {
+      for (let i = 0; i < bars.length; i++) {
+        bars[i].classList.toggle("is-active", i === hr);
+      }
+      if (els.personaClockReadout) {
+        els.personaClockReadout.textContent =
+          hr >= 0
+            ? t("personaClockHourTip")(hr, hours[hr])
+            : profile.timedPostsCount > 0
+              ? t("personaClockPeak")(profile.clock.peakWindow.label)
+              : "";
+      }
+    };
+
+    for (let h = 0; h < 24; h++) {
+      const cnt = hours[h];
+      const bh = cnt > 0 ? Math.max(5, Math.round((cnt / maxH) * 50)) : 3;
+      const rect = document.createElementNS(SVG_NS, "rect");
+      const isPeak = profile.timedPostsCount > 0 && (h === pStart || h === pNext);
+      rect.setAttribute("class", isPeak ? "persona-clock-bar is-peak" : "persona-clock-bar");
+      rect.setAttribute("x", String(h * 12 + 2));
+      rect.setAttribute("y", String(54 - bh));
+      rect.setAttribute("width", "8");
+      rect.setAttribute("height", String(bh));
+      rect.setAttribute("rx", "2.5");
+      rect.setAttribute("tabindex", "0");
+      rect.setAttribute("role", "button");
+      rect.setAttribute("aria-label", t("personaClockHourTip")(h, cnt));
+      rect.addEventListener("pointerenter", () => setActiveBar(h));
+      rect.addEventListener("focus", () => setActiveBar(h));
+      rect.addEventListener("click", () => setActiveBar(h));
+      bars.push(rect);
+      svg.appendChild(rect);
+    }
+
+    svg.addEventListener("pointerleave", () => setActiveBar(-1));
+
+    const ticks = [0, 6, 12, 18, 23];
+    for (let i = 0; i < ticks.length; i++) {
+      const hr = ticks[i];
+      const tx = document.createElementNS(SVG_NS, "text");
+      tx.setAttribute("class", "persona-clock-tick");
+      tx.setAttribute("x", String(hr === 0 ? 2 : hr === 23 ? 286 : hr * 12 + 6));
+      tx.setAttribute("y", "68");
+      tx.setAttribute("text-anchor", hr === 0 ? "start" : hr === 23 ? "end" : "middle");
+      tx.textContent = pad2(hr);
+      svg.appendChild(tx);
+    }
+
+    wrap.appendChild(svg);
+
+    if (els.personaClockMeta) {
+      if (profile.timedPostsCount > 0) {
+        const anchor = profile.clock.latestAnchor
+          ? state.lang === "zh"
+            ? profile.clock.latestAnchor.zh
+            : profile.clock.latestAnchor.en
+          : "";
+        els.personaClockMeta.textContent = t("personaClockSummary")(
+          profile.clock.lateNightPct,
+          profile.clock.weekendPct,
+          anchor
+        );
+      } else {
+        els.personaClockMeta.textContent = t("personaNoClock");
+      }
+    }
+  }
+
+  function renderPersonaCreators(profile) {
+    const list = els.personaCreatorsList;
+    if (!list) return;
+    list.textContent = "";
+
+    if (els.personaCreatorMode) {
+      for (const btn of els.personaCreatorMode.querySelectorAll(".persona-seg-btn")) {
+        const active = btn.getAttribute("data-creator-mode") === personaState.creatorMode;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      }
+    }
+
+    if (personaState.creatorMode === "hidden") {
+      list.appendChild(el("p", "persona-note", t("personaCreatorsHiddenNote")));
+      return;
+    }
+    if (!profile.topCreators || profile.topCreators.length === 0) {
+      list.appendChild(el("p", "persona-note", t("personaCreatorsEmptyNote")));
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < profile.topCreators.length; i++) {
+      const c = profile.topCreators[i];
+      const pill = el("span", "persona-creator-pill");
+      pill.appendChild(el("span", "", Persona.formatHandleByMode(c.username, personaState.creatorMode)));
+      pill.appendChild(el("em", "", String(c.count)));
+      frag.appendChild(pill);
+    }
+    list.appendChild(frag);
+  }
+
+  function renderPersonaReport() {
+    const profile = personaState.profile;
+    if (!profile || !Persona) return;
+
+    // 1. Hero
+    if (els.personaArchetype) {
+      els.personaArchetype.textContent = state.lang === "zh" ? profile.archetype.zh : profile.archetype.en;
+    }
+    if (els.personaContrast) {
+      els.personaContrast.textContent = state.lang === "zh" ? profile.contrast.zh : profile.contrast.en;
+    }
+    if (els.personaMix) {
+      els.personaMix.textContent = "";
+      els.personaMix.appendChild(el("span", "", t("personaMixSaved")(profile.savedCount)));
+      els.personaMix.appendChild(el("span", "", "·"));
+      const heartWrap = el("span", "");
+      heartWrap.appendChild(el("span", "persona-heart-dot", "♥ "));
+      heartWrap.appendChild(document.createTextNode(t("personaMixLiked")(profile.likedCount)));
+      els.personaMix.appendChild(heartWrap);
+      els.personaMix.appendChild(el("span", "", "·"));
+      els.personaMix.appendChild(el("span", "", t("personaMixAuthored")(profile.threadsCount)));
+    }
+
+    // 2. 24h Clock SVG
+    renderPersonaClockSvg(profile);
+
+    // 3. Topic Composition + Honest Denominator + Drift
+    if (els.personaCatDenom) {
+      els.personaCatDenom.textContent = t("personaDenomText")(profile.textPostsCount);
+    }
+    if (els.personaCatBars) {
+      els.personaCatBars.textContent = "";
+      if (profile.topCategories.length === 0) {
+        els.personaCatBars.appendChild(el("p", "persona-note", t("personaNoTopics")));
+      } else {
+        const maxPct = Math.max(1, profile.topCategories[0].pct);
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < profile.topCategories.length; i++) {
+          const c = profile.topCategories[i];
+          const row = el("div", "persona-cat-row");
+          row.appendChild(el("span", "persona-cat-name", state.lang === "zh" ? c.zh : c.en));
+          const track = el("div", "persona-cat-track");
+          const fill = el("div", "persona-cat-fill");
+          fill.style.width = `${Math.max(8, Math.round((c.pct / maxPct) * 100))}%`;
+          track.appendChild(fill);
+          row.appendChild(track);
+          row.appendChild(el("span", "persona-cat-pct", `${c.pct}%`));
+          frag.appendChild(row);
+        }
+        els.personaCatBars.appendChild(frag);
+      }
+    }
+    if (els.personaDriftNote) {
+      if (profile.drift) {
+        els.personaDriftNote.textContent = t("personaDriftFmt")(profile.drift);
+        els.personaDriftNote.classList.remove("hidden");
+      } else {
+        els.personaDriftNote.textContent = "";
+        els.personaDriftNote.classList.add("hidden");
+      }
+    }
+
+    // 4. Keywords (SPT 19 clickable excludable chips)
+    if (els.personaKwChips) {
+      els.personaKwChips.textContent = "";
+      if (profile.keywords.length === 0) {
+        els.personaKwChips.appendChild(el("p", "persona-note", t("personaKwEmpty")));
+      } else {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < profile.keywords.length; i++) {
+          const kw = profile.keywords[i];
+          const isExcl = personaState.excludedKeywords.has(kw.key);
+          const chip = el("button", isExcl ? "persona-kw-chip is-excluded" : "persona-kw-chip");
+          chip.type = "button";
+          chip.setAttribute("data-kw-key", kw.key);
+          chip.setAttribute("aria-pressed", isExcl ? "true" : "false");
+          chip.appendChild(el("span", "", kw.label));
+          chip.appendChild(svgIcon("i-close"));
+          chip.addEventListener("click", () => {
+            if (personaState.excludedKeywords.has(kw.key)) {
+              personaState.excludedKeywords.delete(kw.key);
+            } else {
+              personaState.excludedKeywords.add(kw.key);
+            }
+            const nowExcl = personaState.excludedKeywords.has(kw.key);
+            chip.classList.toggle("is-excluded", nowExcl);
+            chip.setAttribute("aria-pressed", nowExcl ? "true" : "false");
+            syncPersonaPromptMeta();
+            scheduleReceiptRender();
+          });
+          frag.appendChild(chip);
+        }
+        els.personaKwChips.appendChild(frag);
+      }
+    }
+
+    // 5. Creators
+    renderPersonaCreators(profile);
+
+    // 6. Milestones
+    if (els.personaSpanMeta) {
+      els.personaSpanMeta.textContent = profile.milestones.dateFrom
+        ? `${profile.milestones.dateFrom} — ${profile.milestones.dateTo}`
+        : "";
+    }
+    if (els.personaMilestones) {
+      els.personaMilestones.textContent = "";
+      const tiles = [];
+      if (profile.milestones.spanDays > 0) {
+        tiles.push([t("personaMsSpan"), t("personaMsSpanVal")(profile.milestones.spanDays, profile.milestones.spanMonths)]);
+      }
+      if (profile.milestones.burstDay) {
+        tiles.push([t("personaMsBurst"), t("personaMsBurstVal")(profile.milestones.burstDay.day, profile.milestones.burstDay.count)]);
+      }
+      tiles.push([
+        t("personaMsBreak"),
+        profile.milestones.longestGapDays > 0
+          ? t("personaMsBreakVal")(profile.milestones.longestGapDays)
+          : t("personaMsBreakNone"),
+      ]);
+      tiles.push([
+        t("personaMsFormat"),
+        state.lang === "zh" ? profile.milestones.formatPref.zh : profile.milestones.formatPref.en,
+      ]);
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < tiles.length; i++) {
+        const tile = el("div", "persona-ms-tile");
+        tile.appendChild(el("span", "persona-ms-label", tiles[i][0]));
+        tile.appendChild(el("b", "persona-ms-val", tiles[i][1]));
+        frag.appendChild(tile);
+      }
+      els.personaMilestones.appendChild(frag);
+    }
+
+    // 7. Poster theme toggle + render + 8. Prompt meta
+    if (els.personaPosterTheme) {
+      for (const btn of els.personaPosterTheme.querySelectorAll(".persona-seg-btn")) {
+        const active = btn.getAttribute("data-poster-theme") === personaState.posterTheme;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      }
+    }
+    if (els.personaSnippetsToggle) {
+      els.personaSnippetsToggle.checked = personaState.includeSnippets;
+    }
+    syncPersonaPromptMeta();
+    scheduleReceiptRender();
+  }
+
+  function openPersonaDialog(triggerEl) {
+    if (!els.personaDialog || !Persona || state.posts.length === 0) return;
+    if (els.dataDialog && els.dataDialog.open) {
+      closeDataDialog(false);
+    }
+    lastPersonaTrigger = triggerEl || els.dataMgrBtn;
+    personaState.posterTheme = effectiveTheme() === "dark" ? "dark" : "light";
+    personaState.profile = Persona.computePersonaProfile(state.posts);
+    renderPersonaReport();
+    setChromeState("expanded");
+
+    if (typeof els.personaDialog.showModal === "function") {
+      if (!els.personaDialog.open) els.personaDialog.showModal();
+    } else {
+      els.personaDialog.setAttribute("open", "");
+    }
+    if (document.activeElement === els.personaCloseBtn) {
+      els.personaDialog.setAttribute("tabindex", "-1");
+      els.personaDialog.focus({ preventScroll: true });
+    }
+  }
+
+  let personaAiStatusTimer = null;
+
+  function setPersonaAiStatus(msg) {
+    if (!els.personaAiStatus) return;
+    if (personaAiStatusTimer) {
+      clearTimeout(personaAiStatusTimer);
+      personaAiStatusTimer = null;
+    }
+    if (!msg) {
+      els.personaAiStatus.textContent = "";
+      els.personaAiStatus.classList.add("hidden");
+      return;
+    }
+    els.personaAiStatus.textContent = msg;
+    els.personaAiStatus.classList.remove("hidden");
+    personaAiStatusTimer = setTimeout(() => {
+      if (els.personaAiStatus) {
+        els.personaAiStatus.textContent = "";
+        els.personaAiStatus.classList.add("hidden");
+      }
+      personaAiStatusTimer = null;
+    }, 4500);
+  }
+
+  function closePersonaDialog(restoreFocus) {
+    if (!els.personaDialog) return;
+    setPersonaAiStatus("");
+    if (typeof els.personaDialog.close === "function" && els.personaDialog.open) {
+      els.personaDialog.close();
+    } else {
+      els.personaDialog.removeAttribute("open");
+    }
+    revokeReceiptUrl();
+    if (restoreFocus !== false && lastPersonaTrigger && lastPersonaTrigger.isConnected) {
+      try {
+        lastPersonaTrigger.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+  }
+
+  function triggerReceiptDownload() {
+    if (!personaState.readyUrl) return;
+    const a = document.createElement("a");
+    a.href = personaState.readyUrl;
+    a.download = "threads-memory-receipt.png";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(t("personaSavedImgToast"));
+  }
+
+  // Zero-await synchronous Web Share call to preserve iOS Safari user activation (files-only payload!)
+  function handlePersonaShareOrSave() {
+    const file = personaState.readyFile;
+    if (
+      file &&
+      typeof navigator.share === "function" &&
+      (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }))
+    ) {
+      try {
+        const p = navigator.share({ files: [file] });
+        if (p && typeof p.catch === "function") {
+          p.catch((err) => {
+            if (err && (err.name === "AbortError" || err.name === "InvalidStateError")) return;
+            triggerReceiptDownload();
+          });
+        }
+        return;
+      } catch (err) {
+        if (err && (err.name === "AbortError" || err.name === "InvalidStateError")) return;
+      }
+    }
+    triggerReceiptDownload();
+  }
+
+  async function handleCopyAiPrompt() {
+    const prompt = currentAiPromptText();
+    if (!prompt) return;
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await Promise.race([
+          navigator.clipboard.writeText(prompt),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("clipboard timeout")), 450)),
+        ]);
+        copied = true;
+      } catch (_) {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const host = els.personaDialog && els.personaDialog.open ? els.personaDialog : document.body;
+        const ta = document.createElement("textarea");
+        ta.value = prompt;
+        ta.setAttribute("readonly", "");
+        ta.className = "sr-only";
+        host.appendChild(ta);
+        ta.focus({ preventScroll: true });
+        ta.select();
+        copied = document.execCommand("copy");
+        host.removeChild(ta);
+      } catch (_) {
+        copied = false;
+      }
+    }
+    const msg = copied ? t("personaPromptCopied")(prompt.length) : t("personaPromptCopyFail");
+    setPersonaAiStatus(msg);
+    showToast(msg);
+  }
+
+  function handleDownloadAiPrompt() {
+    const prompt = currentAiPromptText();
+    if (!prompt) return;
+    const blob = new Blob([prompt + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "threads-persona-prompt.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setPersonaAiStatus(t("personaPromptDlToast"));
+    showToast(t("personaPromptDlToast"));
   }
 
   // ---------- i18n ----------
@@ -1365,6 +2006,7 @@
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
     if (state.timeJumpOpen) renderTimeJumpSheet();
+    if (els.personaDialog && els.personaDialog.open && personaState.profile) renderPersonaReport();
     requestAnimationFrame(() => {
       syncScopeIndicator(false);
       syncViewIndicator(false);
@@ -1657,6 +2299,8 @@
         els.dataSpan.classList.add("hidden");
       }
       els.clearDataBtn.classList.add("hidden");
+      if (els.openPersonaBtn) els.openPersonaBtn.classList.add("hidden");
+      if (els.personaDialog && els.personaDialog.open) closePersonaDialog(false);
       state.topAuthors = [];
       closeTimeJumpSheet(false);
       closeFilterDrawer(false);
@@ -1696,6 +2340,7 @@
     els.statAuthors.textContent = String(authors.size);
     if (els.statPhotos) els.statPhotos.textContent = String(mediaUrlCache.size);
     els.clearDataBtn.classList.remove("hidden");
+    if (els.openPersonaBtn) els.openPersonaBtn.classList.remove("hidden");
     recomputeTopAuthors();
     requestAnimationFrame(() => {
       syncScopeIndicator(false);
@@ -2162,9 +2807,12 @@
     els.newCatPreview.textContent = t("catPreviewCount")(count);
   }
 
-  function openNewCatForm(prefillName, prefillTerms) {
+  let newCatFromSearch = false;
+
+  function openNewCatForm(prefillName, prefillTerms, fromSearch) {
     if (!state.filterOpen) openFilterDrawer();
     state.newCatOpen = true;
+    newCatFromSearch = Boolean(fromSearch);
     if (els.newCatForm) els.newCatForm.classList.remove("hidden");
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "true");
     if (typeof prefillName === "string" && els.newCatName) els.newCatName.value = prefillName.slice(0, 24);
@@ -2184,6 +2832,7 @@
 
   function closeNewCatForm(restoreFocus) {
     state.newCatOpen = false;
+    newCatFromSearch = false;
     if (els.newCatForm) els.newCatForm.classList.add("hidden");
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "false");
     if (els.newCatName) els.newCatName.value = "";
@@ -2215,9 +2864,9 @@
     rebuildCustomCollectionCache();
     await saveCollectionToDb(col);
 
-    // Select the newly saved collection; if it came directly from the active search query, clear query so the chip owns the filter
+    // Fix #119-1: always clear stale search query when saving from search bar (even if user broadened terms)
     const currentQ = String(state.query || "").trim();
-    if (currentQ && Parser.parseCategoryTerms(currentQ).join(" ") === terms.join(" ")) {
+    if (newCatFromSearch || (currentQ && Parser.parseCategoryTerms(currentQ).join(" ") === terms.join(" "))) {
       state.query = "";
       els.searchInput.value = "";
       els.clearQueryBtn.classList.add("hidden");
@@ -2234,6 +2883,9 @@
   async function deleteCustomCollection(colId) {
     const idx = state.customCollections.findIndex((c) => c.id === colId);
     if (idx === -1) return;
+    const rail = els.categoryChipRail;
+    const wrapEl = rail ? rail.querySelector(`[data-custom-wrap="${CSS.escape(colId)}"]`) : null;
+    const wasFocused = Boolean(wrapEl && wrapEl.contains(document.activeElement));
     const removed = state.customCollections[idx];
     state.customCollections.splice(idx, 1);
     state.selectedCats.delete(colId);
@@ -2242,6 +2894,19 @@
     renderCategoryChips(true);
     renderActiveTagsBar();
     runSearch();
+    // Fix #119-2: restore focus cleanly to adjacent chip or filter toggle button (never drop to BODY)
+    if (wasFocused) {
+      const remainingChips = rail ? Array.from(rail.querySelectorAll(".cat-chip")) : [];
+      const targetFocus =
+        remainingChips.length > 0
+          ? remainingChips[Math.min(idx, remainingChips.length - 1)]
+          : els.filterToggleBtn;
+      if (targetFocus && targetFocus.isConnected) {
+        try {
+          targetFocus.focus({ preventScroll: true });
+        } catch (_) {}
+      }
+    }
     showToast(t("catDeletedToast")(removed.name));
   }
 
@@ -2328,6 +2993,7 @@
     if (state.viewMode === "deck") return true;
     if (els.onboardingDialog && els.onboardingDialog.open) return true;
     if (els.dataDialog && els.dataDialog.open) return true;
+    if (els.personaDialog && els.personaDialog.open) return true;
     if (els.lightboxDialog && els.lightboxDialog.open) return true;
     return false;
   }
@@ -3420,7 +4086,7 @@
 
       setImportProgressStage("done");
       setStatusMessage(t("importDone")(summary));
-      showToast(t("importToast")(summary));
+      showToast(t("importToast")(summary), t("personaToastLink"), () => openPersonaDialog(els.dataMgrBtn));
       setTimeout(() => {
         if (mySeq === state.importSeq) setImportProgressStage(null);
       }, 900);
@@ -3464,6 +4130,9 @@
     state.customCollections = [];
     state.customMatchedMap = new Map();
     state.selectedCats.clear();
+    personaState.profile = null;
+    personaState.excludedKeywords.clear();
+    closePersonaDialog(false);
     state.query = "";
     state.scope = "all";
     state.deckIndex = 0;
@@ -3535,6 +4204,68 @@
     els.dataDialog.addEventListener("click", (ev) => {
       if (ev.target === els.dataDialog) closeDataDialog(false);
     });
+  }
+  if (els.openPersonaBtn) {
+    els.openPersonaBtn.addEventListener("click", () => openPersonaDialog(els.dataMgrBtn));
+  }
+  if (els.personaCloseBtn) {
+    els.personaCloseBtn.addEventListener("click", (ev) => closePersonaDialog(ev.detail === 0));
+  }
+  if (els.personaDialog) {
+    els.personaDialog.addEventListener("click", (ev) => {
+      if (ev.target === els.personaDialog) closePersonaDialog(false);
+    });
+    els.personaDialog.addEventListener("cancel", () => {
+      revokeReceiptUrl();
+      if (lastPersonaTrigger && lastPersonaTrigger.isConnected) {
+        requestAnimationFrame(() => {
+          try {
+            lastPersonaTrigger.focus({ preventScroll: true });
+          } catch (_) {}
+        });
+      }
+    });
+  }
+  if (els.personaCreatorMode) {
+    els.personaCreatorMode.addEventListener("click", (ev) => {
+      const btn = ev.target && ev.target.closest(".persona-seg-btn[data-creator-mode]");
+      if (!btn || !personaState.profile) return;
+      const mode = btn.getAttribute("data-creator-mode") || "masked";
+      if (personaState.creatorMode === mode) return;
+      personaState.creatorMode = mode;
+      renderPersonaCreators(personaState.profile);
+      scheduleReceiptRender();
+    });
+  }
+  if (els.personaPosterTheme) {
+    els.personaPosterTheme.addEventListener("click", (ev) => {
+      const btn = ev.target && ev.target.closest(".persona-seg-btn[data-poster-theme]");
+      if (!btn || !personaState.profile) return;
+      const theme = btn.getAttribute("data-poster-theme") === "dark" ? "dark" : "light";
+      if (personaState.posterTheme === theme) return;
+      personaState.posterTheme = theme;
+      for (const b of els.personaPosterTheme.querySelectorAll(".persona-seg-btn")) {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      }
+      scheduleReceiptRender();
+    });
+  }
+  if (els.personaShareBtn) {
+    els.personaShareBtn.addEventListener("click", handlePersonaShareOrSave);
+  }
+  if (els.personaSnippetsToggle) {
+    els.personaSnippetsToggle.addEventListener("change", () => {
+      personaState.includeSnippets = Boolean(els.personaSnippetsToggle.checked);
+      syncPersonaPromptMeta();
+    });
+  }
+  if (els.personaCopyPromptBtn) {
+    els.personaCopyPromptBtn.addEventListener("click", handleCopyAiPrompt);
+  }
+  if (els.personaDlPromptBtn) {
+    els.personaDlPromptBtn.addEventListener("click", handleDownloadAiPrompt);
   }
 
   els.pickFileBtn.addEventListener("click", () => triggerFilePick());
@@ -3624,13 +4355,13 @@
     els.saveSearchCatBtn.addEventListener("click", () => {
       const q = String(state.query || "").trim();
       if (!q) return;
-      openNewCatForm(q, q);
+      openNewCatForm(q, q, true);
     });
   }
   if (els.newCatToggleBtn) {
     els.newCatToggleBtn.addEventListener("click", () => {
       if (state.newCatOpen) closeNewCatForm(false);
-      else openNewCatForm("", "");
+      else openNewCatForm("", "", false);
     });
   }
   if (els.openTimejumpToolBtn) {
@@ -3738,6 +4469,7 @@
   window.addEventListener("keydown", (ev) => {
     if (els.lightboxDialog && els.lightboxDialog.open) return;
     if (els.dataDialog && els.dataDialog.open) return;
+    if (els.personaDialog && els.personaDialog.open) return;
 
     if (els.onboardingDialog && els.onboardingDialog.open) {
       if (ev.key === "ArrowRight") {
@@ -3953,6 +4685,7 @@
       onboardingOpen: !!(els.onboardingDialog && els.onboardingDialog.open),
       onboardingStep: state.obStep,
       dataDialogOpen: !!(els.dataDialog && els.dataDialog.open),
+      personaDialogOpen: !!(els.personaDialog && els.personaDialog.open),
       dropZoneLoaded: els.dropZone.classList.contains("is-loaded"),
       topAuthorsCount: state.topAuthors.length,
       mediaCount: mediaUrlCache.size,
@@ -3966,6 +4699,36 @@
     clearAll: handleClearAll,
     openOnboarding: (s) => openOnboardingModal(s || 0),
     openDataDialog: () => openDataDialog(),
+    openPersonaDialog: () => openPersonaDialog(),
+    getPersonaMeta: () => ({
+      open: Boolean(els.personaDialog && els.personaDialog.open),
+      archetypeZh: personaState.profile?.archetype?.zh || "",
+      archetypeEn: personaState.profile?.archetype?.en || "",
+      textPostsCount: personaState.profile?.textPostsCount || 0,
+      excludedCount: personaState.excludedKeywords.size,
+      creatorMode: personaState.creatorMode,
+      posterTheme: personaState.posterTheme,
+      includeSnippets: personaState.includeSnippets,
+      receiptReady: Boolean(personaState.readyBlob && personaState.readyUrl),
+      receiptBytes: personaState.readyBlob ? personaState.readyBlob.size : 0,
+      promptLength: currentAiPromptText().length,
+    }),
+    getPersonaPrompt: () => currentAiPromptText(),
+    readReceiptBase64: () =>
+      new Promise((resolve) => {
+        if (!personaState.readyBlob) {
+          resolve("");
+          return;
+        }
+        const fr = new FileReader();
+        fr.onload = () => {
+          const s = String(fr.result || "");
+          const idx = s.indexOf(",");
+          resolve(idx >= 0 ? s.slice(idx + 1) : "");
+        };
+        fr.onerror = () => resolve("");
+        fr.readAsDataURL(personaState.readyBlob);
+      }),
     setViewMode,
     openTimeJump: (m, elArg) => openTimeJumpSheet(m, elArg),
     getCategoryCounts: () => computeCategoryCountsForScope(),

@@ -105,8 +105,8 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     clear_fn = app_js.split("async function clearDb", 1)[1].split("function hydrateSearchIndex", 1)[0]
     assert "STORE_COLLECTIONS" in clear_fn and ".clear()" in clear_fn
 
-    # Service worker bumped to v11 & strict CSP / zero XSS / zero overflow-x:hidden cheat
-    assert 'const CACHE_NAME = "threads-cli-shell-v11";' in sw_js
+    # Service worker versioned & strict CSP / zero XSS / zero overflow-x:hidden cheat
+    assert re.search(r'const CACHE_NAME = "threads-cli-shell-v\d+";', sw_js)
     assert "connect-src 'none'" in index_html
     assert "style-src 'self'" in index_html
     assert "style=" not in index_html

@@ -3109,6 +3109,473 @@ mark {
   justify-content: center;
 }
 
+.persona-entry-btn {
+  height: auto;
+  min-height: 44px;
+  padding: 10px 14px;
+  justify-content: space-between;
+  background: var(--elev);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+}
+
+.persona-entry-btn:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--text);
+}
+
+.persona-entry-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.persona-entry-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---------- Persona / Receipt Report Dialog (v12) ---------- */
+
+.persona-dialog {
+  width: min(94vw, 480px);
+  max-height: 90dvh;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--col);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+  overflow: hidden;
+}
+
+.persona-dialog:focus {
+  outline: none;
+}
+
+.persona-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 700px) {
+  .persona-dialog {
+    background: var(--col-desk);
+  }
+}
+
+.persona-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.58);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.persona-head {
+  padding: 14px 12px 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.persona-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+}
+
+.persona-title-wrap .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.persona-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.persona-body {
+  padding: 14px 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.persona-card {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.persona-hero {
+  gap: 6px;
+}
+
+.persona-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.persona-archetype {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.persona-contrast {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.persona-mix {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.persona-heart-dot {
+  color: var(--like);
+  font-weight: 700;
+}
+
+.persona-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.persona-sec-head-wrap {
+  flex-wrap: wrap;
+}
+
+.persona-sec-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.persona-clock-svg-wrap {
+  width: 100%;
+}
+
+.persona-clock-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.persona-clock-bar {
+  fill: var(--line-strong);
+  cursor: pointer;
+  transition: fill 120ms ease, opacity 120ms ease;
+}
+
+.persona-clock-bar.is-peak {
+  fill: var(--text);
+}
+
+.persona-clock-bar.is-active {
+  fill: var(--text);
+}
+
+.persona-clock-bar:focus-visible {
+  outline: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.persona-clock-tick {
+  fill: var(--muted);
+  font-size: 9px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.persona-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.persona-cat-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.persona-cat-row {
+  display: grid;
+  grid-template-columns: 98px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.persona-cat-name {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.persona-cat-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--col);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.persona-cat-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--text);
+}
+
+.persona-cat-row:not(:first-child) .persona-cat-fill {
+  opacity: 0.45;
+}
+
+.persona-cat-pct {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.persona-drift-note {
+  margin: 2px 0 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--col);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* SPT 19 interactive excludable keyword chips */
+
+.persona-kw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.persona-kw-chip {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--col);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: opacity 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.persona-kw-chip:hover {
+  border-color: var(--text);
+}
+
+.persona-kw-chip.is-excluded {
+  opacity: 0.44;
+  text-decoration: line-through;
+  background: transparent;
+}
+
+.persona-kw-chip .ic {
+  width: 11px;
+  height: 11px;
+  opacity: 0.6;
+}
+
+.persona-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--col);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+
+.persona-seg-btn {
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.persona-seg-btn.active {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+.persona-creators-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.persona-creator-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--col);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.persona-creator-pill em {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.persona-milestones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.persona-ms-tile {
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--col);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.persona-ms-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.persona-ms-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.persona-poster-frame {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--col);
+}
+
+.persona-receipt-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.persona-poster-tip {
+  text-align: center;
+}
+
+.persona-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.persona-checkbox-row input[type="checkbox"] {
+  margin-top: 2px;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+
+.persona-ai-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.persona-ai-btn-main {
+  flex: 1 1 auto;
+}
+
+.persona-ai-btn-sub {
+  flex: 0 0 auto;
+  padding: 0 12px;
+}
+
+.persona-ai-status {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.toast-action-btn {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 .btn-quiet-neutral {
   background: transparent;
   color: var(--text);
@@ -3550,6 +4017,8 @@ body.sheet-open .fab-guide-btn {
   .cat-chip,
   .cat-chip-check,
   .active-tag,
+  .persona-kw-chip,
+  .persona-clock-bar,
   .vine-node,
   .post.will-reveal,
   .post.is-revealed,
