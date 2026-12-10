@@ -109,8 +109,11 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     clear_fn = app_js.split("async function clearDb", 1)[1].split("function hydrateSearchIndex", 1)[0]
     assert "STORE_COLLECTIONS" in clear_fn and ".clear()" in clear_fn
 
-    # Service worker bumped to v11 & strict CSP / zero XSS / zero overflow-x:hidden cheat
-    assert 'const CACHE_NAME = "threads-cli-shell-v11";' in sw_js
+    # Service worker bumped to v11-2 & strict CSP / zero XSS / zero overflow-x:hidden cheat
+    assert 'const CACHE_NAME = "threads-cli-shell-v11-2";' in sw_js
+    assert 'accept=".json,application/json,application/octet-stream,.txt"' in index_html
+    assert "if (touchedIds.length === 1 && covered > 0)" in app_js
+    assert "aiTagsZeroMatchToast" in app_js
     assert "connect-src 'none'" in index_html
     assert "style-src 'self'" in index_html
     assert "style=" not in index_html
@@ -256,3 +259,45 @@ const fakeAiFile = {
     assert data["aiTagFiles"] == ["ai-tags.json"]
     assert data["post1TextAfter"] == "original untouched text"
     assert data["hitCodes"] == ["C_CODE_1", "C_CODE_2"]
+
+
+def test_web_ai_tag_digest_markdown_compact_format() -> None:
+    """Verify formatAiTagDigestMarkdown skips textless posts, embeds instructions & compresses single-line digests."""
+    script = r"""
+const P = require("./web/parser.js");
+
+const longText = "这是一条非常长的第一行\n\n第二行带换行和   多余空格，" + "甲乙丙丁".repeat(60);
+const posts = [
+  { code: "C_TEXT_1", text: longText, scopes: ["saved"] },
+  { code: "C_EMPTY_1", text: "", scopes: ["liked"] },
+  { code: "C_BLANK_2", text: "   \n\t  ", scopes: ["liked"] },
+  { code: "C_TEXT_2", text: "Claude + React\n本地离线工作流实践", scopes: ["saved", "liked"] },
+];
+
+const zhMd = P.formatAiTagDigestMarkdown(posts, { lang: "zh" });
+const enMd = P.formatAiTagDigestMarkdown(posts, { lang: "en" });
+const emptyMd = P.formatAiTagDigestMarkdown([{ code: "C_ONLY_LIKE", text: "" }], { lang: "zh" });
+
+console.log(JSON.stringify({ zhMd, enMd, emptyMd }));
+"""
+    data = _run_node(script)
+    zh_md = data["zhMd"]
+    en_md = data["enMd"]
+    assert data["emptyMd"] == ""
+
+    assert "threads_memory_tags" in zh_md
+    assert "4–10" in zh_md
+    assert "共 2 条含正文记忆" in zh_md
+    assert "C_EMPTY_1" not in zh_md and "C_BLANK_2" not in zh_md
+
+    zh_item_lines = [ln for ln in zh_md.splitlines() if ln.startswith("- `")]
+    assert len(zh_item_lines) == 2
+    assert zh_item_lines[0].startswith("- `C_TEXT_1`: 这是一条非常长的第一行 第二行带换行和 多余空格，")
+    # Digest body capped at <=160 chars (+ ellipsis)
+    body1 = zh_item_lines[0].split("`: ", 1)[1]
+    assert len(body1) <= 160 and body1.endswith("…")
+    assert zh_item_lines[1] == "- `C_TEXT_2`: Claude + React 本地离线工作流实践"
+
+    assert "threads_memory_tags" in en_md
+    assert "Total 2 posts with text" in en_md
+    assert len([ln for ln in en_md.splitlines() if ln.startswith("- `")]) == 2

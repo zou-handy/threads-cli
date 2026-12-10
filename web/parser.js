@@ -1650,6 +1650,49 @@
     return lines.join("\n").trimEnd() + "\n";
   }
 
+  function formatAiTagDigestMarkdown(posts, opts) {
+    const options = opts || {};
+    const lang = options.lang === "en" ? "en" : "zh";
+    const maxChars = typeof options.maxChars === "number" && options.maxChars >= 40 ? options.maxChars : 160;
+    const list = Array.isArray(posts) ? posts : [];
+    const items = [];
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (!p || !p.code) continue;
+      const clean = String(p.text || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!clean) continue;
+      const snippet = clean.length > maxChars ? `${clean.slice(0, maxChars - 1).trimEnd()}…` : clean;
+      items.push(`- \`${p.code}\`: ${snippet}`);
+    }
+    if (items.length === 0) return "";
+
+    const header =
+      lang === "en"
+        ? [
+            `# Threads AI Tagging Digest`,
+            ``,
+            `Group the Threads post excerpts below into 4–10 concise topic categories (each name ≤24 chars; skip emoji-only or contextless reactions).`,
+            `Output compact valid JSON ONLY with top-level key \`threads_memory_tags\` mapping each category name to an array of post codes (no explanation):`,
+            `{"threads_memory_tags":{"Category Name":["CODE1","CODE2"]}}`,
+            ``,
+            `Total ${items.length} posts with text:`,
+            ``,
+          ]
+        : [
+            `# Threads AI 分类待整理清单`,
+            ``,
+            `请阅读以下 Threads 收藏摘要，将其归纳为 4–10 个清晰简洁的主题分类（每个分类名 ≤12 字，跳过纯表情或无上下文短评）。`,
+            `要求：仅输出紧凑标准 JSON（顶层键必须为 \`threads_memory_tags\`，值为短码数组，无需任何解释说明）：`,
+            `{"threads_memory_tags":{"分类名":["CODE1","CODE2"]}}`,
+            ``,
+            `共 ${items.length} 条含正文记忆：`,
+            ``,
+          ];
+    return header.concat(items).join("\n") + "\n";
+  }
+
   const api = {
     decodeMetaMojibake,
     toTraditionalHint,
@@ -1673,6 +1716,7 @@
     matchCustomCollection,
     searchPosts,
     formatCompactMarkdown,
+    formatAiTagDigestMarkdown,
   };
 
   if (typeof module !== "undefined" && module.exports) {

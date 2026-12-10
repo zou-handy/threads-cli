@@ -140,17 +140,25 @@
       newCatTermsPh: "关键词（空格分隔，如：东京 大阪 机票）",
       cancelBtn: "取消",
       saveCatBtn: "保存",
-      aiTagsCopyPromptBtn: "复制 AI 分类指令",
+      aiTagsGuide: "① 导出清单 → ② 发给手机任意 AI（ChatGPT / Gemini / DeepSeek / 豆包）→ ③ 贴回 JSON",
+      aiTagsExportBtn: (n) => `① 导出清单 (.md · ${n})`,
+      aiTagsCopyPromptBtn: "② 复制指令",
+      aiTagsBatchHint: (n) => `当前筛选含 ${n} 条正文；超过 500 条建议先按筛选或年月分批导出，AI 归类更准。`,
       aiTagsPickFileBtn: "选 JSON 文件",
-      aiTagsTextareaPh: "直接粘贴 AI 返回的 JSON（支持自动剥离 ```json 围栏与前后客套话）",
+      aiTagsTextareaPh: "③ 粘贴 AI 返回的 JSON（支持自动剥离 ```json 围栏与前后客套话）",
       aiTagsImportBtn: "导入分类",
       aiTagsPromptText:
-        "请帮我整理附件里的 Threads 收藏导出文件（.md 或 .json），把帖子按主题归纳成 4–10 个清晰简洁的分类（每个分类名不超过 12 个字）。\n说明：导出的 .md 文件里每条帖子都有 `- Code: `...`` 唯一短码，请直接引用该短码（也可填完整 Threads 帖子链接）。\n请严格返回以下 JSON 格式（不要改动顶层键名）：\n{\"threads_memory_tags\":{\"分类名\":[\"短码1\",\"短码2\"]}}",
-      aiTagsPromptCopied: "已复制 AI 分类指令，直接发给外部 AI 即可",
-      aiTagsPromptCopyFail: "剪贴板受限，请手动在下方粘贴 AI 返回的 JSON",
-      aiTagsEmptyInput: "请先粘贴 AI 返回的 JSON，或点上方「选 JSON 文件」",
+        "请阅读附件里的 Threads 收藏清单（.md），将帖子按主题归纳为 4–10 个清晰简洁的分类（每个分类名 ≤12 字，跳过纯表情或无上下文短评）。\n要求：仅输出紧凑标准 JSON，顶层键必须为 threads_memory_tags，值为每条开头的短码数组，无需任何解释：\n{\"threads_memory_tags\":{\"分类名\":[\"短码1\",\"短码2\"]}}",
+      aiTagsPromptCopied: "已复制 AI 分类指令（发给 AI 时一并附上导出的 .md 清单即可）",
+      aiTagsPromptCopyFail: "剪贴板受限——导出的 .md 清单文件头已内置同款指令，直接发给 AI 即可",
+      aiTagsDigestDownloaded: (n) => `已导出精简 AI 清单（${n} 条正文，文件头已内置分类指令）`,
+      aiTagsEmptyInput: "请先粘贴 AI 返回的 JSON，或点左下角「选 JSON 文件」",
       aiTagsInvalid: "未识别到有效的 threads_memory_tags 分类包，请检查 JSON 格式",
       aiTagsImportedToast: (cats, covered) => `已导入 ${cats} 个 AI 分类（覆盖 ${covered} 条记忆）`,
+      aiTagsImportedMultiToast: (cats, covered) =>
+        `已导入 ${cats} 个 AI 分类（覆盖 ${covered} 条记忆），点上方分类胶囊即可查看`,
+      aiTagsZeroMatchToast: (cats) =>
+        `已保存 ${cats} 个分类，但当前库命中 0 条——请确认已导入对应 ZIP，或点上方「① 导出清单」再发给 AI`,
       catPreviewCount: (n) => `匹配 ${n} 条`,
       catNameRequired: "请填写分类名和至少一个关键词。",
       catSavedToast: (name, n) => `已保存分类「${name}」（匹配 ${n} 条）`,
@@ -321,18 +329,27 @@
       newCatTermsPh: "Keywords (space-separated, OR match)",
       cancelBtn: "Cancel",
       saveCatBtn: "Save",
-      aiTagsCopyPromptBtn: "Copy AI Prompt",
+      aiTagsGuide: "① Export digest → ② Send to any AI (ChatGPT / Gemini / DeepSeek) → ③ Paste JSON",
+      aiTagsExportBtn: (n) => `① Export (.md · ${n})`,
+      aiTagsCopyPromptBtn: "② Copy Prompt",
+      aiTagsBatchHint: (n) =>
+        `${n} text posts in current view — above 500, filter by month or scope in batches for sharper AI tagging.`,
       aiTagsPickFileBtn: "Pick JSON",
-      aiTagsTextareaPh: "Paste AI reply JSON directly (auto-strips ```json fences & prose)",
+      aiTagsTextareaPh: "③ Paste AI reply JSON (auto-strips ```json fences & prose)",
       aiTagsImportBtn: "Import Tags",
       aiTagsPromptText:
-        "Please organize the attached Threads archive export (.md or .json) into 4–10 concise topic categories (each name under 24 characters).\nNote: Each post in the exported .md includes its unique `- Code: `...`` identifier — reference those codes (or full Threads post URLs).\nReturn valid JSON using this exact top-level schema:\n{\"threads_memory_tags\":{\"Category Name\":[\"code1\",\"code2\"]}}",
-      aiTagsPromptCopied: "Copied AI tagging prompt — paste it to your AI tool",
-      aiTagsPromptCopyFail: "Clipboard blocked — paste AI JSON below or pick a .json file",
-      aiTagsEmptyInput: "Paste AI reply JSON first, or pick a .json file above.",
+        "Read the attached Threads digest (.md) and group posts into 4–10 concise topic categories (each name ≤24 chars; skip emoji-only or contextless reactions).\nOutput compact valid JSON ONLY using top-level key threads_memory_tags mapping each category to an array of post codes (no explanation):\n{\"threads_memory_tags\":{\"Category Name\":[\"code1\",\"code2\"]}}",
+      aiTagsPromptCopied: "Copied AI prompt — send it along with your exported .md digest",
+      aiTagsPromptCopyFail: "Clipboard blocked — the exported .md digest already embeds this prompt at the top",
+      aiTagsDigestDownloaded: (n) => `Exported AI digest (${n} text posts; prompt embedded at top)`,
+      aiTagsEmptyInput: "Paste AI reply JSON first, or click Pick JSON below.",
       aiTagsInvalid: "No valid threads_memory_tags pack found. Check the JSON format.",
       aiTagsImportedToast: (cats, covered) =>
-        `Imported ${cats} AI ${cats === 1 ? "category" : "categories"} (covering ${covered} ${covered === 1 ? "memory" : "memories"})`,
+        `Imported ${cats} AI ${cats === 1 ? "category" : "categories"} (${covered} ${covered === 1 ? "memory" : "memories"})`,
+      aiTagsImportedMultiToast: (cats, covered) =>
+        `Imported ${cats} AI categories (${covered} ${covered === 1 ? "memory" : "memories"}) — tap any chip above to filter`,
+      aiTagsZeroMatchToast: (cats) =>
+        `Saved ${cats} ${cats === 1 ? "category" : "categories"}, but 0 matched your current archive — check the loaded ZIP or export the digest above for your AI.`,
       catPreviewCount: (n) => `${n} ${n === 1 ? "match" : "matches"}`,
       catNameRequired: "Enter both a category name and at least one keyword.",
       catSavedToast: (name, n) => `Saved category "${name}" (${n} ${n === 1 ? "match" : "matches"})`,
@@ -531,6 +548,9 @@
     newCatCancel: document.getElementById("new-cat-cancel"),
     newCatSubmit: document.getElementById("new-cat-submit"),
     aiTagsPanel: document.getElementById("ai-tags-panel"),
+    aiTagsExportBtn: document.getElementById("ai-tags-export-btn"),
+    aiTagsExportLabel: document.getElementById("ai-tags-export-label"),
+    aiTagsBatchHint: document.getElementById("ai-tags-batch-hint"),
     aiTagsCopyBtn: document.getElementById("ai-tags-copy-btn"),
     aiTagsPickBtn: document.getElementById("ai-tags-pick-btn"),
     aiTagsFileInput: document.getElementById("ai-tags-file-input"),
@@ -1364,6 +1384,7 @@
       els.dataMgrBtn.setAttribute("aria-label", dm);
       els.dataMgrBtn.setAttribute("title", dm);
     }
+    syncAiTagsExportUi();
     if (els.fabGuideBtn) {
       const fl = t("fabLabel");
       els.fabGuideBtn.setAttribute("aria-label", fl);
@@ -2157,7 +2178,7 @@
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "false");
     if (els.aiTagsPanel) els.aiTagsPanel.classList.add("hidden");
     if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "false");
-    if (els.aiTagsStatus) els.aiTagsStatus.textContent = "";
+    setAiTagsStatus("");
     if (els.filterToggleBtn) els.filterToggleBtn.setAttribute("aria-expanded", "false");
 
     const wrap = els.filterDrawerWrap;
@@ -2273,13 +2294,68 @@
     }
   }
 
+  function setAiTagsStatus(msg) {
+    if (!els.aiTagsStatus) return;
+    const text = String(msg || "").trim();
+    els.aiTagsStatus.textContent = text;
+    els.aiTagsStatus.classList.toggle("hidden", !text);
+  }
+
+  function countAiDigestTextPosts() {
+    let n = 0;
+    for (let i = 0; i < state.filtered.length; i++) {
+      const p = state.filtered[i];
+      if (p && p.code && String(p.text || "").trim().length > 0) n++;
+    }
+    return n;
+  }
+
+  function syncAiTagsExportUi() {
+    const n = countAiDigestTextPosts();
+    if (els.aiTagsExportLabel) {
+      els.aiTagsExportLabel.textContent = t("aiTagsExportBtn")(n);
+    }
+    if (els.aiTagsExportBtn) {
+      els.aiTagsExportBtn.disabled = n === 0;
+    }
+    if (els.aiTagsBatchHint) {
+      if (n > 500) {
+        els.aiTagsBatchHint.textContent = t("aiTagsBatchHint")(n);
+        els.aiTagsBatchHint.classList.remove("hidden");
+      } else {
+        els.aiTagsBatchHint.textContent = "";
+        els.aiTagsBatchHint.classList.add("hidden");
+      }
+    }
+  }
+
+  function downloadAiDigestMd() {
+    const n = countAiDigestTextPosts();
+    if (n === 0) return;
+    const md = Parser.formatAiTagDigestMarkdown(state.filtered, { lang: state.lang });
+    if (!md) return;
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "threads-ai-digest.md";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const msg = t("aiTagsDigestDownloaded")(n);
+    setAiTagsStatus(msg);
+    showToast(msg);
+  }
+
   function openAiTagsPanel() {
     if (!state.filterOpen) openFilterDrawer();
     if (state.newCatOpen) closeNewCatForm(false);
     state.aiTagsOpen = true;
+    syncAiTagsExportUi();
     if (els.aiTagsPanel) els.aiTagsPanel.classList.remove("hidden");
     if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "true");
-    if (els.aiTagsStatus) els.aiTagsStatus.textContent = "";
+    setAiTagsStatus("");
     if (els.filterDrawerWrap && state.filterOpen) {
       els.filterDrawerWrap.style.height = "auto";
       els.filterDrawerWrap.style.overflow = "visible";
@@ -2296,7 +2372,7 @@
     if (els.aiTagsPanel) els.aiTagsPanel.classList.add("hidden");
     if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "false");
     if (els.aiTagsTextarea) els.aiTagsTextarea.value = "";
-    if (els.aiTagsStatus) els.aiTagsStatus.textContent = "";
+    setAiTagsStatus("");
     if (restoreFocus && els.aiTagsToggleBtn && state.filterOpen) {
       els.aiTagsToggleBtn.focus({ preventScroll: true });
     }
@@ -2332,8 +2408,14 @@
       }
     }
     const msg = copied ? t("aiTagsPromptCopied") : t("aiTagsPromptCopyFail");
-    if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+    setAiTagsStatus(msg);
     showToast(msg);
+  }
+
+  function formatAiImportMessage(imported, covered) {
+    if (covered === 0) return t("aiTagsZeroMatchToast")(imported);
+    if (imported >= 2) return t("aiTagsImportedMultiToast")(imported, covered);
+    return t("aiTagsImportedToast")(imported, covered);
   }
 
   async function applyAiTagCollections(incomingCols, options) {
@@ -2378,24 +2460,36 @@
     rebuildCustomCollectionCache();
     const coveredSet = new Set();
     for (let i = 0; i < touchedIds.length; i++) {
-      const cid = touchedIds[i];
-      state.selectedCats.add(cid);
-      const matched = state.customMatchedMap.get(cid);
+      const matched = state.customMatchedMap.get(touchedIds[i]);
       if (matched) {
         for (const code of matched) coveredSet.add(code);
       }
+    }
+    const covered = coveredSet.size;
+
+    // Real-device UX fix (#130):
+    // 1) Importing >=2 categories does NOT pre-select all (let user pick any chip to inspect).
+    // 2) Importing with 0 archive hits NEVER pre-selects (never blanks out the main feed).
+    if (touchedIds.length === 1 && covered > 0) {
+      state.selectedCats.add(touchedIds[0]);
     }
 
     if (opts.openDrawer !== false && state.posts.length > 0 && !state.filterOpen) {
       openFilterDrawer();
     }
-    if (state.aiTagsOpen) closeAiTagsPanel(false);
+    if (state.aiTagsOpen && covered > 0) {
+      closeAiTagsPanel(false);
+    }
     renderCategoryChips(true);
     if (els.categoryChipRail) els.categoryChipRail.scrollLeft = 0;
     renderActiveTagsBar();
     runSearch();
 
-    return { imported: touchedIds.length, covered: coveredSet.size };
+    if (covered === 0 && state.aiTagsOpen) {
+      setAiTagsStatus(t("aiTagsZeroMatchToast")(touchedIds.length));
+    }
+
+    return { imported: touchedIds.length, covered };
   }
 
   async function submitAiTagsForm(ev) {
@@ -2403,7 +2497,7 @@
     const raw = String(els.aiTagsTextarea ? els.aiTagsTextarea.value : "").trim();
     if (!raw) {
       const msg = t("aiTagsEmptyInput");
-      if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+      setAiTagsStatus(msg);
       showToast(msg);
       if (els.aiTagsTextarea) els.aiTagsTextarea.focus();
       return;
@@ -2411,13 +2505,13 @@
     const parsed = Parser.parseAiTagPack(raw);
     if (!parsed.ok) {
       const msg = t("aiTagsInvalid");
-      if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+      setAiTagsStatus(msg);
       showToast(msg);
       if (els.aiTagsTextarea) els.aiTagsTextarea.focus();
       return;
     }
     const { imported, covered } = await applyAiTagCollections(parsed.collections, { openDrawer: true });
-    showToast(t("aiTagsImportedToast")(imported, covered));
+    showToast(formatAiImportMessage(imported, covered));
   }
 
   async function handleAiTagsJsonFile(fileList) {
@@ -2428,15 +2522,15 @@
       const parsed = Parser.parseAiTagPack(txt);
       if (!parsed.ok) {
         const msg = t("aiTagsInvalid");
-        if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+        setAiTagsStatus(msg);
         showToast(msg);
         return;
       }
       const { imported, covered } = await applyAiTagCollections(parsed.collections, { openDrawer: true });
-      showToast(t("aiTagsImportedToast")(imported, covered));
+      showToast(formatAiImportMessage(imported, covered));
     } catch (_) {
       const msg = t("aiTagsInvalid");
-      if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+      setAiTagsStatus(msg);
       showToast(msg);
     } finally {
       if (els.aiTagsFileInput) els.aiTagsFileInput.value = "";
@@ -3635,6 +3729,7 @@
     );
     state.lastSearchMs = performance.now() - t0;
     state.deckIndex = 0;
+    syncAiTagsExportUi();
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
     return {
@@ -3701,9 +3796,9 @@
       setImportProgressStage("done");
       if (hasArchiveFiles) {
         setStatusMessage(t("importDone")(summary));
-        showToast(hasAiTags ? t("aiTagsImportedToast")(aiRes.imported, aiRes.covered) : t("importToast")(summary));
+        showToast(hasAiTags ? formatAiImportMessage(aiRes.imported, aiRes.covered) : t("importToast")(summary));
       } else {
-        const aiMsg = t("aiTagsImportedToast")(aiRes.imported, aiRes.covered);
+        const aiMsg = formatAiImportMessage(aiRes.imported, aiRes.covered);
         setStatusMessage(aiMsg);
         showToast(aiMsg);
       }
@@ -3924,6 +4019,9 @@
       if (state.aiTagsOpen) closeAiTagsPanel(false);
       else openAiTagsPanel();
     });
+  }
+  if (els.aiTagsExportBtn) {
+    els.aiTagsExportBtn.addEventListener("click", downloadAiDigestMd);
   }
   if (els.aiTagsCopyBtn) {
     els.aiTagsCopyBtn.addEventListener("click", copyAiTagPrompt);

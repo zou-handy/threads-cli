@@ -193,18 +193,23 @@
             </form>
 
             <form id="ai-tags-panel" class="ai-tags-panel hidden" novalidate>
+              <p class="ai-tags-guide" data-i18n="aiTagsGuide">① 导出清单 → ② 发给手机任意 AI（ChatGPT / Gemini / DeepSeek / 豆包）→ ③ 贴回 JSON</p>
               <div class="ai-tags-top">
-                <button type="button" id="ai-tags-copy-btn" class="filter-tool-btn ai-tags-top-btn">
-                  <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="aiTagsCopyPromptBtn">复制 AI 分类指令</span>
+                <button type="button" id="ai-tags-export-btn" class="filter-tool-btn ai-tags-top-btn">
+                  <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span id="ai-tags-export-label">① 导出清单 (.md · 0)</span>
                 </button>
-                <button type="button" id="ai-tags-pick-btn" class="filter-tool-btn ai-tags-top-btn">
+                <button type="button" id="ai-tags-copy-btn" class="filter-tool-btn ai-tags-top-btn">
+                  <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="aiTagsCopyPromptBtn">② 复制指令</span>
+                </button>
+              </div>
+              <p id="ai-tags-batch-hint" class="ai-tags-batch-hint hidden"></p>
+              <textarea id="ai-tags-textarea" class="ai-tags-textarea" rows="3" spellcheck="false" autocomplete="off" placeholder='③ 粘贴 AI 返回的 JSON（支持自动剥离 ```json 围栏与前后客套话）' data-i18n-placeholder="aiTagsTextareaPh"></textarea>
+              <p id="ai-tags-status" class="ai-tags-status hidden" role="status" aria-live="polite"></p>
+              <div class="ai-tags-footer">
+                <button type="button" id="ai-tags-pick-btn" class="filter-tool-btn ai-tags-pick-btn">
                   <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="aiTagsPickFileBtn">选 JSON 文件</span>
                 </button>
-                <input type="file" id="ai-tags-file-input" class="hidden" accept=".json,application/json">
-              </div>
-              <textarea id="ai-tags-textarea" class="ai-tags-textarea" rows="3" spellcheck="false" autocomplete="off" placeholder='直接粘贴 AI 返回的 JSON（支持自动剥离 ```json 围栏与前后客套话）' data-i18n-placeholder="aiTagsTextareaPh"></textarea>
-              <div class="new-cat-actions">
-                <span id="ai-tags-status" class="ai-tags-status" role="status" aria-live="polite"></span>
+                <input type="file" id="ai-tags-file-input" class="hidden" accept=".json,application/json,application/octet-stream,.txt">
                 <div class="new-cat-btns">
                   <button type="button" id="ai-tags-cancel" class="btn btn-pill" data-i18n="cancelBtn">取消</button>
                   <button type="submit" id="ai-tags-submit" class="btn btn-primary new-cat-save-btn" data-i18n="aiTagsImportBtn">导入分类</button>
