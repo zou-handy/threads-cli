@@ -42,9 +42,143 @@
   const HANDLE_STRIP_RE = /@[A-Za-z0-9._-]+/g;
   const LONG_DIGITS_RE = /\d{5,}/g;
   const EXT_URL_RE = /https?:\/\/([^\s/<>"')]+)/gi;
-  const FALLBACK_WORD_RE = /[a-z][a-z0-9.+#-]{1,20}|[\u4e00-\u9fff]{2,4}/gi;
+  const ASCII_FALLBACK_RE = /[a-z][a-z0-9.+#-]{1,21}/gi;
+  const CJK_RUN_RE = /[\u4e00-\u9fff]{2,}/g;
+  const CJK_PARTICLE_SPLIT_RE =
+    /[的了在是有和与及也都很就还把被让给从对向为到以而但或又再更最太不没别请着过吗呢吧啊呀哦嗯啦嘛这那谁哪啥么之于旁]+/g;
+  const CJK_EDGE_JUNK_RE =
+    /^[个种件条次们中里上下前后内外感性度化式型者]|[个种件条次们中里上下前后内外感性度化式型者]$/;
+  const PURE_CJK_WORD_RE = /^[\u4e00-\u9fff]{2,6}$/;
   const PURE_DIGITS_RE = /^\d+$/;
   const ASCII_WORD_RE = /^[a-z0-9.+#-]+$/i;
+
+  const SUPPLEMENTAL_CJK_LEXICON = [
+    "人工智能", "大模型", "提示词", "工作流", "智能体", "命令行", "独立开发", "开源", "前端", "后端",
+    "架构", "本地", "离线", "实践", "实战", "算法", "数据库", "产品", "复盘", "笔记",
+    "设计系统", "交互设计", "微动效", "极简", "排版", "字体", "配色", "美学", "审美", "灵感",
+    "胶片", "摄影", "构图", "滤镜", "咖啡", "咖啡厅", "手冲", "拉面", "探店", "甜品",
+    "京都", "东京", "大阪", "台北", "香港", "上海", "北京", "深圳", "广州", "旅行",
+    "书单", "影评", "播客", "阅读", "写作", "效率", "极客", "穿搭", "手账", "露营",
+    "健身", "跑步", "理财", "美股", "投资", "留学", "面试", "简历", "攻略", "教程",
+    "测评", "美食", "电影", "音乐", "动漫", "二次元", "游戏", "记录",
+  ];
+
+  let cachedCjkLexicon = null;
+
+  function getCjkLexiconByFirstChar() {
+    if (cachedCjkLexicon) return cachedCjkLexicon;
+    const seen = new Set();
+    const byFirst = new Map();
+    const addWord = (raw) => {
+      const norm = Parser.toSimplifiedNorm(String(raw || "")).trim();
+      if (!PURE_CJK_WORD_RE.test(norm) || STOPWORDS.has(norm) || seen.has(norm)) return;
+      seen.add(norm);
+      const ch = norm[0];
+      let bucket = byFirst.get(ch);
+      if (!bucket) {
+        bucket = [];
+        byFirst.set(ch, bucket);
+      }
+      bucket.push(norm);
+    };
+
+    const cats = Array.isArray(Parser.BUILTIN_CATEGORIES) ? Parser.BUILTIN_CATEGORIES : [];
+    for (let i = 0; i < cats.length; i++) {
+      const lists = [cats[i].strong, cats[i].weak];
+      for (let li = 0; li < lists.length; li++) {
+        const arr = Array.isArray(lists[li]) ? lists[li] : [];
+        for (let k = 0; k < arr.length; k++) addWord(arr[k]);
+      }
+    }
+    for (let i = 0; i < SUPPLEMENTAL_CJK_LEXICON.length; i++) {
+      addWord(SUPPLEMENTAL_CJK_LEXICON[i]);
+    }
+    for (const bucket of byFirst.values()) {
+      bucket.sort((a, b) => b.length - a.length);
+    }
+    cachedCjkLexicon = byFirst;
+    return byFirst;
+  }
+
+  function probeCjkSegmenter() {
+    if (typeof Intl === "undefined" || typeof Intl.Segmenter !== "function") return null;
+    try {
+      const probe = new Intl.Segmenter("zh", { granularity: "word" });
+      // Android Chrome/WebView stripped ICU lacks cjdict: Intl.Segmenter("zh") does not throw
+      // but splits every CJK char into length-1 segments. Probe before trusting it.
+      const hasCjkDict = Array.from(probe.segment("人工智能工作流")).some(
+        (p) => p.isWordLike && p.segment.length >= 2
+      );
+      return hasCjkDict ? probe : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function emitResidualCjkPhrases(span, emitToken) {
+    if (!span || span.length < 2) return;
+    const parts = span.split(CJK_PARTICLE_SPLIT_RE);
+    for (let pi = 0; pi < parts.length; pi++) {
+      const seg = parts[pi];
+      if (!seg || seg.length < 2) continue;
+      if (seg.length <= 3) {
+        if (!CJK_EDGE_JUNK_RE.test(seg)) emitToken(seg);
+        continue;
+      }
+      // Longer novel CJK segment: emit clean 2-char and 3-char sliding candidates (capped)
+      const lim = Math.min(seg.length, 16);
+      for (let i = 0; i + 2 <= lim; i++) {
+        const g2 = seg.slice(i, i + 2);
+        if (!CJK_EDGE_JUNK_RE.test(g2)) emitToken(g2);
+        if (i + 3 <= lim) {
+          const g3 = seg.slice(i, i + 3);
+          if (!CJK_EDGE_JUNK_RE.test(g3)) emitToken(g3);
+        }
+      }
+    }
+  }
+
+  function extractFallbackKeywordsFromPost(cleaned, lexiconByFirst, emitToken) {
+    const slice = cleaned.length > 1200 ? cleaned.slice(0, 1200) : cleaned;
+    ASCII_FALLBACK_RE.lastIndex = 0;
+    let am;
+    while ((am = ASCII_FALLBACK_RE.exec(slice)) !== null) {
+      emitToken(am[0]);
+    }
+
+    const normSlice = Parser.toSimplifiedNorm(slice);
+    CJK_RUN_RE.lastIndex = 0;
+    let cm;
+    while ((cm = CJK_RUN_RE.exec(normSlice)) !== null) {
+      const run = cm[0];
+      let i = 0;
+      let resStart = 0;
+      while (i < run.length) {
+        const bucket = lexiconByFirst.get(run[i]);
+        let matched = "";
+        if (bucket) {
+          for (let b = 0; b < bucket.length; b++) {
+            const cand = bucket[b];
+            if (i + cand.length <= run.length && run.startsWith(cand, i)) {
+              matched = cand;
+              break;
+            }
+          }
+        }
+        if (matched) {
+          if (i > resStart) emitResidualCjkPhrases(run.slice(resStart, i), emitToken);
+          emitToken(matched);
+          i += matched.length;
+          resStart = i;
+        } else {
+          i++;
+        }
+      }
+      if (resStart < run.length) {
+        emitResidualCjkPhrases(run.slice(resStart), emitToken);
+      }
+    }
+  }
 
   function pad2(n) {
     return n < 10 ? `0${n}` : String(n);
@@ -111,14 +245,8 @@
     const maxOut = limit || 10;
     if (!Array.isArray(textPosts) || textPosts.length === 0) return [];
 
-    let segmenter = null;
-    if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
-      try {
-        segmenter = new Intl.Segmenter("zh", { granularity: "word" });
-      } catch (_) {
-        segmenter = null;
-      }
-    }
+    const segmenter = probeCjkSegmenter();
+    const lexiconByFirst = segmenter ? null : getCjkLexiconByFirstChar();
 
     const docFreq = new Map(); // normKey -> count
     const displayFreq = new Map(); // normKey -> Map<displayForm, count>
@@ -168,11 +296,7 @@
           if (part.isWordLike) emitToken(part.segment);
         }
       } else {
-        FALLBACK_WORD_RE.lastIndex = 0;
-        let m;
-        while ((m = FALLBACK_WORD_RE.exec(cleaned)) !== null) {
-          emitToken(m[0]);
-        }
+        extractFallbackKeywordsFromPost(cleaned, lexiconByFirst, emitToken);
       }
     }
 
@@ -195,6 +319,27 @@
     }
 
     ranked.sort((a, b) => (b.count !== a.count ? b.count - a.count : a.key.localeCompare(b.key)));
+
+    // In fallback n-gram mode, drop shorter CJK fragments completely subsumed by an equal-or-higher-df longer term
+    if (!segmenter && ranked.length > 1) {
+      const deduped = [];
+      for (let i = 0; i < ranked.length && deduped.length < maxOut; i++) {
+        const cur = ranked[i];
+        const isCjkShort = !ASCII_WORD_RE.test(cur.key) && cur.key.length <= 2;
+        if (
+          isCjkShort &&
+          deduped.some(
+            (kept) =>
+              kept.key.length > cur.key.length && kept.count >= cur.count && kept.key.includes(cur.key)
+          )
+        ) {
+          continue;
+        }
+        deduped.push(cur);
+      }
+      return deduped;
+    }
+
     return ranked.slice(0, maxOut);
   }
 

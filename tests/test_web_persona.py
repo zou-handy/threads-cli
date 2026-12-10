@@ -166,6 +166,9 @@ def test_web_v12_security_sw_and_ios_share_invariants() -> None:
     # Never pass text or url alongside files in navigator.share (iOS Safari loses Save Image)
     assert "navigator.share({ files: [file] })" in app_js
 
+    # SPT 08.3 keyboard focusout resets active clock bar
+    assert 'svg.addEventListener("focusout"' in app_js
+
     # Zero private DM / following reads & strict CSP / zero XSS / zero style= / zero overflow-x:hidden
     assert "messages/" not in persona_js
     assert "personal_information" not in persona_js
@@ -178,3 +181,98 @@ def test_web_v12_security_sw_and_ios_share_invariants() -> None:
         non_comment = "\n".join(line for line in src.splitlines() if not line.strip().startswith("//"))
         assert ".innerHTML" not in non_comment
         assert "document.write(" not in non_comment
+
+
+def test_web_persona_android_stripped_icu_cjk_fallback() -> None:
+    """Simulate Android Chrome/WebView stripped ICU (no cjdict): Intl.Segmenter('zh') emits 1-char CJK segments."""
+    script = r"""
+const parser = require("./web/parser.js");
+const persona = require("./web/persona.js");
+
+// Monkey-patch Intl.Segmenter BEFORE calling extractTopKeywords to mimic Android Chrome stripped ICU
+Intl.Segmenter = class StrippedAndroidSegmenter {
+  segment(input) {
+    const out = [];
+    const s = String(input || "");
+    let i = 0;
+    while (i < s.length) {
+      if (/[A-Za-z0-9]/.test(s[i])) {
+        let j = i + 1;
+        while (j < s.length && /[A-Za-z0-9.+#-]/.test(s[j])) j++;
+        out.push({ segment: s.slice(i, j), index: i, isWordLike: true });
+        i = j;
+      } else if (/[\u4e00-\u9fff]/.test(s[i])) {
+        out.push({ segment: s[i], index: i, isWordLike: true });
+        i++;
+      } else {
+        out.push({ segment: s[i], index: i, isWordLike: false });
+        i++;
+      }
+    }
+    return out;
+  }
+};
+
+const mixedPosts = [];
+for (let i = 0; i < 16; i++) {
+  mixedPosts.push({
+    text: "Figma 排版设计系统与胶片摄影构图灵感笔记：Claude 本地离线架构实践 https://example.com/@leak " + i,
+  });
+}
+const pureZhNovelPosts = [];
+for (let i = 0; i < 14; i++) {
+  pureZhNovelPosts.push({
+    text: "昨晚在潮汕吃生腌并整理手账与露营清单，顺便看了黑神话评测 #" + i,
+  });
+}
+
+// 6,638-post speed check under stripped Android ICU fallback
+const now = Math.floor(Date.now() / 1000);
+const perfPosts = [];
+for (let i = 0; i < 6638; i++) {
+  const p = {
+    id: "p_" + i,
+    username: "u_" + (i % 12),
+    takenAt: now - (6638 - i) * 3600,
+    text: i % 10 === 0 ? "" : (i < 3300 ? "Figma 极简排版与京都手冲咖啡探店" : "Claude 大模型提示词前端架构实战"),
+    scopes: i % 10 === 0 ? ["liked"] : ["saved", "liked"],
+    mediaUris: [],
+  };
+  p._cats = parser.classifyPostCategories(p);
+  perfPosts.push(p);
+}
+
+const mixedKw = persona.extractTopKeywords(mixedPosts, 10);
+const pureZhKw = persona.extractTopKeywords(pureZhNovelPosts, 10);
+
+// Warm once then time 3 runs
+persona.computePersonaProfile(perfPosts);
+const runMs = [];
+for (let r = 0; r < 3; r++) {
+  const t0 = performance.now();
+  persona.computePersonaProfile(perfPosts);
+  runMs.push(Number((performance.now() - t0).toFixed(2)));
+}
+
+console.log(JSON.stringify({ mixedKw, pureZhKw, runMs }));
+"""
+    data = _run_node(script)
+    mixed_labels = [k["label"] for k in data["mixedKw"]]
+    zh_mixed = [w for w in mixed_labels if re.search(r"[\u4e00-\u9fff]{2,}", w)]
+    en_mixed = [w for w in mixed_labels if re.fullmatch(r"[A-Za-z0-9.+#-]+", w)]
+
+    assert len(mixed_labels) >= 8
+    assert len(zh_mixed) >= 5, f"expected rich CJK keywords under stripped ICU, got {mixed_labels}"
+    assert "Claude" in en_mixed and "Figma" in en_mixed
+    assert any(w in zh_mixed for w in ("排版", "设计系统", "胶片", "摄影", "架构", "灵感"))
+    assert all(len(w) >= 2 for w in mixed_labels)
+    assert all("leak" not in w.lower() for w in mixed_labels)
+
+    pure_labels = [k["label"] for k in data["pureZhKw"]]
+    assert len(pure_labels) >= 4, f"expected pure-Chinese novel keywords, got {pure_labels}"
+    assert any(w in pure_labels for w in ("潮汕", "生腌", "手账", "露营", "黑神话"))
+    assert all(len(w) >= 2 for w in pure_labels)
+
+    # Under stripped Android ICU fallback, 6,638-post median must stay fast (< 60ms in CI/PRoot, target < 30ms)
+    median_ms = sorted(data["runMs"])[1]
+    assert median_ms < 60, f"fallback persona engine too slow: {data['runMs']}"

@@ -1578,6 +1578,9 @@
     }
 
     svg.addEventListener("pointerleave", () => setActiveBar(-1));
+    svg.addEventListener("focusout", (ev) => {
+      if (!svg.contains(ev.relatedTarget)) setActiveBar(-1);
+    });
 
     const ticks = [0, 6, 12, 18, 23];
     for (let i = 0; i < ticks.length; i++) {
