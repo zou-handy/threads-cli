@@ -97,20 +97,24 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     styles_css = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
     sw_js = (WEB_DIR / "sw.js").read_text(encoding="utf-8")
 
-    # IndexedDB v3 isolated collections store (re-importing posts must NEVER clear collections)
-    assert "const DB_VERSION = 3;" in app_js
+    # IndexedDB v4 isolated collections + overrides stores (re-importing posts must NEVER clear collections or overrides)
+    assert "const DB_VERSION = 4;" in app_js
     assert 'const STORE_COLLECTIONS = "collections";' in app_js
+    assert 'const STORE_OVERRIDES = "overrides";' in app_js
     save_fn = app_js.split("async function savePostsToDb", 1)[1].split("async function saveCollectionToDb", 1)[0]
     assert "STORE_COLLECTIONS" not in save_fn
+    assert "STORE_OVERRIDES" not in save_fn
     save_col_fn = app_js.split("async function saveCollectionToDb", 1)[1].split("async function deleteCollectionFromDb", 1)[0]
     assert 'kind: "codes"' in save_col_fn and "codes: Array.isArray(col.codes)" in save_col_fn
     load_fn = app_js.split("async function loadPostsFromDb", 1)[1].split("async function clearDb", 1)[0]
     assert 'c.kind === "codes" && Array.isArray(c.codes)' in load_fn
-    clear_fn = app_js.split("async function clearDb", 1)[1].split("function hydrateSearchIndex", 1)[0]
-    assert "STORE_COLLECTIONS" in clear_fn and ".clear()" in clear_fn
+    assert "STORE_OVERRIDES" in load_fn
+    clear_fn = app_js.split("async function clearDb", 1)[1].split("function applyOverridesToPost", 1)[0]
+    assert "STORE_COLLECTIONS" in clear_fn and "STORE_OVERRIDES" in clear_fn and ".clear()" in clear_fn
 
-    # Service worker bumped to v11-3 & strict CSP / zero XSS / zero overflow-x:hidden cheat
-    assert 'const CACHE_NAME = "threads-cli-shell-v11-3";' in sw_js
+    # Service worker bumped to v11-4 with ETag no-cache shell fetch + WebView sync copy + share failure fallback
+    assert 'const CACHE_NAME = "threads-cli-shell-v11-4";' in sw_js
+    assert 'cache: "no-cache"' in sw_js
     assert "Threads 离线搜藏" not in index_html and "Threads 离线搜藏" not in app_js
     assert 'accept=".json,application/json,application/octet-stream,.txt"' in index_html
     assert "if (touchedIds.length === 1 && covered > 0)" in app_js
@@ -118,6 +122,9 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     assert "function exportMarkdownFile(" in app_js
     assert "navigator.share({ files: [file] })" in app_js
     assert "maxItems: 150" in app_js and "maxTotalChars: 32000" in app_js
+    assert "setSelectionRange(0, text.length)" in app_js
+    assert "if (isInAppWebView()) {\n      if (execCommandCopySync(text, hostEl)) return true;" in app_js
+    assert "shareRuntimeFailed = true;" in app_js
     assert "connect-src 'none'" in index_html
     assert "style-src 'self'" in index_html
     assert "style=" not in index_html
@@ -361,3 +368,68 @@ console.log(JSON.stringify({
     assert data["capped32k"]["count"] >= 100
     assert data["capped32k"]["truncated"] is True
     assert data["capped32k"]["len"] <= 32000
+
+
+def test_web_post_overrides_curation_and_edit_preservation() -> None:
+    """Verify (base ∪ addCats) \\ removeCats semantics, kick-out/pin/restore & custom category edit preservation."""
+    script = r"""
+const P = require("./web/parser.js");
+
+const postTech = { code: "P_TECH", text: "Claude + React 前端架构笔记", scopes: ["saved"] };
+const baseTech = P.classifyPostCategories(postTech); // ["tech"]
+
+// 1. Kick out base "tech" -> effective becomes ["uncategorized"]
+const ovKick = P.togglePostCategoryOverride("P_TECH", "tech", true, null);
+const effAfterKick = P.applyBuiltinCategoryOverride(baseTech, ovKick);
+
+// 2. Also manually pin "food" -> effective becomes ["food"]
+const ovKickAndAdd = P.togglePostCategoryOverride("P_TECH", "food", false, ovKick);
+const effAfterAdd = P.applyBuiltinCategoryOverride(baseTech, ovKickAndAdd);
+
+// 3. Toggle "tech" back ON (restores base hit) & toggle "food" back OFF -> override becomes null (clean ledger!)
+const ovRestoredTech = P.togglePostCategoryOverride("P_TECH", "tech", true, ovKickAndAdd);
+const ovCleaned = P.togglePostCategoryOverride("P_TECH", "food", false, ovRestoredTech);
+
+// 4. Custom category broad emoji "💙" false-positive kick-out survives editing terms on same col.id
+const col = { id: "custom:karina", name: "Karina", kind: "terms", terms: ["Karina", "💙"] };
+const fpPost = { code: "P_BLUE_FP", text: "今天大海真蓝 💙", scopes: ["saved"] };
+const pinPost = { code: "P_PIN", text: "没有关键词但就是想归进这里", scopes: ["saved"] };
+const baseFpHit = P.matchCustomCollection(fpPost, col.terms); // true
+const ovFpKick = P.togglePostCategoryOverride(fpPost.code, col.id, baseFpHit, null);
+const ovManualPin = P.togglePostCategoryOverride(pinPost.code, col.id, false, null);
+
+// Edit col.terms in place keeping same col.id ("Karina 柳智敏 💙")
+col.terms = P.parseCategoryTerms("Karina 柳智敏 💙");
+const fpBaseAfterEdit = P.matchCustomCollection(fpPost, col.terms); // still true by broad 💙
+const fpEffectiveAfterEdit = (fpBaseAfterEdit || ovFpKick.addCats.includes(col.id)) && !ovFpKick.removeCats.includes(col.id);
+const pinBaseAfterEdit = P.matchCustomCollection(pinPost, col.terms); // false
+const pinEffectiveAfterEdit = (pinBaseAfterEdit || ovManualPin.addCats.includes(col.id)) && !ovManualPin.removeCats.includes(col.id);
+
+// 5. Normalization removes duplicates & enforces removeCats precedence over addCats
+const normConflict = P.normalizePostOverride({
+  code: "P_X",
+  addCats: ["tech", "tech", "food", "uncategorized"],
+  removeCats: ["tech", "tech"],
+});
+
+console.log(JSON.stringify({
+  baseTech,
+  ovKick,
+  effAfterKick,
+  effAfterAdd,
+  ovCleaned,
+  fpEffectiveAfterEdit,
+  pinEffectiveAfterEdit,
+  normConflict,
+}));
+"""
+    data = _run_node(script)
+    assert data["baseTech"] == ["tech"]
+    assert data["ovKick"]["removeCats"] == ["tech"]
+    assert data["effAfterKick"] == ["uncategorized"]
+    assert data["effAfterAdd"] == ["food"]
+    assert data["ovCleaned"] is None
+    assert data["fpEffectiveAfterEdit"] is False
+    assert data["pinEffectiveAfterEdit"] is True
+    assert data["normConflict"]["addCats"] == ["food"]
+    assert data["normConflict"]["removeCats"] == ["tech"]

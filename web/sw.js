@@ -1,7 +1,7 @@
 /* Offline shell Service Worker for threads-cli (strictly same-origin GET, network-first with cache fallback). */
 "use strict";
 
-const CACHE_NAME = "threads-cli-shell-v11-3";
+const CACHE_NAME = "threads-cli-shell-v11-4";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -12,12 +12,31 @@ const PRECACHE_URLS = [
   "./assets/icon-192.png",
   "./assets/icon-512.png",
 ];
+const SHELL_SUFFIXES = ["/", "/index.html", "/styles.css", "/app.js", "/parser.js", "/manifest.webmanifest"];
+
+function isShellAsset(req, url) {
+  if (req && req.mode === "navigate") return true;
+  const p = url && url.pathname ? url.pathname : "";
+  for (let i = 0; i < SHELL_SUFFIXES.length; i++) {
+    if (p.endsWith(SHELL_SUFFIXES[i])) return true;
+  }
+  return false;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) =>
+        Promise.all(
+          PRECACHE_URLS.map((u) =>
+            fetch(u, { cache: "no-cache" }).then((res) => {
+              if (res && res.ok) return cache.put(u, res);
+              return undefined;
+            })
+          )
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -53,8 +72,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Revalidate shell assets with HTTP ETag (cache: "no-cache") to avoid 10-minute stale CDN/Pages cache
+  const networkPromise = isShellAsset(req, url) ? fetch(req, { cache: "no-cache" }) : fetch(req);
+
   event.respondWith(
-    fetch(req)
+    networkPromise
       .then((res) => {
         if (res && res.ok && res.type === "basic") {
           const copy = res.clone();

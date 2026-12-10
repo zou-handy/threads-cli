@@ -4,11 +4,12 @@
 
   const Parser = window.ThreadsExportParser;
   const DB_NAME = "threads-cli-offline-archive";
-  const DB_VERSION = 3;
+  const DB_VERSION = 4;
   const STORE_POSTS = "posts";
   const STORE_META = "meta";
   const STORE_MEDIA = "media";
   const STORE_COLLECTIONS = "collections";
+  const STORE_OVERRIDES = "overrides";
   const PAGE_SIZE = 50;
 
   const THEME_KEY = "threads-cli-theme";
@@ -136,10 +137,27 @@
       authorMonthBtn: "作者 / 年月 ↗",
       clearCatsBtn: "清空",
       newCatHint: "想按追星 / 校园 / 某城市整理？输入空格分隔关键词即可建专属分类",
+      editCatTermsHint: "修改名称或增删关键词（保存后保留既有单帖手工覆写）",
+      editCatAiHint: "AI 分类包（支持重命名，既有短码与单帖手工覆写完整保留）",
       newCatNamePh: "分类名（如：日本旅行）",
       newCatTermsPh: "关键词（空格分隔，如：东京 大阪 机票）",
       cancelBtn: "取消",
       saveCatBtn: "保存",
+      updateCatBtn: "更新",
+      editCustomCatAria: (name) => `编辑分类：${name}`,
+      catUpdatedToast: (name, n) => `已更新分类「${name}」（匹配 ${n} 条）`,
+      catNameOnlyRequired: "请填写分类名。",
+      curateBtnAria: "整理此帖分类",
+      curateTitle: "整理分类",
+      curateCustomGroup: "自建 / AI 分类",
+      curateBuiltinGroup: "内置机筛分类",
+      curateNewCatBtn: "新建分类并归入此帖",
+      curateBadgeAuto: "机筛",
+      curateBadgeCustom: "自建",
+      curateBadgeAi: "AI",
+      curateBadgeManual: "手动",
+      curateBadgeExcluded: "已踢出",
+      aiTagsManualCopyHint: "剪贴板受限：已为你选中下方文本，直接长按或点「复制」即可",
       aiTagsGuide: "① 导出清单 → ② 发给手机任意 AI（ChatGPT / Gemini / DeepSeek / 豆包）→ ③ 贴回 JSON",
       aiTagsExportBtn: (n) => `① 导出清单 (.md · ${n})`,
       aiTagsCopyPromptBtn: "② 复制指令",
@@ -336,10 +354,27 @@
       authorMonthBtn: "Authors / Months ↗",
       clearCatsBtn: "Clear",
       newCatHint: "Organizing fandom, campus, or a city? Enter space-separated keywords.",
+      editCatTermsHint: "Edit name or keywords (existing per-post overrides stay intact).",
+      editCatAiHint: "AI Tag collection (rename safely; linked codes & overrides stay intact).",
       newCatNamePh: "Name (e.g. Japan Trip)",
       newCatTermsPh: "Keywords (space-separated, OR match)",
       cancelBtn: "Cancel",
       saveCatBtn: "Save",
+      updateCatBtn: "Update",
+      editCustomCatAria: (name) => `Edit category: ${name}`,
+      catUpdatedToast: (name, n) => `Updated "${name}" (${n} ${n === 1 ? "match" : "matches"})`,
+      catNameOnlyRequired: "Please enter a category name.",
+      curateBtnAria: "Edit post categories",
+      curateTitle: "Edit Categories",
+      curateCustomGroup: "Custom & AI Categories",
+      curateBuiltinGroup: "Auto Categories",
+      curateNewCatBtn: "New category & add this post",
+      curateBadgeAuto: "Auto",
+      curateBadgeCustom: "Rule",
+      curateBadgeAi: "AI",
+      curateBadgeManual: "Manual",
+      curateBadgeExcluded: "Excluded",
+      aiTagsManualCopyHint: "Clipboard blocked: text is pre-selected below — tap Copy manually.",
       aiTagsGuide: "① Export digest → ② Send to any AI (ChatGPT / Gemini / DeepSeek) → ③ Paste JSON",
       aiTagsExportBtn: (n) => `① Export (.md · ${n})`,
       aiTagsCopyPromptBtn: "② Copy Prompt",
@@ -477,10 +512,14 @@
     query: "",
     customCollections: [],
     customMatchedMap: new Map(),
+    overridesMap: new Map(),
     selectedCats: new Set(),
     filterOpen: false,
     newCatOpen: false,
     newCatFromSearch: false,
+    editingCatId: "",
+    pendingCuratePostCode: "",
+    curatePostCode: "",
     aiTagsOpen: false,
     viewMode: "timeline", // "timeline" | "deck"
     deckIndex: 0,
@@ -566,6 +605,7 @@
     openTimejumpToolBtn: document.getElementById("open-timejump-tool-btn"),
     clearCatsBtn: document.getElementById("clear-cats-btn"),
     newCatForm: document.getElementById("new-cat-form"),
+    newCatHint: document.getElementById("new-cat-hint"),
     newCatName: document.getElementById("new-cat-name"),
     newCatTerms: document.getElementById("new-cat-terms"),
     newCatPreview: document.getElementById("new-cat-preview"),
@@ -582,8 +622,14 @@
     aiTagsFileInput: document.getElementById("ai-tags-file-input"),
     aiTagsTextarea: document.getElementById("ai-tags-textarea"),
     aiTagsStatus: document.getElementById("ai-tags-status"),
+    aiTagsCopyFallback: document.getElementById("ai-tags-copy-fallback"),
     aiTagsCancel: document.getElementById("ai-tags-cancel"),
     aiTagsSubmit: document.getElementById("ai-tags-submit"),
+    postCurateDialog: document.getElementById("post-curate-dialog"),
+    curateCloseBtn: document.getElementById("curate-close-btn"),
+    curatePostPreview: document.getElementById("curate-post-preview"),
+    curateCatList: document.getElementById("curate-cat-list"),
+    curateNewCatBtn: document.getElementById("curate-new-cat-btn"),
     activeTagsBar: document.getElementById("active-tags-bar"),
     memoryDeck: document.getElementById("memory-deck"),
     deckCounter: document.getElementById("deck-counter"),
@@ -1459,6 +1505,7 @@
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
     if (state.timeJumpOpen) renderTimeJumpSheet();
+    if (els.postCurateDialog && els.postCurateDialog.open) renderPostCurateDialog();
     requestAnimationFrame(() => {
       syncScopeIndicator(false);
       syncViewIndicator(false);
@@ -1509,6 +1556,9 @@
         }
         if (!db.objectStoreNames.contains(STORE_COLLECTIONS)) {
           db.createObjectStore(STORE_COLLECTIONS, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(STORE_OVERRIDES)) {
+          db.createObjectStore(STORE_OVERRIDES, { keyPath: "code" });
         }
       };
       req.onsuccess = () => resolve(req.result);
@@ -1617,20 +1667,69 @@
     });
   }
 
+  async function saveOverrideToDb(rec) {
+    const norm = Parser.normalizePostOverride(rec);
+    if (!norm) {
+      if (rec && rec.code) await deleteOverrideFromDb(rec.code);
+      return;
+    }
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_OVERRIDES)) {
+      if (db) db.close();
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_OVERRIDES], "readwrite");
+      tx.objectStore(STORE_OVERRIDES).put(norm);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+    });
+  }
+
+  async function deleteOverrideFromDb(code) {
+    if (!code) return;
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_OVERRIDES)) {
+      if (db) db.close();
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_OVERRIDES], "readwrite");
+      tx.objectStore(STORE_OVERRIDES).delete(String(code));
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+    });
+  }
+
   async function loadPostsFromDb() {
     const db = await openDb();
-    if (!db) return { posts: [], summary: null, mediaBlobs: new Map(), collections: [] };
+    if (!db) return { posts: [], summary: null, mediaBlobs: new Map(), collections: [], overrides: new Map() };
     return new Promise((resolve, reject) => {
       const hasMediaStore = db.objectStoreNames.contains(STORE_MEDIA);
       const hasColStore = db.objectStoreNames.contains(STORE_COLLECTIONS);
+      const hasOvStore = db.objectStoreNames.contains(STORE_OVERRIDES);
       const storeNames = [STORE_POSTS, STORE_META];
       if (hasMediaStore) storeNames.push(STORE_MEDIA);
       if (hasColStore) storeNames.push(STORE_COLLECTIONS);
+      if (hasOvStore) storeNames.push(STORE_OVERRIDES);
       const tx = db.transaction(storeNames, "readonly");
       const postReq = tx.objectStore(STORE_POSTS).getAll();
       const metaReq = tx.objectStore(STORE_META).get("summary");
       const mediaReq = hasMediaStore ? tx.objectStore(STORE_MEDIA).getAll() : null;
       const colReq = hasColStore ? tx.objectStore(STORE_COLLECTIONS).getAll() : null;
+      const ovReq = hasOvStore ? tx.objectStore(STORE_OVERRIDES).getAll() : null;
       tx.oncomplete = () => {
         db.close();
         const posts = (postReq.result || []).sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
@@ -1660,7 +1759,14 @@
                 )
                 .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))
             : [];
-        resolve({ posts, summary, mediaBlobs, collections });
+        const overrides = new Map();
+        if (ovReq && Array.isArray(ovReq.result)) {
+          for (let i = 0; i < ovReq.result.length; i++) {
+            const norm = Parser.normalizePostOverride(ovReq.result[i]);
+            if (norm) overrides.set(norm.code, norm);
+          }
+        }
+        resolve({ posts, summary, mediaBlobs, collections, overrides });
       };
       tx.onerror = () => {
         db.close();
@@ -1675,14 +1781,17 @@
     await new Promise((resolve, reject) => {
       const hasMediaStore = db.objectStoreNames.contains(STORE_MEDIA);
       const hasColStore = db.objectStoreNames.contains(STORE_COLLECTIONS);
+      const hasOvStore = db.objectStoreNames.contains(STORE_OVERRIDES);
       const storeNames = [STORE_POSTS, STORE_META];
       if (hasMediaStore) storeNames.push(STORE_MEDIA);
       if (hasColStore) storeNames.push(STORE_COLLECTIONS);
+      if (hasOvStore) storeNames.push(STORE_OVERRIDES);
       const tx = db.transaction(storeNames, "readwrite");
       tx.objectStore(STORE_POSTS).clear();
       tx.objectStore(STORE_META).clear();
       if (hasMediaStore) tx.objectStore(STORE_MEDIA).clear();
       if (hasColStore) tx.objectStore(STORE_COLLECTIONS).clear();
+      if (hasOvStore) tx.objectStore(STORE_OVERRIDES).clear();
       tx.oncomplete = () => {
         db.close();
         resolve();
@@ -1694,13 +1803,23 @@
     });
   }
 
+  function applyOverridesToPost(p) {
+    if (!p) return;
+    if (!Array.isArray(p._baseCats)) {
+      p._baseCats = Parser.classifyPostCategories(p);
+    }
+    const ov = state.overridesMap.get(p.code);
+    p._cats = Parser.applyBuiltinCategoryOverride(p._baseCats, ov);
+    p._catMask = Parser.categoriesToMask(p._cats);
+  }
+
   function hydrateSearchIndex(posts) {
     for (let i = 0; i < posts.length; i++) {
       const p = posts[i];
       p._hay = `${p.username || ""} ${p.text || ""} ${p.code || ""}`.toLowerCase();
       p._normHay = Parser.toSimplifiedNorm(p._hay);
-      p._cats = Parser.classifyPostCategories(p);
-      p._catMask = Parser.categoriesToMask(p._cats);
+      p._baseCats = Parser.classifyPostCategories(p);
+      applyOverridesToPost(p);
     }
     return posts;
   }
@@ -1710,23 +1829,19 @@
     for (let c = 0; c < state.customCollections.length; c++) {
       const col = state.customCollections[c];
       const matched = new Set();
-      if (col.kind === "codes") {
-        const codeSet = new Set(Array.isArray(col.codes) ? col.codes : []);
-        if (codeSet.size > 0) {
-          for (let i = 0; i < state.posts.length; i++) {
-            const code = state.posts[i].code;
-            if (codeSet.has(code)) matched.add(code);
-          }
-        }
-      } else {
-        for (let i = 0; i < state.posts.length; i++) {
-          const p = state.posts[i];
-          if (Parser.matchCustomCollection(p, col.terms)) {
-            matched.add(p.code);
-          }
+      const cid = col.id;
+      const codeSet = col.kind === "codes" ? new Set(Array.isArray(col.codes) ? col.codes : []) : null;
+      for (let i = 0; i < state.posts.length; i++) {
+        const p = state.posts[i];
+        const baseHit = codeSet ? codeSet.has(p.code) : Parser.matchCustomCollection(p, col.terms);
+        const ov = state.overridesMap.get(p.code);
+        const removed = Boolean(ov && ov.removeCats.includes(cid));
+        const added = Boolean(ov && ov.addCats.includes(cid));
+        if ((baseHit || added) && !removed) {
+          matched.add(p.code);
         }
       }
-      map.set(col.id, matched);
+      map.set(cid, matched);
     }
     state.customMatchedMap = map;
   }
@@ -2020,6 +2135,13 @@
         const wrap = el("span", state.selectedCats.has(item.id) ? "cat-chip-custom-wrap is-selected" : "cat-chip-custom-wrap");
         wrap.setAttribute("data-custom-wrap", item.id);
         wrap.appendChild(buildChipButton(item));
+        const editBtn = el("button", "cat-chip-edit");
+        editBtn.type = "button";
+        editBtn.setAttribute("aria-label", t("editCustomCatAria")(item.label));
+        editBtn.setAttribute("title", t("editCustomCatAria")(item.label));
+        editBtn.appendChild(svgIcon("i-pen"));
+        editBtn.addEventListener("click", () => openEditCatForm(item.id));
+        wrap.appendChild(editBtn);
         const delBtn = el("button", "cat-chip-del");
         delBtn.type = "button";
         delBtn.setAttribute("aria-label", t("deleteCustomCatAria")(item.label));
@@ -2208,12 +2330,15 @@
     state.filterOpen = false;
     state.newCatOpen = false;
     state.newCatFromSearch = false;
+    state.editingCatId = "";
+    state.pendingCuratePostCode = "";
     state.aiTagsOpen = false;
     if (els.newCatForm) els.newCatForm.classList.add("hidden");
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "false");
     if (els.aiTagsPanel) els.aiTagsPanel.classList.add("hidden");
     if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "false");
     setAiTagsStatus("");
+    hideAiCopyFallback();
     if (els.filterToggleBtn) els.filterToggleBtn.setAttribute("aria-expanded", "false");
 
     const wrap = els.filterDrawerWrap;
@@ -2278,27 +2403,59 @@
   }
 
   function updateNewCatPreview() {
-    if (!els.newCatPreview || !els.newCatTerms) return;
+    if (!els.newCatPreview) return;
+    if (state.editingCatId) {
+      const col = state.customCollections.find((c) => c.id === state.editingCatId);
+      if (col && col.kind === "codes") {
+        const sc = state.scope || "all";
+        const matchedSet = state.customMatchedMap.get(col.id);
+        let count = 0;
+        if (matchedSet) {
+          for (let i = 0; i < state.posts.length; i++) {
+            const p = state.posts[i];
+            if (sc !== "all" && !p.scopes.includes(sc)) continue;
+            if (matchedSet.has(p.code)) count++;
+          }
+        }
+        els.newCatPreview.textContent = t("catPreviewCount")(count);
+        return;
+      }
+    }
+    if (!els.newCatTerms) return;
     const terms = Parser.parseCategoryTerms(els.newCatTerms.value);
     if (terms.length === 0) {
       els.newCatPreview.textContent = "";
       return;
     }
     const sc = state.scope || "all";
+    const editingId = state.editingCatId || "";
     let count = 0;
     for (let i = 0; i < state.posts.length; i++) {
       const p = state.posts[i];
       if (sc !== "all" && !p.scopes.includes(sc)) continue;
-      if (Parser.matchCustomCollection(p, terms)) count++;
+      const baseHit = Parser.matchCustomCollection(p, terms);
+      if (editingId) {
+        const ov = state.overridesMap.get(p.code);
+        const removed = Boolean(ov && ov.removeCats.includes(editingId));
+        const added = Boolean(ov && ov.addCats.includes(editingId));
+        if ((baseHit || added) && !removed) count++;
+      } else if (baseHit) {
+        count++;
+      }
     }
     els.newCatPreview.textContent = t("catPreviewCount")(count);
   }
 
-  function openNewCatForm(prefillName, prefillTerms, fromSearch) {
+  function openNewCatForm(prefillName, prefillTerms, fromSearch, curatePostCode) {
     if (!state.filterOpen) openFilterDrawer();
     if (state.aiTagsOpen) closeAiTagsPanel(false);
     state.newCatOpen = true;
     state.newCatFromSearch = Boolean(fromSearch);
+    state.editingCatId = "";
+    state.pendingCuratePostCode = typeof curatePostCode === "string" ? curatePostCode : "";
+    if (els.newCatHint) els.newCatHint.textContent = t("newCatHint");
+    if (els.newCatTerms) els.newCatTerms.classList.remove("hidden");
+    if (els.newCatSubmit) els.newCatSubmit.textContent = t("saveCatBtn");
     if (els.newCatForm) els.newCatForm.classList.remove("hidden");
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "true");
     if (typeof prefillName === "string" && els.newCatName) els.newCatName.value = prefillName.slice(0, 24);
@@ -2316,17 +2473,79 @@
     }
   }
 
+  function openEditCatForm(colId) {
+    const col = state.customCollections.find((c) => c.id === colId);
+    if (!col) return;
+    if (!state.filterOpen) openFilterDrawer();
+    if (state.aiTagsOpen) closeAiTagsPanel(false);
+    state.newCatOpen = true;
+    state.newCatFromSearch = false;
+    state.editingCatId = col.id;
+    state.pendingCuratePostCode = "";
+    const isAiCodes = col.kind === "codes";
+    if (els.newCatHint) els.newCatHint.textContent = isAiCodes ? t("editCatAiHint") : t("editCatTermsHint");
+    if (els.newCatTerms) {
+      els.newCatTerms.classList.toggle("hidden", isAiCodes);
+      els.newCatTerms.value = isAiCodes ? "" : (Array.isArray(col.terms) ? col.terms.join(" ") : "").slice(0, 160);
+    }
+    if (els.newCatName) els.newCatName.value = String(col.name || "").slice(0, 24);
+    if (els.newCatSubmit) els.newCatSubmit.textContent = t("updateCatBtn");
+    if (els.newCatForm) els.newCatForm.classList.remove("hidden");
+    if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "true");
+    updateNewCatPreview();
+    if (els.filterDrawerWrap && state.filterOpen) {
+      els.filterDrawerWrap.style.height = "auto";
+      els.filterDrawerWrap.style.overflow = "visible";
+    }
+    if (els.newCatName) {
+      requestAnimationFrame(() => {
+        els.newCatName.focus();
+        els.newCatName.select();
+      });
+    }
+  }
+
   function closeNewCatForm(restoreFocus) {
+    const wasEditingId = state.editingCatId;
     state.newCatOpen = false;
     state.newCatFromSearch = false;
+    state.editingCatId = "";
+    state.pendingCuratePostCode = "";
     if (els.newCatForm) els.newCatForm.classList.add("hidden");
+    if (els.newCatTerms) els.newCatTerms.classList.remove("hidden");
+    if (els.newCatHint) els.newCatHint.textContent = t("newCatHint");
+    if (els.newCatSubmit) els.newCatSubmit.textContent = t("saveCatBtn");
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "false");
     if (els.newCatName) els.newCatName.value = "";
     if (els.newCatTerms) els.newCatTerms.value = "";
     if (els.newCatPreview) els.newCatPreview.textContent = "";
-    if (restoreFocus && els.newCatToggleBtn && state.filterOpen) {
-      els.newCatToggleBtn.focus({ preventScroll: true });
+    if (restoreFocus && state.filterOpen) {
+      if (wasEditingId && els.categoryChipRail) {
+        const chip = els.categoryChipRail.querySelector(`.cat-chip[data-cat-id="${CSS.escape(wasEditingId)}"]`);
+        if (chip) {
+          chip.focus({ preventScroll: true });
+          return;
+        }
+      }
+      if (els.newCatToggleBtn) els.newCatToggleBtn.focus({ preventScroll: true });
     }
+  }
+
+  function showAiCopyFallback(text) {
+    if (!els.aiTagsCopyFallback) return;
+    els.aiTagsCopyFallback.value = String(text || "");
+    els.aiTagsCopyFallback.classList.remove("hidden");
+    try {
+      els.aiTagsCopyFallback.focus({ preventScroll: true });
+      els.aiTagsCopyFallback.select();
+      els.aiTagsCopyFallback.setSelectionRange(0, els.aiTagsCopyFallback.value.length);
+    } catch (_) {}
+  }
+
+  function hideAiCopyFallback() {
+    if (!els.aiTagsCopyFallback) return;
+    els.aiTagsCopyFallback.value = "";
+    els.aiTagsCopyFallback.classList.add("hidden");
   }
 
   function setAiTagsStatus(msg) {
@@ -2345,6 +2564,8 @@
     return n;
   }
 
+  let shareRuntimeFailed = false;
+
   function canShareMarkdownFile() {
     if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function" || typeof File !== "function") {
       return false;
@@ -2357,36 +2578,48 @@
     }
   }
 
+  function execCommandCopySync(text, hostEl) {
+    try {
+      const host = hostEl || document.body;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.className = "sr-only";
+      host.appendChild(ta);
+      ta.focus({ preventScroll: true });
+      ta.select();
+      if (typeof ta.setSelectionRange === "function") {
+        ta.setSelectionRange(0, text.length);
+      }
+      const ok = Boolean(document.execCommand("copy"));
+      host.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function clipboardWriteWithTimeout(text) {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") return false;
+    try {
+      await Promise.race([
+        navigator.clipboard.writeText(text),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("clipboard timeout")), 450)),
+      ]);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // In-app WebView prioritizes synchronous execCommand("copy") inside the click gesture frame before async Clipboard API
   async function copyPlainText(text, hostEl) {
-    let copied = false;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      try {
-        await Promise.race([
-          navigator.clipboard.writeText(text),
-          new Promise((_, rej) => setTimeout(() => rej(new Error("clipboard timeout")), 450)),
-        ]);
-        copied = true;
-      } catch (_) {
-        copied = false;
-      }
+    if (isInAppWebView()) {
+      if (execCommandCopySync(text, hostEl)) return true;
+      return clipboardWriteWithTimeout(text);
     }
-    if (!copied) {
-      try {
-        const host = hostEl || document.body;
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.className = "sr-only";
-        host.appendChild(ta);
-        ta.focus({ preventScroll: true });
-        ta.select();
-        copied = document.execCommand("copy");
-        host.removeChild(ta);
-      } catch (_) {
-        copied = false;
-      }
-    }
-    return copied;
+    if (await clipboardWriteWithTimeout(text)) return true;
+    return execCommandCopySync(text, hostEl);
   }
 
   // Unified Markdown export: normal browsers download via blob URL; in-app WebViews NEVER fake a silent blob download
@@ -2405,7 +2638,7 @@
     const notifyIabBlocked = () => {
       const msg = t("iabExportBlockedHint");
       notify(msg);
-      if (source === "ai") syncAiTagsExportUi();
+      syncAiTagsExportUi();
     };
 
     if (!isInAppWebView()) {
@@ -2434,6 +2667,7 @@
             notify(t("mdSharedToast")(filename));
           }).catch((err) => {
             if (err && (err.name === "AbortError" || err.name === "InvalidStateError")) return;
+            shareRuntimeFailed = true;
             notifyIabBlocked();
           });
         }
@@ -2442,6 +2676,7 @@
         if (err && (err.name === "AbortError" || err.name === "InvalidStateError")) {
           return { mode: "share-cancel", ok: false };
         }
+        shareRuntimeFailed = true;
       }
     }
 
@@ -2457,7 +2692,7 @@
     if (els.aiTagsExportBtn) {
       els.aiTagsExportBtn.disabled = n === 0;
     }
-    const showSafeCopy = isInAppWebView() && !canShareMarkdownFile();
+    const showSafeCopy = isInAppWebView() && (!canShareMarkdownFile() || shareRuntimeFailed);
     if (els.aiTagsCopyDigestBtn) {
       els.aiTagsCopyDigestBtn.classList.toggle("hidden", !showSafeCopy);
       els.aiTagsCopyDigestBtn.disabled = n === 0;
@@ -2492,11 +2727,17 @@
     });
     if (!res.markdown || res.count === 0) return;
     const copied = await copyPlainText(res.markdown, document.body);
-    const msg = copied
-      ? t("aiTagsSafeDigestCopied")(res.count, res.totalTextPosts, res.markdown.length)
-      : t("aiTagsSafeDigestCopyFail");
-    setAiTagsStatus(msg);
-    showToast(msg);
+    if (copied) {
+      hideAiCopyFallback();
+      const msg = t("aiTagsSafeDigestCopied")(res.count, res.totalTextPosts, res.markdown.length);
+      setAiTagsStatus(msg);
+      showToast(msg);
+    } else {
+      showAiCopyFallback(res.markdown);
+      const msg = t("aiTagsManualCopyHint");
+      setAiTagsStatus(msg);
+      showToast(msg);
+    }
   }
 
   function openAiTagsPanel() {
@@ -2507,6 +2748,7 @@
     if (els.aiTagsPanel) els.aiTagsPanel.classList.remove("hidden");
     if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "true");
     setAiTagsStatus("");
+    hideAiCopyFallback();
     if (els.filterDrawerWrap && state.filterOpen) {
       els.filterDrawerWrap.style.height = "auto";
       els.filterDrawerWrap.style.overflow = "visible";
@@ -2524,6 +2766,7 @@
     if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "false");
     if (els.aiTagsTextarea) els.aiTagsTextarea.value = "";
     setAiTagsStatus("");
+    hideAiCopyFallback();
     if (restoreFocus && els.aiTagsToggleBtn && state.filterOpen) {
       els.aiTagsToggleBtn.focus({ preventScroll: true });
     }
@@ -2532,9 +2775,17 @@
   async function copyAiTagPrompt() {
     const prompt = t("aiTagsPromptText");
     const copied = await copyPlainText(prompt, document.body);
-    const msg = copied ? t("aiTagsPromptCopied") : t("aiTagsPromptCopyFail");
-    setAiTagsStatus(msg);
-    showToast(msg);
+    if (copied) {
+      hideAiCopyFallback();
+      const msg = t("aiTagsPromptCopied");
+      setAiTagsStatus(msg);
+      showToast(msg);
+    } else {
+      showAiCopyFallback(prompt);
+      const msg = t("aiTagsPromptCopyFail");
+      setAiTagsStatus(msg);
+      showToast(msg);
+    }
   }
 
   function formatAiImportMessage(imported, covered) {
@@ -2665,6 +2916,45 @@
   async function submitNewCatForm(ev) {
     if (ev) ev.preventDefault();
     const name = String(els.newCatName ? els.newCatName.value : "").trim().slice(0, 24);
+    const editingId = state.editingCatId;
+
+    if (editingId) {
+      const existing = state.customCollections.find((c) => c.id === editingId);
+      if (!existing) {
+        closeNewCatForm(false);
+        return;
+      }
+      if (existing.kind === "codes") {
+        if (!name) {
+          showToast(t("catNameOnlyRequired"));
+          if (els.newCatName) els.newCatName.focus();
+          return;
+        }
+        existing.name = name;
+        existing.updatedAt = Date.now();
+      } else {
+        const terms = Parser.parseCategoryTerms(els.newCatTerms ? els.newCatTerms.value : "");
+        if (!name || terms.length === 0) {
+          showToast(t("catNameRequired"));
+          if (els.newCatName && !name) els.newCatName.focus();
+          else if (els.newCatTerms) els.newCatTerms.focus();
+          return;
+        }
+        existing.name = name;
+        existing.terms = terms;
+        existing.updatedAt = Date.now();
+      }
+      await saveCollectionToDb(existing);
+      rebuildCustomCollectionCache();
+      closeNewCatForm(true);
+      renderCategoryChips(true);
+      renderActiveTagsBar();
+      runSearch();
+      const matchedCount = state.customMatchedMap.get(existing.id)?.size || 0;
+      showToast(t("catUpdatedToast")(existing.name, matchedCount));
+      return;
+    }
+
     const terms = Parser.parseCategoryTerms(els.newCatTerms ? els.newCatTerms.value : "");
     if (!name || terms.length === 0) {
       showToast(t("catNameRequired"));
@@ -2681,8 +2971,28 @@
       createdAt: Date.now(),
     };
     state.customCollections.unshift(col);
-    rebuildCustomCollectionCache();
     await saveCollectionToDb(col);
+
+    // If launched from the Post Curate Sheet ("新建分类并归入此帖"), guarantee that post belongs to the new category
+    const pendingCode = state.pendingCuratePostCode;
+    if (pendingCode) {
+      const targetPost = state.posts.find((p) => p.code === pendingCode);
+      if (targetPost && !Parser.matchCustomCollection(targetPost, col.terms)) {
+        const nextOv = Parser.togglePostCategoryOverride(
+          targetPost.code,
+          col.id,
+          false,
+          state.overridesMap.get(targetPost.code),
+          true
+        );
+        if (nextOv) {
+          state.overridesMap.set(targetPost.code, nextOv);
+          await saveOverrideToDb(nextOv);
+        }
+      }
+    }
+
+    rebuildCustomCollectionCache();
 
     // #119-1: when saving from search bar (+ 存为分类), always clear stale query even if user broadened keywords
     const currentQ = String(state.query || "").trim();
@@ -2698,6 +3008,184 @@
     runSearch();
     const matchedCount = state.customMatchedMap.get(col.id)?.size || 0;
     showToast(t("catSavedToast")(col.name, matchedCount));
+  }
+
+  // ---------- Single-Post Lightweight Curate Bottom Sheet (v11-4) ----------
+
+  let lastCurateTrigger = null;
+
+  function buildPostCurateBtn(p) {
+    const curated = state.overridesMap.has(p.code);
+    const btn = el("button", curated ? "post-curate-btn is-curated" : "post-curate-btn");
+    btn.type = "button";
+    btn.setAttribute("data-curate-code", p.code);
+    btn.setAttribute("aria-label", t("curateBtnAria"));
+    btn.setAttribute("title", t("curateBtnAria"));
+    btn.appendChild(svgIcon("i-tag"));
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openPostCurateDialog(p.code, btn);
+    });
+    return btn;
+  }
+
+  function syncCurateBtnStatesForCode(code) {
+    const curated = state.overridesMap.has(code);
+    const btns = document.querySelectorAll(`.post-curate-btn[data-curate-code="${CSS.escape(code)}"]`);
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("is-curated", curated);
+    }
+  }
+
+  function openPostCurateDialog(postCode, triggerEl) {
+    if (!els.postCurateDialog) return;
+    const post = state.posts.find((p) => p.code === postCode);
+    if (!post) return;
+    lastCurateTrigger = triggerEl || document.activeElement;
+    state.curatePostCode = post.code;
+    renderPostCurateDialog();
+    setChromeState("expanded");
+    if (typeof els.postCurateDialog.showModal === "function") {
+      if (!els.postCurateDialog.open) els.postCurateDialog.showModal();
+    } else {
+      els.postCurateDialog.setAttribute("open", "");
+    }
+    if (document.activeElement === els.curateCloseBtn) {
+      els.postCurateDialog.setAttribute("tabindex", "-1");
+      els.postCurateDialog.focus({ preventScroll: true });
+    }
+  }
+
+  function closePostCurateDialog(restoreFocus) {
+    if (!els.postCurateDialog) return;
+    const prevCode = state.curatePostCode;
+    state.curatePostCode = "";
+    if (typeof els.postCurateDialog.close === "function" && els.postCurateDialog.open) {
+      els.postCurateDialog.close();
+    } else {
+      els.postCurateDialog.removeAttribute("open");
+    }
+    if (restoreFocus !== false) {
+      let target = lastCurateTrigger && lastCurateTrigger.isConnected ? lastCurateTrigger : null;
+      if (!target && prevCode) {
+        target = document.querySelector(`.post-curate-btn[data-curate-code="${CSS.escape(prevCode)}"]`);
+      }
+      if (!target) target = els.filterToggleBtn;
+      if (target && typeof target.focus === "function") {
+        try {
+          target.focus({ preventScroll: true });
+        } catch (_) {}
+      }
+    }
+  }
+
+  async function togglePostCurateCategory(post, catId, isBaseHit) {
+    const nextOv = Parser.togglePostCategoryOverride(
+      post.code,
+      catId,
+      isBaseHit,
+      state.overridesMap.get(post.code)
+    );
+    if (nextOv) {
+      state.overridesMap.set(post.code, nextOv);
+      await saveOverrideToDb(nextOv);
+    } else {
+      state.overridesMap.delete(post.code);
+      await deleteOverrideFromDb(post.code);
+    }
+    applyOverridesToPost(post);
+    rebuildCustomCollectionCache();
+    renderCategoryChips(true);
+    renderActiveTagsBar();
+    runSearch();
+    syncCurateBtnStatesForCode(post.code);
+    renderPostCurateDialog();
+  }
+
+  function renderPostCurateDialog() {
+    if (!els.curateCatList || !els.curatePostPreview) return;
+    const post = state.posts.find((p) => p.code === state.curatePostCode);
+    if (!post) return;
+
+    const isSelf = post.username === "self" && Array.isArray(post.scopes) && post.scopes.includes("threads");
+    const author = isSelf ? t("selfName") : post.username ? `@${post.username}` : t("savedExcerpt");
+    const cleanText = String(post.text || "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const previewChars = Array.from(cleanText);
+    const snippet =
+      previewChars.length > 48 ? `${previewChars.slice(0, 47).join("").trimEnd()}…` : cleanText || t("noTextMetaOnly");
+    els.curatePostPreview.textContent = `${author} · ${snippet}`;
+
+    const ov = state.overridesMap.get(post.code) || null;
+    const frag = document.createDocumentFragment();
+
+    const buildRow = (catId, label, isBaseHit, isEffective, baseKind) => {
+      const btn = el("button", "curate-row");
+      btn.type = "button";
+      btn.setAttribute("role", "checkbox");
+      btn.setAttribute("aria-checked", isEffective ? "true" : "false");
+      btn.setAttribute("data-curate-cat", catId);
+
+      const left = el("span", "curate-row-left");
+      const box = el("span", "curate-check");
+      box.setAttribute("aria-hidden", "true");
+      box.appendChild(svgIcon("i-check"));
+      left.appendChild(box);
+      left.appendChild(el("span", "curate-row-name", label));
+      btn.appendChild(left);
+
+      let badgeText = "";
+      let badgeCls = "curate-badge";
+      if (isEffective) {
+        if (ov && ov.addCats.includes(catId) && !isBaseHit) {
+          badgeText = t("curateBadgeManual");
+          badgeCls = "curate-badge is-manual";
+        } else if (baseKind === "auto") {
+          badgeText = t("curateBadgeAuto");
+        } else if (baseKind === "ai") {
+          badgeText = t("curateBadgeAi");
+        } else {
+          badgeText = t("curateBadgeCustom");
+        }
+      } else if (isBaseHit && ov && ov.removeCats.includes(catId)) {
+        badgeText = t("curateBadgeExcluded");
+        badgeCls = "curate-badge is-excluded";
+      }
+      if (badgeText) {
+        btn.appendChild(el("span", badgeCls, badgeText));
+      }
+
+      btn.addEventListener("click", () => togglePostCurateCategory(post, catId, isBaseHit));
+      return btn;
+    };
+
+    if (state.customCollections.length > 0) {
+      frag.appendChild(el("div", "curate-group-label", t("curateCustomGroup")));
+      for (let i = 0; i < state.customCollections.length; i++) {
+        const col = state.customCollections[i];
+        const baseHit =
+          col.kind === "codes"
+            ? Array.isArray(col.codes) && col.codes.includes(post.code)
+            : Parser.matchCustomCollection(post, col.terms);
+        const effHit = Boolean(state.customMatchedMap.get(col.id)?.has(post.code));
+        frag.appendChild(buildRow(col.id, col.name, baseHit, effHit, col.kind === "codes" ? "ai" : "custom"));
+      }
+    }
+
+    frag.appendChild(el("div", "curate-group-label", t("curateBuiltinGroup")));
+    const baseCats = Array.isArray(post._baseCats) ? post._baseCats : Parser.classifyPostCategories(post);
+    const effCats = Array.isArray(post._cats) ? post._cats : baseCats;
+    for (let i = 0; i < Parser.BUILTIN_CATEGORIES.length; i++) {
+      const cat = Parser.BUILTIN_CATEGORIES[i];
+      const baseHit = baseCats.includes(cat.id);
+      const effHit = effCats.includes(cat.id);
+      const label = state.lang === "zh" ? cat.zh : cat.en;
+      frag.appendChild(buildRow(cat.id, label, baseHit, effHit, "auto"));
+    }
+
+    els.curateCatList.textContent = "";
+    els.curateCatList.appendChild(frag);
   }
 
   async function deleteCustomCollection(colId) {
@@ -2816,6 +3304,7 @@
     if (state.viewMode === "deck") return true;
     if (els.onboardingDialog && els.onboardingDialog.open) return true;
     if (els.dataDialog && els.dataDialog.open) return true;
+    if (els.postCurateDialog && els.postCurateDialog.open) return true;
     if (els.lightboxDialog && els.lightboxDialog.open) return true;
     return false;
   }
@@ -3165,6 +3654,8 @@
     const foot = el("div", "post-foot");
     foot.appendChild(buildPostStatusBar(p));
 
+    const actions = el("div", "post-foot-actions");
+    actions.appendChild(buildPostCurateBtn(p));
     if (p.url) {
       const link = el("a", "post-link");
       link.href = p.url;
@@ -3172,8 +3663,9 @@
       link.rel = "noopener noreferrer";
       link.appendChild(el("span", "", t("openOriginal")));
       link.appendChild(svgIcon("i-external"));
-      foot.appendChild(link);
+      actions.appendChild(link);
     }
+    foot.appendChild(actions);
     main.appendChild(foot);
     card.appendChild(main);
 
@@ -3462,6 +3954,8 @@
     const foot = el("div", "deck-card-foot");
     foot.appendChild(buildPostStatusBar(p));
 
+    const actions = el("div", "post-foot-actions");
+    actions.appendChild(buildPostCurateBtn(p));
     if (p.url) {
       const link = el("a", "post-link");
       link.href = p.url;
@@ -3469,8 +3963,9 @@
       link.rel = "noopener noreferrer";
       link.appendChild(el("span", "", t("openOriginal")));
       link.appendChild(svgIcon("i-external"));
-      foot.appendChild(link);
+      actions.appendChild(link);
     }
+    foot.appendChild(actions);
     els.deckCard.appendChild(foot);
   }
 
@@ -3961,10 +4456,14 @@
     state.lastSummary = null;
     state.customCollections = [];
     state.customMatchedMap = new Map();
+    state.overridesMap = new Map();
+    state.editingCatId = "";
+    state.pendingCuratePostCode = "";
     state.selectedCats.clear();
     state.query = "";
     state.scope = "all";
     state.deckIndex = 0;
+    closePostCurateDialog(false);
     closeFilterDrawer(false);
     els.searchInput.value = "";
     els.clearQueryBtn.classList.add("hidden");
@@ -4032,6 +4531,25 @@
   if (els.dataDialog) {
     els.dataDialog.addEventListener("click", (ev) => {
       if (ev.target === els.dataDialog) closeDataDialog(false);
+    });
+  }
+  if (els.curateCloseBtn) {
+    els.curateCloseBtn.addEventListener("click", () => closePostCurateDialog(true));
+  }
+  if (els.postCurateDialog) {
+    els.postCurateDialog.addEventListener("click", (ev) => {
+      if (ev.target === els.postCurateDialog) closePostCurateDialog(true);
+    });
+    els.postCurateDialog.addEventListener("cancel", (ev) => {
+      ev.preventDefault();
+      closePostCurateDialog(true);
+    });
+  }
+  if (els.curateNewCatBtn) {
+    els.curateNewCatBtn.addEventListener("click", () => {
+      const code = state.curatePostCode;
+      closePostCurateDialog(false);
+      openNewCatForm("", "", false, code);
     });
   }
 
@@ -4261,6 +4779,7 @@
   window.addEventListener("keydown", (ev) => {
     if (els.lightboxDialog && els.lightboxDialog.open) return;
     if (els.dataDialog && els.dataDialog.open) return;
+    if (els.postCurateDialog && els.postCurateDialog.open) return;
 
     if (els.onboardingDialog && els.onboardingDialog.open) {
       if (ev.key === "ArrowRight") {
@@ -4476,9 +4995,12 @@
       timeJumpOpen: state.timeJumpOpen,
       filterOpen: state.filterOpen,
       newCatOpen: state.newCatOpen,
+      editingCatId: state.editingCatId,
       aiTagsOpen: state.aiTagsOpen,
       selectedCats: Array.from(state.selectedCats),
       customCollectionsCount: state.customCollections.length,
+      overridesCount: state.overridesMap.size,
+      curateDialogOpen: !!(els.postCurateDialog && els.postCurateDialog.open),
       customCollections: state.customCollections.map((c) => ({
         id: c.id,
         name: c.name,
@@ -4538,8 +5060,9 @@
   applyI18n();
 
   loadPostsFromDb()
-    .then(({ posts, summary, mediaBlobs, collections }) => {
+    .then(({ posts, summary, mediaBlobs, collections, overrides }) => {
       state.customCollections = Array.isArray(collections) ? collections : [];
+      state.overridesMap = overrides instanceof Map ? overrides : new Map();
       if (mediaBlobs && mediaBlobs.size > 0) {
         registerMediaBlobs(mediaBlobs);
       }

@@ -178,7 +178,7 @@
             </div>
 
             <form id="new-cat-form" class="new-cat-form hidden" novalidate>
-              <p class="new-cat-hint" data-i18n="newCatHint">想按追星 / 校园 / 某城市整理？输入空格分隔关键词即可建专属分类</p>
+              <p id="new-cat-hint" class="new-cat-hint" data-i18n="newCatHint">想按追星 / 校园 / 某城市整理？输入空格分隔关键词即可建专属分类</p>
               <div class="new-cat-fields">
                 <input type="text" id="new-cat-name" class="new-cat-input" maxlength="24" autocomplete="off" placeholder="分类名（如：日本旅行）" data-i18n-placeholder="newCatNamePh">
                 <input type="text" id="new-cat-terms" class="new-cat-input" maxlength="160" autocomplete="off" placeholder="关键词（空格分隔，如：东京 大阪 机票）" data-i18n-placeholder="newCatTermsPh">
@@ -208,6 +208,7 @@
               <p id="ai-tags-batch-hint" class="ai-tags-batch-hint hidden"></p>
               <textarea id="ai-tags-textarea" class="ai-tags-textarea" rows="3" spellcheck="false" autocomplete="off" placeholder='③ 粘贴 AI 返回的 JSON（支持自动剥离 ```json 围栏与前后客套话）' data-i18n-placeholder="aiTagsTextareaPh"></textarea>
               <p id="ai-tags-status" class="ai-tags-status hidden" role="status" aria-live="polite"></p>
+              <textarea id="ai-tags-copy-fallback" class="ai-tags-copy-fallback hidden" rows="3" readonly spellcheck="false" aria-label="手动复制区域"></textarea>
               <div class="ai-tags-footer">
                 <button type="button" id="ai-tags-pick-btn" class="filter-tool-btn ai-tags-pick-btn">
                   <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="aiTagsPickFileBtn">选 JSON 文件</span>
@@ -435,6 +436,25 @@
           </a>
         </div>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="post-curate-dialog" class="curate-dialog" aria-labelledby="curate-dialog-title">
+    <div class="curate-head">
+      <div class="curate-title-wrap">
+        <svg class="ic" aria-hidden="true"><use href="#i-tag"/></svg>
+        <h2 id="curate-dialog-title" class="curate-title" data-i18n="curateTitle">整理分类</h2>
+      </div>
+      <button type="button" id="curate-close-btn" class="icon-btn" aria-label="关闭">
+        <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <p id="curate-post-preview" class="curate-preview"></p>
+    <div id="curate-cat-list" class="curate-list" role="group" aria-label="选择分类"></div>
+    <div class="curate-foot">
+      <button type="button" id="curate-new-cat-btn" class="btn btn-quiet-neutral data-btn-full">
+        <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="curateNewCatBtn">新建分类并归入此帖</span>
+      </button>
     </div>
   </dialog>
 

@@ -1376,6 +1376,103 @@
     return mask;
   }
 
+  function isBuiltinCategoryId(catId) {
+    const idx = CATEGORY_INDEX_BY_ID.get(catId);
+    return idx !== undefined && idx < NUM_BUILTIN;
+  }
+
+  function normalizePostOverride(rec) {
+    if (!rec || !rec.code) return null;
+    const code = String(rec.code).trim();
+    if (!code) return null;
+    const removeSet = new Set();
+    const removeCats = [];
+    if (Array.isArray(rec.removeCats)) {
+      for (let i = 0; i < rec.removeCats.length; i++) {
+        const cid = String(rec.removeCats[i] || "").trim();
+        if (cid && cid !== "uncategorized" && !removeSet.has(cid)) {
+          removeSet.add(cid);
+          removeCats.push(cid);
+        }
+      }
+    }
+    const addSet = new Set();
+    const addCats = [];
+    if (Array.isArray(rec.addCats)) {
+      for (let i = 0; i < rec.addCats.length; i++) {
+        const cid = String(rec.addCats[i] || "").trim();
+        if (cid && cid !== "uncategorized" && !removeSet.has(cid) && !addSet.has(cid)) {
+          addSet.add(cid);
+          addCats.push(cid);
+        }
+      }
+    }
+    if (addCats.length === 0 && removeCats.length === 0) return null;
+    return {
+      code,
+      addCats,
+      removeCats,
+      updatedAt: Number(rec.updatedAt) || Date.now(),
+    };
+  }
+
+  // Unified formula: effectiveBuiltin = (baseBuiltin ∪ addBuiltin) \ removeCats; fallback ["uncategorized"]
+  function applyBuiltinCategoryOverride(baseCats, override) {
+    const base = Array.isArray(baseCats) ? baseCats.filter((c) => isBuiltinCategoryId(c)) : [];
+    const ov = normalizePostOverride(override);
+    if (!ov) return base.length > 0 ? base : ["uncategorized"];
+
+    const removeSet = new Set(ov.removeCats);
+    const out = [];
+    const seen = new Set();
+    for (let i = 0; i < base.length; i++) {
+      const cid = base[i];
+      if (!removeSet.has(cid) && !seen.has(cid)) {
+        seen.add(cid);
+        out.push(cid);
+      }
+    }
+    for (let i = 0; i < ov.addCats.length; i++) {
+      const cid = ov.addCats[i];
+      if (isBuiltinCategoryId(cid) && !removeSet.has(cid) && !seen.has(cid)) {
+        seen.add(cid);
+        out.push(cid);
+      }
+    }
+    return out.length > 0 ? out : ["uncategorized"];
+  }
+
+  // Toggle membership of catId for a post given whether base rules/AI matched it; returns normalized override or null if empty
+  function togglePostCategoryOverride(code, catId, isBaseHit, currentOverride, forceState) {
+    const cleanCode = String(code || "").trim();
+    const cid = String(catId || "").trim();
+    if (!cleanCode || !cid || cid === "uncategorized") return normalizePostOverride(currentOverride);
+
+    const prev = normalizePostOverride(currentOverride);
+    const addSet = new Set(prev ? prev.addCats : []);
+    const removeSet = new Set(prev ? prev.removeCats : []);
+
+    const currentlyEffective = (Boolean(isBaseHit) || addSet.has(cid)) && !removeSet.has(cid);
+    const wantEffective = typeof forceState === "boolean" ? forceState : !currentlyEffective;
+
+    if (wantEffective) {
+      removeSet.delete(cid);
+      if (!isBaseHit) addSet.add(cid);
+      else addSet.delete(cid);
+    } else {
+      addSet.delete(cid);
+      if (isBaseHit) removeSet.add(cid);
+      else removeSet.delete(cid);
+    }
+
+    return normalizePostOverride({
+      code: cleanCode,
+      addCats: Array.from(addSet),
+      removeCats: Array.from(removeSet),
+      updatedAt: Date.now(),
+    });
+  }
+
   function classifyPostCategories(post) {
     const rawText = String((post && post.text) || "");
     if (!rawText.trim()) return ["uncategorized"];
@@ -1762,6 +1859,9 @@
     BUILTIN_CATEGORIES,
     UNCATEGORIZED_META,
     categoriesToMask,
+    normalizePostOverride,
+    applyBuiltinCategoryOverride,
+    togglePostCategoryOverride,
     classifyPostCategories,
     parseCategoryTerms,
     matchCustomCollection,
