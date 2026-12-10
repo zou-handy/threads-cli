@@ -391,6 +391,7 @@
     dataMgrBtn: document.getElementById("data-mgr-btn"),
     themeToggle: document.getElementById("theme-toggle"),
     langToggle: document.getElementById("lang-toggle"),
+    obLangBtn: document.getElementById("ob-lang-btn"),
     webviewBanner: document.getElementById("webview-banner"),
     dismissWebview: document.getElementById("dismiss-webview"),
     profile: document.getElementById("profile"),
@@ -1213,7 +1214,9 @@
 
   function applyI18n() {
     document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
-    els.langToggle.textContent = state.lang === "zh" ? "EN" : "中";
+    const langNextLabel = state.lang === "zh" ? "EN" : "中";
+    els.langToggle.textContent = langNextLabel;
+    if (els.obLangBtn) els.obLangBtn.textContent = langNextLabel;
     for (const node of document.querySelectorAll("[data-i18n]")) {
       const k = node.getAttribute("data-i18n");
       const val = t(k);
@@ -2733,11 +2736,16 @@
     els.webviewBanner.classList.add("hidden");
   });
 
-  els.langToggle.addEventListener("click", () => {
+  function toggleLanguage() {
     state.lang = state.lang === "zh" ? "en" : "zh";
     storageSet("localStorage", LANG_KEY, state.lang);
     applyI18n();
-  });
+  }
+
+  els.langToggle.addEventListener("click", toggleLanguage);
+  if (els.obLangBtn) {
+    els.obLangBtn.addEventListener("click", toggleLanguage);
+  }
 
   if (els.themeToggle) {
     els.themeToggle.addEventListener("click", toggleTheme);
