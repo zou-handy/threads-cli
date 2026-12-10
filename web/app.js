@@ -14,6 +14,7 @@
   const LANG_KEY = "threads-cli-lang";
   const OB_SEEN_KEY = "threads_onboarding_seen_v1";
   const OB_MUTE_KEY = "threads_onboarding_mute_v1";
+  const SPLASH_SEEN_KEY = "threads_splash_seen_v1";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
   const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -34,7 +35,7 @@
   const I18N = {
     zh: {
       appTitle: "Threads 离线搜藏",
-      heroLoaded: "我的 Threads 回忆",
+      heroLoaded: "Threads 记忆",
       offlineBadge: "100% 离线 · 零上传",
       appSubtitle: "在手机浏览器本地解析 Meta 官方导出 ZIP，毫秒检索收藏、点赞与原创帖。",
       cspLock: "CSP connect-src 'none' 网络已锁死",
@@ -54,7 +55,7 @@
       pwaInstallBtn: "安装到手机桌面",
       pwaInstallHint: "iOS Safari 点底部「分享」→「添加到主屏幕」；安卓浏览器点菜单 →「添加到主屏幕 / 安装应用」。",
       dataPrivacyNote: "100% 本地离线处理，自动跳过私信，随时可一键清空。",
-      emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找回忆。",
+      emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找记忆。",
       zipFindTip: "找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。",
       guideShot1: "设置 → Meta 账户",
       guideShot2: "信息与权限 → 导出",
@@ -108,15 +109,13 @@
       stageExtract: "解压筛选",
       stageMerge: "修复合并",
       stageSave: "本地索引",
-      statTotal: "回忆",
+      statTotal: "记忆",
       statSaved: "收藏",
       statLiked: "点赞",
       statThreads: "原创",
       statAuthors: "作者",
       statPhotos: "本地附图",
       spanLine: (from, to, months) => `${from} — ${to} · 跨越 ${months} 个月`,
-      summaryLine: (span, total, saved, liked, threads) =>
-        `${span ? `${span.from} — ${span.to} · ` : ""}${total} 条回忆 · ${saved} 收藏 · ${liked} 点赞 · ${threads} 原创`,
       searchPlaceholder: "搜索关键词或 @作者（支持简繁）…",
       quickSearchHint: "搜索关键词或 @作者…",
       scopeAll: "全部",
@@ -127,38 +126,30 @@
       viewDeck: "抽卡",
       timeJumpShort: "时光跳跃",
       timeJumpTitle: "时光跳跃",
+      tjBackToLatest: "回到最新",
+      returnToDeck: "返回抽卡",
+      dismissReturnDeck: "关闭返回抽卡提示",
       topAuthorsLabel: "高频作者（点选即筛）",
       clearAuthorFilter: "清除筛选",
       monthHeatmapLabel: "按年月直达",
       monthsTotalMeta: (n) => `共 ${n} 个月份`,
-      copyForAi: "复制 AI",
       downloadMd: "导出 .md",
       loadMore: "加载更多",
       footerNote: " · 纯本地离线阅读，数据仅保存在你的浏览器中。",
-      emptyNoArchive: "尚未导入数据。选择 Threads 官方导出 ZIP，即可在本地展开回忆时间轴。",
+      emptyNoArchive: "尚未导入数据。选择 Threads 官方导出 ZIP，即可在本地展开记忆时间轴。",
       emptyNoMatch: "当前筛选条件下没有匹配的帖子，试试更短的关键词或切换上方范围。",
       parsing: "正在本地离线解析 ZIP/JSON…",
       importDone: (s) =>
         `本地导入完成：共 ${s.totalPosts} 条去重帖子（收藏 ${s.counts.saved} · 点赞 ${s.counts.liked} · 原创 ${s.counts.threads}${s.mediaExtracted > 0 ? ` · 附图 ${s.mediaExtracted} 张` : ""} · 跨集合互补拼全 ${s.complementaryMerged} 条，已跳过 ${s.filesSkipped} 个辅助/私信文件）。`,
       importToast: (s) =>
-        `已导入 ${s.totalPosts} 条回忆${s.mediaExtracted > 0 ? `（含 ${s.mediaExtracted} 张附图）` : ""}`,
-      summaryParts: (total, saved, liked, threads) => [
-        `${total} 条`,
-        `${saved} 收藏`,
-        `${liked} 点赞`,
-        `${threads} 原创`,
-      ],
+        `已导入 ${s.totalPosts} 条记忆${s.mediaExtracted > 0 ? `（含 ${s.mediaExtracted} 张附图）` : ""}`,
       notLiked: "未点赞",
       notSaved: "未收藏",
       importEmpty: "未在所选文件中识别到 Threads 导出数据（saved_threads.json / liked_threads.json / threads_and_replies.json）。",
       importErr: (msg) => `解析失败：${msg}`,
       clearedMsg: "已清空当前浏览器中的本地归档数据。",
-      copiedMsg: (n) => `已复制 ${n} 条精简 Markdown 结果，可直接粘贴给 AI。`,
-      copyFailMsg: "系统剪切板受限，请改用「导出 .md」下载。",
       downloadedMsg: (n) => `已导出 ${n} 条记录为 Markdown 文件。`,
-      metaPrefix: "命中 ",
-      metaMid: (shown) => ` 条（显示 ${shown}）· `,
-      metaUnit: " ms",
+      metaMatches: () => " 条结果",
       openOriginal: "原帖",
       noTextMetaOnly: "（仅点赞元数据，官方导出未包含正文）",
       scopeLabel: { saved: "收藏", liked: "点赞", threads: "原创" },
@@ -182,14 +173,14 @@
       deckShuffle: "随机一张",
       deckLocate: "在时间轴定位",
       deckHint: "左右滑切卡片 · 键盘 ← / → 翻阅",
-      deckCounter: (cur, tot) => `第 ${cur} / ${tot} 张回忆`,
+      deckCounter: (cur, tot) => `第 ${cur} / ${tot} 张记忆`,
       deckEmpty: "当前筛选条件下没有可抽卡的帖子。",
       themeToDark: "切换到深色模式",
       themeToLight: "切换到浅色模式",
     },
     en: {
       appTitle: "Threads Offline Search",
-      heroLoaded: "My Threads Memories",
+      heroLoaded: "Threads Memory",
       offlineBadge: "100% Offline · Local Only",
       appSubtitle: "Parse your official Meta Threads export ZIP directly in your mobile browser and search Saved, Liked, and authored posts in milliseconds.",
       cspLock: "CSP connect-src 'none' locked",
@@ -270,10 +261,8 @@
       statAuthors: "authors",
       statPhotos: "photos",
       spanLine: (from, to, months) => `${from} — ${to} · ${months} ${months === 1 ? "month" : "months"}`,
-      summaryLine: (span, total, saved, liked, threads) =>
-        `${span ? `${span.from} — ${span.to} · ` : ""}${total} memories · ${saved} saved · ${liked} liked · ${threads} authored`,
       searchPlaceholder: "Search keywords or @handle locally…",
-      quickSearchHint: "Search memories…",
+      quickSearchHint: "Search memory…",
       scopeAll: "All",
       scopeSaved: "Saved",
       scopeLiked: "Liked",
@@ -282,11 +271,13 @@
       viewDeck: "Deck",
       timeJumpShort: "Jump",
       timeJumpTitle: "Time Jump",
+      tjBackToLatest: "Latest",
+      returnToDeck: "Back to Deck",
+      dismissReturnDeck: "Dismiss back to deck",
       topAuthorsLabel: "Top Authors (tap to filter)",
       clearAuthorFilter: "Clear filter",
       monthHeatmapLabel: "Jump by Month",
       monthsTotalMeta: (n) => `${n} ${n === 1 ? "month" : "months"}`,
-      copyForAi: "Copy AI",
       downloadMd: "Export .md",
       loadMore: "Load More",
       footerNote: " · Offline local reader, stored only in this browser.",
@@ -297,23 +288,13 @@
         `Imported locally: ${s.totalPosts} unique posts (Saved ${s.counts.saved} · Liked ${s.counts.liked} · Authored ${s.counts.threads}${s.mediaExtracted > 0 ? ` · ${s.mediaExtracted} ${s.mediaExtracted === 1 ? "photo" : "photos"}` : ""} · ${s.complementaryMerged} cross-merged, skipped ${s.filesSkipped} non-post/DM files).`,
       importToast: (s) =>
         `Imported ${s.totalPosts} memories${s.mediaExtracted > 0 ? ` (${s.mediaExtracted} ${s.mediaExtracted === 1 ? "photo" : "photos"})` : ""}`,
-      summaryParts: (total, saved, liked, threads) => [
-        `${total} items`,
-        `${saved} saved`,
-        `${liked} liked`,
-        `${threads} authored`,
-      ],
       notLiked: "Not liked",
       notSaved: "Not saved",
       importEmpty: "No supported Threads export JSON found (saved_threads.json / liked_threads.json / threads_and_replies.json).",
       importErr: (msg) => `Import failed: ${msg}`,
       clearedMsg: "Cleared all local archive data from this browser.",
-      copiedMsg: (n) => `Copied ${n} compact Markdown items for AI.`,
-      copyFailMsg: "Clipboard blocked by browser; use Export .md instead.",
       downloadedMsg: (n) => `Downloaded ${n} items as Markdown.`,
-      metaPrefix: "",
-      metaMid: (shown) => ` matches (${shown} shown) · `,
-      metaUnit: " ms",
+      metaMatches: (n) => (n === 1 ? " match" : " matches"),
       openOriginal: "Open",
       noTextMetaOnly: "(Like metadata only — official Meta export omits caption text)",
       scopeLabel: { saved: "Saved", liked: "Liked", threads: "Authored" },
@@ -393,13 +374,20 @@
     importSeq: 0,
     obStep: 0,
     timeJumpOpen: false,
+    returnDeckIndex: null,
+    returnDeckShownAt: 0,
     chromeState: "expanded", // "expanded" | "reading-compact" | "quick-search"
   };
 
   const els = {
+    splashOverlay: document.getElementById("splash-overlay"),
     topNav: document.getElementById("top-nav"),
     brandTopBtn: document.getElementById("brand-top-btn"),
+    fabTopBtn: document.getElementById("fab-top-btn"),
     fabGuideBtn: document.getElementById("fab-guide-btn"),
+    returnDeckPill: document.getElementById("return-deck-pill"),
+    returnDeckBtn: document.getElementById("return-deck-btn"),
+    returnDeckDismiss: document.getElementById("return-deck-dismiss"),
     dataMgrBtn: document.getElementById("data-mgr-btn"),
     themeToggle: document.getElementById("theme-toggle"),
     langToggle: document.getElementById("lang-toggle"),
@@ -407,7 +395,6 @@
     dismissWebview: document.getElementById("dismiss-webview"),
     profile: document.getElementById("profile"),
     profileTitle: document.getElementById("profile-title"),
-    profileSummary: document.getElementById("profile-summary"),
     dropZone: document.getElementById("drop-zone"),
     searchPanel: document.getElementById("search-panel"),
     fileInput: document.getElementById("file-input"),
@@ -441,7 +428,6 @@
     viewSwitch: document.getElementById("view-switch"),
     viewIndicator: document.getElementById("view-indicator"),
     viewButtons: Array.from(document.querySelectorAll(".view-btn[data-view]")),
-    copyAiBtn: document.getElementById("copy-ai-btn"),
     downloadMdBtn: document.getElementById("download-md-btn"),
     resultMeta: document.getElementById("result-meta"),
     memoryDeck: document.getElementById("memory-deck"),
@@ -458,6 +444,7 @@
     vineCursor: document.getElementById("vine-mouse-cursor"),
     timejumpSheet: document.getElementById("timejump-sheet"),
     tjDragHandle: document.getElementById("tj-drag-handle"),
+    tjTopBtn: document.getElementById("tj-top-btn"),
     tjCloseBtn: document.getElementById("tj-close-btn"),
     tjBody: document.getElementById("tj-body"),
     tjAuthorsSection: document.getElementById("tj-authors-section"),
@@ -1250,13 +1237,23 @@
       els.fabGuideBtn.setAttribute("aria-label", fl);
       els.fabGuideBtn.setAttribute("title", fl);
     }
-    if (els.topNav) {
-    els.topNav.addEventListener("focusin", () => setChromeState("expanded"));
-  }
-  if (els.brandTopBtn) {
+    if (els.brandTopBtn) {
       const bt = t("backToTop");
       els.brandTopBtn.setAttribute("aria-label", bt);
       els.brandTopBtn.setAttribute("title", bt);
+    }
+    if (els.fabTopBtn) {
+      const bt = t("backToTop");
+      els.fabTopBtn.setAttribute("aria-label", bt);
+      els.fabTopBtn.setAttribute("title", bt);
+    }
+    if (els.returnDeckPill) {
+      els.returnDeckPill.setAttribute("aria-label", t("returnToDeck"));
+    }
+    if (els.returnDeckDismiss) {
+      const dd = t("dismissReturnDeck");
+      els.returnDeckDismiss.setAttribute("aria-label", dd);
+      els.returnDeckDismiss.setAttribute("title", dd);
     }
     syncThemeToggleLabel();
     updateStatsUi();
@@ -1452,8 +1449,6 @@
     els.profileTitle.textContent = t(loaded ? "heroLoaded" : "appTitle");
 
     if (!loaded) {
-      els.profileSummary.textContent = "";
-      els.profileSummary.classList.add("hidden");
       if (els.dataEmptyNote) els.dataEmptyNote.classList.remove("hidden");
       if (els.dataLoadedStats) els.dataLoadedStats.classList.add("hidden");
       if (els.dataSpan) {
@@ -1462,7 +1457,8 @@
       }
       els.clearDataBtn.classList.add("hidden");
       state.topAuthors = [];
-      closeTimeJumpSheet();
+      closeTimeJumpSheet(false);
+      hideReturnDeckPill();
       setViewMode("timeline", false);
       return;
     }
@@ -1479,15 +1475,6 @@
     }
 
     const span = archiveSpan();
-    els.profileSummary.textContent = "";
-    if (span) {
-      els.profileSummary.appendChild(el("span", "summary-item summary-span", `${span.from} — ${span.to}`));
-    }
-    const parts = t("summaryParts")(posts.length, saved, liked, threads);
-    for (const part of parts) {
-      els.profileSummary.appendChild(el("span", "summary-item", part));
-    }
-    els.profileSummary.classList.remove("hidden");
 
     if (els.dataEmptyNote) els.dataEmptyNote.classList.add("hidden");
     if (els.dataLoadedStats) els.dataLoadedStats.classList.remove("hidden");
@@ -1514,33 +1501,32 @@
     });
   }
 
-  // ---------- Result Meta with SPT 11.3 Partial Text Transition ----------
+  // ---------- Result Meta (hidden when idle; minimal match count only while searching) ----------
 
   let metaCountSlot = null;
-  let metaMidNode = null;
-  let metaMsSlot = null;
+  let metaSuffixNode = null;
 
-  function renderResultMeta(shown, total, msStr) {
-    if (!state.posts.length) {
+  function renderResultMeta(total) {
+    const hasQuery = Boolean(String(state.query || "").trim());
+    if (!state.posts.length || !hasQuery) {
       els.resultMeta.textContent = "";
+      els.resultMeta.classList.add("hidden");
       metaCountSlot = null;
+      metaSuffixNode = null;
       return;
     }
+    els.resultMeta.classList.remove("hidden");
+    const suffix = t("metaMatches")(total);
     if (!metaCountSlot || !els.resultMeta.contains(metaCountSlot)) {
       els.resultMeta.textContent = "";
-      if (t("metaPrefix")) els.resultMeta.appendChild(document.createTextNode(t("metaPrefix")));
       metaCountSlot = el("span", "partial-slot", String(total));
       els.resultMeta.appendChild(metaCountSlot);
-      metaMidNode = document.createTextNode(t("metaMid")(shown));
-      els.resultMeta.appendChild(metaMidNode);
-      metaMsSlot = el("span", "partial-slot", msStr);
-      els.resultMeta.appendChild(metaMsSlot);
-      els.resultMeta.appendChild(document.createTextNode(t("metaUnit")));
+      metaSuffixNode = document.createTextNode(suffix);
+      els.resultMeta.appendChild(metaSuffixNode);
       return;
     }
     swapPartialSlot(metaCountSlot, String(total));
-    metaMidNode.nodeValue = t("metaMid")(shown);
-    swapPartialSlot(metaMsSlot, msStr);
+    metaSuffixNode.nodeValue = suffix;
   }
 
   // ---------- P1: Organic Growing Vine SVG Engine (Viewport Single-rAF, 0 CSS transition) ----------
@@ -1635,13 +1621,49 @@
     document.body.classList.toggle("chrome-compact", next === "reading-compact");
   }
 
+  function syncBackToTopButton(sy) {
+    if (!els.fabTopBtn) return;
+    const show = sy > 480 && state.viewMode === "timeline" && state.posts.length > 0;
+    els.fabTopBtn.classList.toggle("is-visible", show);
+    els.fabTopBtn.setAttribute("aria-hidden", show ? "false" : "true");
+    els.fabTopBtn.tabIndex = show ? 0 : -1;
+  }
+
+  function showReturnDeckPill(deckIdx) {
+    state.returnDeckIndex = deckIdx;
+    state.returnDeckShownAt = performance.now();
+    if (els.returnDeckPill) els.returnDeckPill.classList.remove("hidden");
+  }
+
+  function hideReturnDeckPill() {
+    state.returnDeckIndex = null;
+    if (els.returnDeckPill) els.returnDeckPill.classList.add("hidden");
+  }
+
+  function scrollToTopSmooth() {
+    hideReturnDeckPill();
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    setChromeState("expanded");
+  }
+
   function updateVineAndChromeFrame() {
     vineRafPending = false;
 
     const sy = window.scrollY || 0;
     const vh = window.innerHeight || 800;
-    const dy = sy - lastScrollY;
+    const prevY = lastScrollY;
+    const dy = sy - prevY;
     lastScrollY = sy;
+
+    syncBackToTopButton(sy);
+    if (
+      state.returnDeckIndex !== null &&
+      sy <= 24 &&
+      prevY > 80 &&
+      performance.now() - state.returnDeckShownAt > 900
+    ) {
+      hideReturnDeckPill();
+    }
 
     // 1. Direction-aware single sticky search nav (+16px down hides, -18px up reveals same real nav)
     if (isChromeLocked() || sy <= 72 || state.posts.length === 0) {
@@ -1760,7 +1782,7 @@
     const btn = el("button", "month-divider-btn");
     btn.type = "button";
     btn.setAttribute("data-jump-month", key);
-    btn.addEventListener("click", () => openTimeJumpSheet(key));
+    btn.addEventListener("click", () => openTimeJumpSheet(key, btn));
 
     const count = state.monthCounts.get(key) || 0;
     if (isYearBoundary && key !== "undated") {
@@ -2051,11 +2073,10 @@
     }
 
     const hasArchive = state.posts.length > 0;
-    els.copyAiBtn.disabled = total === 0;
     els.downloadMdBtn.disabled = total === 0;
 
     if (!hasArchive) {
-      renderResultMeta(0, 0, "0.0");
+      renderResultMeta(0);
       els.loadMoreWrap.classList.add("hidden");
       els.vineCursor.classList.remove("is-visible");
       syncLoadMoreObserver();
@@ -2064,7 +2085,7 @@
     }
 
     if (total === 0) {
-      renderResultMeta(0, 0, state.lastSearchMs.toFixed(1));
+      renderResultMeta(0);
       els.loadMoreWrap.classList.add("hidden");
       els.vineCursor.classList.remove("is-visible");
       syncLoadMoreObserver();
@@ -2104,7 +2125,7 @@
     els.resultsList.appendChild(frag);
     state.renderedCount = nextEnd;
 
-    renderResultMeta(state.renderedCount, total, state.lastSearchMs.toFixed(1));
+    renderResultMeta(total);
     if (state.viewMode === "timeline" && state.renderedCount < total) {
       els.loadMoreWrap.classList.remove("hidden");
     } else {
@@ -2136,10 +2157,11 @@
     return clamp(bestIdx, 0, Math.max(0, state.filtered.length - 1));
   }
 
-  function setViewMode(mode, animate) {
+  function setViewMode(mode, animate, overrideDeckIndex) {
     if (mode !== "timeline" && mode !== "deck") return;
     const prev = state.viewMode;
     state.viewMode = mode;
+    hideReturnDeckPill();
 
     for (const btn of els.viewButtons) {
       const active = btn.getAttribute("data-view") === mode;
@@ -2154,8 +2176,11 @@
     if (isDeck) {
       els.loadMoreWrap.classList.add("hidden");
       els.vineCursor.classList.remove("is-visible");
+      syncBackToTopButton(0);
       setChromeState("expanded");
-      if (prev === "timeline" && state.filtered.length > 0) {
+      if (typeof overrideDeckIndex === "number" && Number.isFinite(overrideDeckIndex)) {
+        state.deckIndex = clamp(overrideDeckIndex, 0, Math.max(0, state.filtered.length - 1));
+      } else if (prev === "timeline" && state.filtered.length > 0) {
         state.deckIndex = findVisibleAnchorIndex();
       } else {
         state.deckIndex = clamp(state.deckIndex, 0, Math.max(0, state.filtered.length - 1));
@@ -2284,6 +2309,7 @@
     const idx = clamp(state.deckIndex, 0, total - 1);
     const targetCode = state.filtered[idx].code;
     setViewMode("timeline", true);
+    showReturnDeckPill(idx);
     ensureRenderedThrough(idx);
     requestAnimationFrame(() => {
       const card = els.resultsList.querySelector(`.post[data-code="${CSS.escape(targetCode)}"]`);
@@ -2294,6 +2320,13 @@
       }
       scheduleScrollFrame();
     });
+  }
+
+  function returnToDeckFromTimeline() {
+    const savedIdx = state.returnDeckIndex;
+    hideReturnDeckPill();
+    setViewMode("deck", true, typeof savedIdx === "number" ? savedIdx : undefined);
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }
 
   // SPT 11.4 Axis-Lock + 11.5 Interruptible Takeover + 11.7 Rubber-Band on Memory Deck
@@ -2457,12 +2490,12 @@
     if (state.viewMode === "deck") {
       state.deckIndex = idx;
       renderDeckCard();
-      closeTimeJumpSheet();
+      closeTimeJumpSheet(false);
       return;
     }
 
     ensureRenderedThrough(idx);
-    closeTimeJumpSheet();
+    closeTimeJumpSheet(false);
     requestAnimationFrame(() => {
       const section = els.resultsList.querySelector(`.month-group[data-month="${CSS.escape(monthKey)}"]`);
       if (section) {
@@ -2473,8 +2506,16 @@
     });
   }
 
-  function openTimeJumpSheet(focusMonth) {
+  let timeJumpTriggerEl = null;
+
+  function openTimeJumpSheet(focusMonth, triggerEl) {
     if (!state.posts.length) return;
+    timeJumpTriggerEl =
+      triggerEl instanceof HTMLElement
+        ? triggerEl
+        : document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
     if (focusMonth) state.activeMonthKey = focusMonth;
     state.timeJumpOpen = true;
     renderTimeJumpSheet();
@@ -2486,7 +2527,7 @@
     setChromeState("expanded");
   }
 
-  function closeTimeJumpSheet() {
+  function closeTimeJumpSheet(restoreFocus) {
     if (!state.timeJumpOpen) return;
     state.timeJumpOpen = false;
     els.timejumpSheet.style.transform = "";
@@ -2494,6 +2535,12 @@
     els.timejumpSheet.setAttribute("aria-hidden", "true");
     els.timejumpSheet.inert = true;
     document.body.classList.remove("sheet-open");
+    if (restoreFocus !== false && timeJumpTriggerEl && timeJumpTriggerEl.isConnected) {
+      try {
+        timeJumpTriggerEl.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+    timeJumpTriggerEl = null;
   }
 
   // SPT 26.3: Separate inner list scroll vs handle drag-down close
@@ -2569,6 +2616,7 @@
   }
 
   function runSearch() {
+    hideReturnDeckPill();
     const t0 = performance.now();
     state.filtered = Parser.searchPosts(state.posts, state.query, state.scope);
     state.lastSearchMs = performance.now() - t0;
@@ -2635,36 +2683,7 @@
     }
   }
 
-  // ---------- Copy / Export / Clear ----------
-
-  async function copyFilteredForAi() {
-    if (state.filtered.length === 0) return;
-    const md = Parser.formatCompactMarkdown(state.filtered, state.query, state.scope);
-    let copied = false;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      try {
-        await navigator.clipboard.writeText(md);
-        copied = true;
-      } catch (_) {
-        copied = false;
-      }
-    }
-    if (!copied) {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = md;
-        ta.setAttribute("readonly", "");
-        ta.className = "sr-only";
-        document.body.appendChild(ta);
-        ta.select();
-        copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-      } catch (_) {
-        copied = false;
-      }
-    }
-    showToast(copied ? t("copiedMsg")(state.filtered.length) : t("copyFailMsg"));
-  }
+  // ---------- Export / Clear ----------
 
   function downloadFilteredMd() {
     if (state.filtered.length === 0) return;
@@ -2728,10 +2747,16 @@
     els.topNav.addEventListener("focusin", () => setChromeState("expanded"));
   }
   if (els.brandTopBtn) {
-    els.brandTopBtn.addEventListener("click", () => {
-      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-      setChromeState("expanded");
-    });
+    els.brandTopBtn.addEventListener("click", scrollToTopSmooth);
+  }
+  if (els.fabTopBtn) {
+    els.fabTopBtn.addEventListener("click", scrollToTopSmooth);
+  }
+  if (els.returnDeckBtn) {
+    els.returnDeckBtn.addEventListener("click", returnToDeckFromTimeline);
+  }
+  if (els.returnDeckDismiss) {
+    els.returnDeckDismiss.addEventListener("click", hideReturnDeckPill);
   }
   if (els.fabGuideBtn) {
     els.fabGuideBtn.addEventListener("click", () => openOnboardingModal(0, els.fabGuideBtn));
@@ -2836,8 +2861,19 @@
     });
   }
 
-  els.vineCursor.addEventListener("click", () => openTimeJumpSheet(state.activeMonthKey));
-  els.tjCloseBtn.addEventListener("click", closeTimeJumpSheet);
+  els.vineCursor.addEventListener("click", () => openTimeJumpSheet(state.activeMonthKey, els.vineCursor));
+  if (els.tjTopBtn) {
+    els.tjTopBtn.addEventListener("click", () => {
+      closeTimeJumpSheet(false);
+      if (state.viewMode === "deck") {
+        state.deckIndex = 0;
+        renderDeckCard();
+      } else {
+        scrollToTopSmooth();
+      }
+    });
+  }
+  els.tjCloseBtn.addEventListener("click", () => closeTimeJumpSheet(true));
   els.tjClearAuthor.addEventListener("click", () => {
     state.query = "";
     els.searchInput.value = "";
@@ -2846,7 +2882,6 @@
     renderTimeJumpSheet();
   });
 
-  els.copyAiBtn.addEventListener("click", copyFilteredForAi);
   els.downloadMdBtn.addEventListener("click", downloadFilteredMd);
   els.loadMoreBtn.addEventListener("click", loadNextBatch);
   els.clearDataBtn.addEventListener("click", handleClearAll);
@@ -2920,7 +2955,7 @@
 
     if (ev.key === "Escape" && state.timeJumpOpen) {
       ev.preventDefault();
-      closeTimeJumpSheet();
+      closeTimeJumpSheet(true);
       return;
     }
 
@@ -3021,6 +3056,67 @@
     else window.addEventListener("load", doRegister, { once: true });
   }
 
+  // ---------- Cold-Start Single-Stroke Splash (SPT 13.7 + 01.1) ----------
+
+  let splashDoneResolve = null;
+  const splashDonePromise = new Promise((resolve) => {
+    splashDoneResolve = resolve;
+  });
+  let splashActive = false;
+
+  function initSplash() {
+    const overlay = els.splashOverlay;
+    if (!overlay) {
+      splashDoneResolve();
+      return;
+    }
+    const skip = storageGet("sessionStorage", SPLASH_SEEN_KEY) === "1" || prefersReducedMotion();
+    if (skip) {
+      overlay.classList.add("hidden");
+      overlay.setAttribute("aria-hidden", "true");
+      splashDoneResolve();
+      return;
+    }
+
+    storageSet("sessionStorage", SPLASH_SEEN_KEY, "1");
+    splashActive = true;
+    overlay.classList.add("is-playing");
+
+    let fadeTimer = 0;
+    let doneTimer = 0;
+
+    function finishSplash(immediate) {
+      if (!splashActive) return;
+      splashActive = false;
+      if (fadeTimer) clearTimeout(fadeTimer);
+      if (doneTimer) clearTimeout(doneTimer);
+      overlay.removeEventListener("click", onSkip);
+      window.removeEventListener("keydown", onSkip);
+      if (immediate) {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("is-playing", "is-exiting");
+        overlay.setAttribute("aria-hidden", "true");
+        splashDoneResolve();
+        return;
+      }
+      overlay.classList.add("is-exiting");
+      doneTimer = setTimeout(() => {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("is-playing", "is-exiting");
+        overlay.setAttribute("aria-hidden", "true");
+        splashDoneResolve();
+      }, 180);
+    }
+
+    function onSkip() {
+      finishSplash(true);
+    }
+
+    overlay.addEventListener("click", onSkip, { once: true });
+    window.addEventListener("keydown", onSkip, { once: true });
+    fadeTimer = setTimeout(() => finishSplash(false), 560);
+  }
+
   // Read-only test diagnostics hook (numeric/state metadata only, zero secrets)
   window.__threadsOfflineDebug = {
     getStats: () => ({
@@ -3034,6 +3130,9 @@
       chromeState: state.chromeState,
       viewMode: state.viewMode,
       deckIndex: state.deckIndex,
+      returnDeckVisible: Boolean(els.returnDeckPill && !els.returnDeckPill.classList.contains("hidden")),
+      backToTopVisible: Boolean(els.fabTopBtn && els.fabTopBtn.classList.contains("is-visible")),
+      splashVisible: Boolean(els.splashOverlay && !els.splashOverlay.classList.contains("hidden")),
       activeMonthKey: state.activeMonthKey,
       timeJumpOpen: state.timeJumpOpen,
       onboardingOpen: !!(els.onboardingDialog && els.onboardingDialog.open),
@@ -3053,11 +3152,28 @@
     openOnboarding: (s) => openOnboardingModal(s || 0),
     openDataDialog: () => openDataDialog(),
     setViewMode,
-    openTimeJump: () => openTimeJumpSheet(),
+    openTimeJump: (m, elArg) => openTimeJumpSheet(m, elArg),
   };
+
+  function maybeOpenOnboardingAfterSplash() {
+    if (
+      storageGet("sessionStorage", OB_SEEN_KEY) === "1" ||
+      storageGet("localStorage", OB_MUTE_KEY) === "1"
+    ) {
+      return;
+    }
+    splashDonePromise.then(() => {
+      setTimeout(() => {
+        if (state.posts.length === 0 && !els.onboardingDialog.open) {
+          openOnboardingModal(0, els.fabGuideBtn);
+        }
+      }, 120);
+    });
+  }
 
   // Boot
   initTheme();
+  initSplash();
   if (els.timejumpSheet) els.timejumpSheet.inert = true;
   syncPwaInstallUi();
   registerOfflineServiceWorker();
@@ -3076,27 +3192,11 @@
         if (summary) {
           setStatusMessage(t("importDone")(summary));
         }
-      } else if (
-        storageGet("sessionStorage", OB_SEEN_KEY) !== "1" &&
-        storageGet("localStorage", OB_MUTE_KEY) !== "1"
-      ) {
-        setTimeout(() => {
-          if (state.posts.length === 0 && !els.onboardingDialog.open) {
-            openOnboardingModal(0, els.fabGuideBtn);
-          }
-        }, 120);
+      } else {
+        maybeOpenOnboardingAfterSplash();
       }
     })
     .catch(() => {
-      if (
-        storageGet("sessionStorage", OB_SEEN_KEY) !== "1" &&
-        storageGet("localStorage", OB_MUTE_KEY) !== "1"
-      ) {
-        setTimeout(() => {
-          if (state.posts.length === 0 && !els.onboardingDialog.open) {
-            openOnboardingModal(0, els.fabGuideBtn);
-          }
-        }, 120);
-      }
+      maybeOpenOnboardingAfterSplash();
     });
 })();

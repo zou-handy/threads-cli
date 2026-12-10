@@ -332,8 +332,60 @@ body.chrome-compact .nav {
 }
 
 .brand-mark .ic {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Cold-Start Single-Stroke Splash Overlay (SPT 13.7 + 01.1) ---------- */
+
+.splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--col);
+  color: var(--text);
+  opacity: 1;
+  transition: opacity 180ms ease;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.splash-overlay.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-mark {
+  width: 76px;
+  height: 76px;
+  display: block;
+  overflow: visible;
+}
+
+.splash-stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100.5;
+  stroke-dashoffset: 100.5;
+}
+
+.splash-overlay.is-playing .splash-stroke {
+  animation: splash-draw 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes splash-draw {
+  0% {
+    stroke-dashoffset: 100.5;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
 }
 
 .nav-title {
@@ -586,45 +638,7 @@ html.theme-transitioning .liquid-glass {
 .profile {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   padding-bottom: 0;
-}
-
-.profile-title {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.profile-summary {
-  margin: 3px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 5px;
-  row-gap: 2px;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.profile-summary .summary-item {
-  white-space: nowrap;
-}
-
-.profile-summary .summary-item + .summary-item::before {
-  content: "·";
-  margin-right: 5px;
-  color: var(--muted);
-  opacity: 0.7;
-}
-
-.profile-summary .summary-span {
-  color: var(--warm-ink);
-  font-weight: 500;
 }
 
 /* ---------- Empty-state Import card (completely hidden when loaded) ---------- */
@@ -1858,6 +1872,43 @@ mark {
   color: var(--text);
 }
 
+.tj-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tj-top-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--elev);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+.tj-top-btn:hover {
+  background: var(--hover);
+}
+
+.tj-top-btn:active {
+  transform: scale(0.95);
+}
+
+.tj-top-btn .ic {
+  width: 13px;
+  height: 13px;
+}
+
 .tj-close-btn {
   width: 32px;
   height: 32px;
@@ -2619,6 +2670,165 @@ mark {
   text-decoration: underline;
 }
 
+/* On-demand Back-to-Top circular button directly above '+' FAB */
+
+.fab-top-btn {
+  position: fixed;
+  right: calc(max(18px, calc(50vw - 380px)) + 5px);
+  bottom: calc(max(20px, calc(env(safe-area-inset-bottom) + 14px)) + 64px);
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--col);
+  color: var(--text);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14), 0 1px 4px rgba(0, 0, 0, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 45;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px) scale(0.9);
+  transition: transform 180ms var(--ease-out), opacity 180ms ease, background 0.14s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fab-top-btn {
+    background: var(--elev);
+  }
+}
+
+:root[data-theme="dark"] .fab-top-btn {
+  background: var(--elev);
+}
+
+.fab-top-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.fab-top-btn:hover {
+  background: var(--hover);
+}
+
+.fab-top-btn:active {
+  transform: scale(0.92);
+}
+
+.fab-top-btn .ic {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+body.sheet-open .fab-top-btn {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.84) translateY(10px);
+}
+
+/* Floating glass pill to return to Memory Deck after 'Locate in timeline' */
+
+.return-deck-pill {
+  position: fixed;
+  left: 16px;
+  bottom: max(25px, calc(env(safe-area-inset-bottom) + 19px));
+  max-width: calc(100vw - 104px);
+  height: 42px;
+  padding: 0 4px 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background-color: var(--glass-bg-fallback);
+  background-image: var(--glass-sheen);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), inset 0 1px 0 var(--glass-rim-top);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  z-index: 45;
+  transition: transform 180ms var(--ease-out), opacity 180ms ease;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .return-deck-pill {
+    background-color: var(--glass-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(var(--glass-sat));
+    backdrop-filter: blur(20px) saturate(var(--glass-sat));
+  }
+}
+
+@media (min-width: 700px) {
+  .return-deck-pill {
+    left: max(18px, calc(50vw - 282px));
+  }
+}
+
+@media (min-width: 960px) {
+  .return-deck-pill {
+    left: auto;
+    right: calc(50vw + 332px);
+  }
+}
+
+.return-deck-btn {
+  height: 34px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.return-deck-btn:hover {
+  background: var(--hover);
+}
+
+.return-deck-btn .ic {
+  width: 15px;
+  height: 15px;
+}
+
+.return-deck-dismiss {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.return-deck-dismiss:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.return-deck-dismiss .ic {
+  width: 14px;
+  height: 14px;
+}
+
+body.sheet-open .return-deck-pill {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
 /* Persistent bottom-right circular '+' FAB (opens 6-step import/export guide) */
 
 .fab-guide-btn {
@@ -2685,6 +2895,10 @@ body.sheet-open .fab-guide-btn {
 @media (prefers-reduced-motion: reduce) {
   .nav,
   .fab-guide-btn,
+  .fab-top-btn,
+  .return-deck-pill,
+  .splash-overlay,
+  .splash-stroke,
   .month-divider,
   .tab-indicator,
   .view-indicator,

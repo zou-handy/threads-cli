@@ -18,8 +18,7 @@
 <body>
   <svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-at-mouse" viewBox="0 0 24 24">
-      <circle cx="11.6" cy="12" r="3.4"/>
-      <path d="M15 8.6v4.2a2.7 2.7 0 0 0 5.4-.8A8.4 8.4 0 1 0 17.8 18.1"/>
+      <path pathLength="100" d="M 14.1 10.7 A 3 3 0 1 1 8.1 10.7 A 3 3 0 1 1 14.1 10.7 L 14.1 12.1 C 14.1 14.2 18.5 14.2 18.5 10.7 A 7.4 7.4 0 1 0 15.86 16.37 L 20.1 20.6"/>
     </symbol>
     <symbol id="i-vine-leaf" viewBox="0 0 24 24">
       <path d="M6.5 17.5C6.5 10.5 11.5 6 18 5.5c-.5 6.5-5 11.5-11.5 12ZM6.5 17.5 13 11"/>
@@ -31,7 +30,6 @@
     <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5M10 12.5h4"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4M7.5 8.5 12 4l4.5 4.5M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12a1.8 1.8 0 0 0 1.8 1.6h5.8a1.8 1.8 0 0 0 1.8-1.6l.8-12"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6.2A2.2 2.2 0 0 0 13.3 4H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7.5 11 12 15.5l4.5-4.5M4.5 19.5h15"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
@@ -54,6 +52,12 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2.8" width="12" height="18.4" rx="2.4"/><path d="M11 17.8h2"/></symbol>
   </svg>
+
+  <div id="splash-overlay" class="splash-overlay" role="status" aria-label="Threads">
+    <svg class="splash-mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path class="splash-stroke" pathLength="100" d="M 14.1 10.7 A 3 3 0 1 1 8.1 10.7 A 3 3 0 1 1 14.1 10.7 L 14.1 12.1 C 14.1 14.2 18.5 14.2 18.5 10.7 A 7.4 7.4 0 1 0 15.86 16.37 L 20.1 20.6"/>
+    </svg>
+  </div>
 
   <header class="nav liquid-glass" id="top-nav">
     <div class="nav-inner">
@@ -86,7 +90,7 @@
 
     <input type="file" id="file-input" accept=".zip,.json,application/zip,application/x-zip-compressed,application/octet-stream,application/json" multiple class="sr-only">
 
-    <section class="profile" id="profile" aria-label="Search and archive overview">
+    <section class="profile" id="profile" aria-label="Search">
       <div class="search-box-wrap">
         <svg class="ic search-ic" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜索关键词或 @作者（支持简繁）…" data-i18n-placeholder="searchPlaceholder">
@@ -94,11 +98,10 @@
           <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
         </button>
       </div>
-      <p id="profile-summary" class="profile-summary hidden"></p>
     </section>
 
     <section class="import-card" id="drop-zone">
-      <p class="import-lead" data-i18n="emptyLead">把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找回忆。</p>
+      <p class="import-lead" data-i18n="emptyLead">把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找记忆。</p>
       <div class="import-main">
         <button type="button" id="pick-file-btn" class="btn btn-primary">
           <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="pickFile">选择 Threads 导出 ZIP</span>
@@ -127,7 +130,7 @@
       </div>
 
       <div class="toolbar">
-        <div class="result-meta" id="result-meta"></div>
+        <div class="result-meta hidden" id="result-meta"></div>
         <div class="action-bar">
           <div class="view-switch" id="view-switch" role="group" aria-label="View mode">
             <span class="view-indicator" id="view-indicator" aria-hidden="true"></span>
@@ -139,9 +142,6 @@
             </button>
           </div>
           <div class="action-right">
-            <button type="button" id="copy-ai-btn" class="btn btn-pill" disabled>
-              <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyForAi">复制 AI</span>
-            </button>
             <button type="button" id="download-md-btn" class="btn btn-pill" disabled>
               <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="downloadMd">导出 .md</span>
             </button>
@@ -190,6 +190,19 @@
     </footer>
   </div>
 
+  <div id="return-deck-pill" class="return-deck-pill liquid-glass hidden" role="region" aria-label="返回抽卡">
+    <button type="button" id="return-deck-btn" class="return-deck-btn">
+      <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg><span data-i18n="returnToDeck">返回抽卡</span>
+    </button>
+    <button type="button" id="return-deck-dismiss" class="return-deck-dismiss" aria-label="关闭返回抽卡提示" title="关闭">
+      <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+    </button>
+  </div>
+
+  <button type="button" id="fab-top-btn" class="fab-top-btn" aria-label="回到顶部" title="回到顶部" aria-hidden="true" tabindex="-1">
+    <svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+  </button>
+
   <button type="button" id="fab-guide-btn" class="fab-guide-btn" aria-label="导入与导出教程" title="导入与导出教程">
     <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>
   </button>
@@ -205,9 +218,15 @@
         <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>
         <h2 id="tj-title" class="tj-title" data-i18n="timeJumpTitle">时光跳跃</h2>
       </div>
-      <button type="button" id="tj-close-btn" class="icon-btn tj-close-btn" aria-label="Close">
-        <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
-      </button>
+      <div class="tj-head-actions">
+        <button type="button" id="tj-top-btn" class="tj-top-btn">
+          <span data-i18n="tjBackToLatest">回到最新</span>
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+        </button>
+        <button type="button" id="tj-close-btn" class="icon-btn tj-close-btn" aria-label="Close">
+          <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
     </div>
     <div class="tj-body" id="tj-body">
       <div class="tj-section" id="tj-authors-section">
@@ -299,7 +318,7 @@
         <div id="data-loaded-stats" class="data-loaded-stats hidden">
           <p id="data-span" class="data-span hidden"></p>
           <div class="data-metrics-grid">
-            <div class="data-metric"><b id="stat-total">0</b><span data-i18n="statTotal">回忆</span></div>
+            <div class="data-metric"><b id="stat-total">0</b><span data-i18n="statTotal">记忆</span></div>
             <div class="data-metric"><b id="stat-saved">0</b><span data-i18n="statSaved">收藏</span></div>
             <div class="data-metric"><b id="stat-liked">0</b><span data-i18n="statLiked">点赞</span></div>
             <div class="data-metric"><b id="stat-threads">0</b><span data-i18n="statThreads">原创</span></div>
