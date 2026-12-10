@@ -53,7 +53,7 @@
       dataEmptyNote: "当前尚未导入任何本地归档。",
       dataPickBtn: "导入 / 更新 ZIP 文件",
       pwaInstallBtn: "安装到手机桌面",
-      pwaInstallHint: "iOS Safari 点底部「分享」→「添加到主屏幕」；安卓浏览器点菜单 →「添加到主屏幕 / 安装应用」。",
+      pwaInstallHint: "若在 Threads 内置页打开，请先点右上角「⋯ → 在浏览器中打开」；iOS Safari 点「分享 → 添加到主屏幕」，安卓浏览器点菜单 →「添加到主屏幕 / 安装应用」。",
       dataPrivacyNote: "100% 本地离线处理，自动跳过私信，随时可一键清空。",
       emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找记忆。",
       zipFindTip: "找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。",
@@ -201,7 +201,7 @@
       dataEmptyNote: "No local archive imported yet.",
       dataPickBtn: "Import / Update ZIP",
       pwaInstallBtn: "Install to Home Screen",
-      pwaInstallHint: "iOS Safari: tap Share → Add to Home Screen. Android browser: open menu → Add to Home screen / Install app.",
+      pwaInstallHint: "If opened inside Threads, tap ⋯ → Open in Browser first. iOS Safari: Share → Add to Home Screen; Android browser: Menu → Add to Home screen / Install app.",
       dataPrivacyNote: "100% offline on this device. DMs are automatically skipped and data can be cleared anytime.",
       emptyLead: "Pick your official Meta Threads export ZIP to browse and search offline.",
       zipFindTip: "Can't find your ZIP? Android: tap ≡ (top-left) → File Manager → Archives (or ≡ → Downloads, scroll past folders). iOS: Browse → Downloads.",
@@ -1279,10 +1279,15 @@
     });
   }
 
+  const IAB_DISMISS_KEY = "threads_cli_web_iab_dismissed";
+
   function detectInAppWebView() {
-    const ua = navigator.userAgent || "";
-    if (/(Barcelona|Threads|Instagram|MicroMessenger|WeChat|FBAN|FBAV|Line\/|QQ\/)/i.test(ua)) {
+    // Threads (Barcelona) & modern mobile WebViews support File Picker, DecompressionStream, and IndexedDB natively.
+    // Only warn if IndexedDB is genuinely unavailable, and honor persistent dismissal.
+    if (typeof indexedDB === "undefined" && storageGet("localStorage", IAB_DISMISS_KEY) !== "1") {
       els.webviewBanner.classList.remove("hidden");
+    } else if (els.webviewBanner) {
+      els.webviewBanner.classList.add("hidden");
     }
   }
 
@@ -2749,6 +2754,7 @@
   // ---------- Event Wiring ----------
 
   els.dismissWebview.addEventListener("click", () => {
+    storageSet("localStorage", IAB_DISMISS_KEY, "1");
     els.webviewBanner.classList.add("hidden");
   });
 
