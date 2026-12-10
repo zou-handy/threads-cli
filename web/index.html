@@ -258,29 +258,31 @@
       </button>
     </div>
 
-    <div class="ob-stage" id="ob-viewport">
-      <button type="button" id="ob-arrow-prev" class="ob-side-btn ob-side-prev" aria-label="Previous step">
-        <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>
-      </button>
-      <div class="ob-track" id="ob-track">
-        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-1.webp" data-caption-key="guideShot1"><img class="ob-img" src="./assets/guide-step-1.webp" alt="Step 1: Threads Settings to Meta Account" width="540" height="618" loading="eager"></button></div>
-        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-2.webp" data-caption-key="guideShot2"><img class="ob-img" src="./assets/guide-step-2.webp" alt="Step 2: Your information and permissions to Export your information" width="540" height="710" loading="lazy"></button></div>
-        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-3.webp" data-caption-key="guideShot3"><img class="ob-img" src="./assets/guide-step-3.webp" alt="Step 3: Select Threads profile" width="540" height="570" loading="lazy"></button></div>
-        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-4.webp" data-caption-key="guideShot4"><img class="ob-img" src="./assets/guide-step-4.webp" alt="Step 4: Switch default HTML format to JSON" width="540" height="1055" loading="lazy"></button></div>
-        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-5.webp" data-caption-key="guideShot5"><img class="ob-img" src="./assets/guide-step-5.webp" alt="Step 5: Select JSON and save" width="540" height="570" loading="lazy"></button></div>
-        <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-6.webp" data-caption-key="guideShot6"><img class="ob-img" src="./assets/guide-step-6.webp" alt="Step 6: Reopen Export your information and download ZIP" width="540" height="918" loading="lazy"></button></div>
+    <div id="ob-body" class="ob-body">
+      <div class="ob-stage" id="ob-viewport">
+        <button type="button" id="ob-arrow-prev" class="ob-side-btn ob-side-prev" aria-label="Previous step">
+          <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+        </button>
+        <div class="ob-track" id="ob-track">
+          <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-1.webp" data-caption-key="guideShot1"><img class="ob-img" src="./assets/guide-step-1.webp" alt="Step 1: Threads Settings to Meta Account" width="540" height="618" loading="eager"></button></div>
+          <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-2.webp" data-caption-key="guideShot2"><img class="ob-img" src="./assets/guide-step-2.webp" alt="Step 2: Your information and permissions to Export your information" width="540" height="710" loading="lazy"></button></div>
+          <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-3.webp" data-caption-key="guideShot3"><img class="ob-img" src="./assets/guide-step-3.webp" alt="Step 3: Select Threads profile" width="540" height="570" loading="lazy"></button></div>
+          <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-4.webp" data-caption-key="guideShot4"><img class="ob-img" src="./assets/guide-step-4.webp" alt="Step 4: Switch default HTML format to JSON" width="540" height="1055" loading="lazy"></button></div>
+          <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-5.webp" data-caption-key="guideShot5"><img class="ob-img" src="./assets/guide-step-5.webp" alt="Step 5: Select JSON and save" width="540" height="570" loading="lazy"></button></div>
+          <div class="ob-slide"><button type="button" class="ob-img-zoom" data-src="./assets/guide-step-6.webp" data-caption-key="guideShot6"><img class="ob-img" src="./assets/guide-step-6.webp" alt="Step 6: Reopen Export your information and download ZIP" width="540" height="918" loading="lazy"></button></div>
+        </div>
+        <button type="button" id="ob-arrow-next" class="ob-side-btn ob-side-next" aria-label="Next step">
+          <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        </button>
       </div>
-      <button type="button" id="ob-arrow-next" class="ob-side-btn ob-side-next" aria-label="Next step">
-        <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
-      </button>
-    </div>
 
-    <div class="ob-copy">
-      <h2 id="ob-step-title" class="ob-step-title"></h2>
-      <p id="ob-step-desc" class="ob-step-desc"></p>
-      <div id="ob-warn-box" class="ob-warn hidden" role="note">
-        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
-        <span id="ob-warn-text"></span>
+      <div class="ob-copy">
+        <h2 id="ob-step-title" class="ob-step-title"></h2>
+        <p id="ob-step-desc" class="ob-step-desc"></p>
+        <div id="ob-warn-box" class="ob-warn hidden" role="note">
+          <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+          <span id="ob-warn-text"></span>
+        </div>
       </div>
     </div>
 
@@ -289,7 +291,6 @@
         <button type="button" id="ob-prev-btn" class="btn btn-pill ob-btn-sec"></button>
         <button type="button" id="ob-next-btn" class="btn btn-primary ob-btn-pri"></button>
       </div>
-      <p id="ob-zip-tip" class="zip-find-tip ob-zip-tip hidden" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。</p>
       <div class="ob-sub-links">
         <button type="button" id="ob-direct-pick" class="ob-link-strong" data-i18n="obDirectPick">已下好 ZIP？立即选择文件</button>
         <button type="button" id="ob-mute-btn" class="ob-link-muted" data-i18n="obMute">下次不再自动弹出</button>

@@ -76,7 +76,7 @@
         },
         {
           title: "第 3 步 · 仅勾选 Threads 主页",
-          desc: "点击「创建导出任务」，只勾选你的 Threads 个人主页，再选「导出到设备」（或绑定 Google Drive）。",
+          desc: "点击「创建导出任务」，只勾选你的 Threads 个人主页，再选「导出到设备」。",
           warn: "",
         },
         {
@@ -91,8 +91,8 @@
         },
         {
           title: "第 6 步 · 回到「导出你的信息」下载 ZIP",
-          desc: "几分钟后回到「导出你的信息 → 当前动态」，卡片下方会出现「下载」按钮，点两次下载把 .zip 存到手机。",
-          warn: "下载好的 .zip 无需解压，直接点下方按钮导入即可 100% 离线解析。",
+          desc: "几分钟后回到「导出你的信息 → 当前动态」，点卡片下方「下载」把 .zip 存到手机。",
+          warn: "无需解压 .zip。找不到刚下的文件？安卓点左上角 ≡ →「文件管理」→「压缩包」（或「下载」划到底部）；iOS 点「浏览 → 下载项」。",
         },
       ],
       obBrowse: "先逛逛",
@@ -224,7 +224,7 @@
         },
         {
           title: "Step 3 · Select only your Threads profile",
-          desc: "Tap Create export, select your Threads profile only, and pick Export to device (or link Google Drive).",
+          desc: "Tap Create export, select your Threads profile only, and pick Export to device.",
           warn: "",
         },
         {
@@ -238,9 +238,9 @@
           warn: "Double-check JSON is selected (not HTML). No need to stay on this screen while it prepares.",
         },
         {
-          title: "Step 6 · Reopen Export your information & Download ZIP",
-          desc: "A few minutes later, return to Export your information → Current activity. Tap Download on the card (confirm twice) to save the .zip to your phone.",
-          warn: "No need to unzip — pick the downloaded .zip directly below to parse 100% locally offline.",
+          title: "Step 6 · Download Your ZIP",
+          desc: "A few minutes later, reopen Export your information → Current activity and tap Download.",
+          warn: "No need to unzip. Can't find it? Android: ≡ → File Manager → Archives; iOS: Browse → Downloads.",
         },
       ],
       obBrowse: "Browse first",
@@ -458,6 +458,7 @@
     tjMonthsMeta: document.getElementById("tj-months-meta"),
     tjMonths: document.getElementById("tj-months"),
     onboardingDialog: document.getElementById("onboarding-dialog"),
+    obBody: document.getElementById("ob-body"),
     obProgress: document.getElementById("ob-progress"),
     obSegments: Array.from(document.querySelectorAll(".ob-seg[data-step]")),
     obCounter: document.getElementById("ob-counter"),
@@ -473,7 +474,6 @@
     obWarnText: document.getElementById("ob-warn-text"),
     obPrevBtn: document.getElementById("ob-prev-btn"),
     obNextBtn: document.getElementById("ob-next-btn"),
-    obZipTip: document.getElementById("ob-zip-tip"),
     obDirectPick: document.getElementById("ob-direct-pick"),
     obMuteBtn: document.getElementById("ob-mute-btn"),
     toast: document.getElementById("toast"),
@@ -1041,7 +1041,8 @@
 
     els.obPrevBtn.textContent = clamped === 0 ? t("obBrowse") : t("obPrev");
     els.obNextBtn.textContent = clamped === OB_LAST_STEP ? t("obFinishPick") : t("obNext");
-    if (els.obZipTip) els.obZipTip.classList.toggle("hidden", clamped !== OB_LAST_STEP);
+    if (els.obDirectPick) els.obDirectPick.classList.toggle("hidden", clamped === OB_LAST_STEP);
+    if (els.obBody) els.obBody.scrollTop = 0;
     els.obArrowPrev.disabled = clamped === 0;
     els.obArrowNext.disabled = clamped === OB_LAST_STEP;
   }
