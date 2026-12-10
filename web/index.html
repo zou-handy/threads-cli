@@ -51,16 +51,10 @@
 
   <header class="nav liquid-glass" id="top-nav">
     <div class="nav-inner">
-      <button type="button" id="brand-top-btn" class="brand-mark" aria-label="回到顶部" title="回到顶部">
-        <svg class="ic ic-thin" aria-hidden="true"><use href="#i-at-mouse"/></svg>
+      <button type="button" id="brand-top-btn" class="nav-title-btn" aria-label="回到顶部" title="回到顶部">
+        <span class="brand-mark" aria-hidden="true"><svg class="ic ic-thin"><use href="#i-at-mouse"/></svg></span>
+        <h1 class="nav-title" id="profile-title" data-i18n="appTitle">Threads 离线搜藏</h1>
       </button>
-      <div class="nav-search">
-        <svg class="ic search-ic" aria-hidden="true"><use href="#i-search"/></svg>
-        <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜索关键词或 @作者…" data-i18n-placeholder="searchPlaceholder">
-        <button type="button" id="clear-query-btn" class="icon-clear hidden" aria-label="Clear query">
-          <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
-        </button>
-      </div>
       <div class="nav-actions">
         <button type="button" id="data-mgr-btn" class="icon-btn" aria-label="数据管理" title="数据管理">
           <svg class="ic" aria-hidden="true"><use href="#i-database"/></svg>
@@ -86,8 +80,14 @@
 
     <input type="file" id="file-input" accept=".zip,.json,application/zip,application/x-zip-compressed,application/octet-stream,application/json" multiple class="sr-only">
 
-    <section class="profile" id="profile" aria-labelledby="profile-title">
-      <h1 class="profile-title" id="profile-title" data-i18n="appTitle">Threads 离线搜藏</h1>
+    <section class="profile" id="profile" aria-label="Search and archive overview">
+      <div class="search-box-wrap">
+        <svg class="ic search-ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜索关键词或 @作者（支持简繁）…" data-i18n-placeholder="searchPlaceholder">
+        <button type="button" id="clear-query-btn" class="icon-clear hidden" aria-label="Clear query">
+          <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
       <p id="profile-summary" class="profile-summary hidden"></p>
     </section>
 
@@ -132,15 +132,14 @@
               <svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span data-i18n="viewDeck">抽卡</span>
             </button>
           </div>
-          <button type="button" id="timejump-open-btn" class="btn btn-pill">
-            <svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span data-i18n="timeJumpShort">时光跳跃</span>
-          </button>
-          <button type="button" id="copy-ai-btn" class="btn btn-pill" disabled>
-            <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyForAi">复制 AI</span>
-          </button>
-          <button type="button" id="download-md-btn" class="btn btn-pill" disabled>
-            <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="downloadMd">导出 .md</span>
-          </button>
+          <div class="action-right">
+            <button type="button" id="copy-ai-btn" class="btn btn-pill" disabled>
+              <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="copyForAi">复制 AI</span>
+            </button>
+            <button type="button" id="download-md-btn" class="btn btn-pill" disabled>
+              <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="downloadMd">导出 .md</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>

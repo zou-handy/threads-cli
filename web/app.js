@@ -116,7 +116,7 @@
       spanLine: (from, to, months) => `${from} — ${to} · 跨越 ${months} 个月`,
       summaryLine: (span, total, saved, liked, threads) =>
         `${span ? `${span.from} — ${span.to} · ` : ""}${total} 条回忆 · ${saved} 收藏 · ${liked} 点赞 · ${threads} 原创`,
-      searchPlaceholder: "搜索关键词或 @作者…",
+      searchPlaceholder: "搜索关键词或 @作者（支持简繁）…",
       quickSearchHint: "搜索关键词或 @作者…",
       scopeAll: "全部",
       scopeSaved: "收藏",
@@ -142,11 +142,13 @@
       importToast: (s) =>
         `已导入 ${s.totalPosts} 条回忆${s.mediaExtracted > 0 ? `（含 ${s.mediaExtracted} 张附图）` : ""}`,
       summaryParts: (total, saved, liked, threads) => [
-        `${total} 条回忆`,
+        `${total} 条`,
         `${saved} 收藏`,
         `${liked} 点赞`,
         `${threads} 原创`,
       ],
+      notLiked: "未点赞",
+      notSaved: "未收藏",
       importEmpty: "未在所选文件中识别到 Threads 导出数据（saved_threads.json / liked_threads.json / threads_and_replies.json）。",
       importErr: (msg) => `解析失败：${msg}`,
       clearedMsg: "已清空当前浏览器中的本地归档数据。",
@@ -274,7 +276,7 @@
       spanLine: (from, to, months) => `${from} — ${to} · ${months} ${months === 1 ? "month" : "months"}`,
       summaryLine: (span, total, saved, liked, threads) =>
         `${span ? `${span.from} — ${span.to} · ` : ""}${total} memories · ${saved} saved · ${liked} liked · ${threads} authored`,
-      searchPlaceholder: "Search memories…",
+      searchPlaceholder: "Search keywords or @handle locally…",
       quickSearchHint: "Search memories…",
       scopeAll: "All",
       scopeSaved: "Saved",
@@ -300,11 +302,13 @@
       importToast: (s) =>
         `Imported ${s.totalPosts} memories${s.mediaExtracted > 0 ? ` (${s.mediaExtracted} ${s.mediaExtracted === 1 ? "photo" : "photos"})` : ""}`,
       summaryParts: (total, saved, liked, threads) => [
-        `${total} memories`,
+        `${total} items`,
         `${saved} saved`,
         `${liked} liked`,
         `${threads} authored`,
       ],
+      notLiked: "Not liked",
+      notSaved: "Not saved",
       importEmpty: "No supported Threads export JSON found (saved_threads.json / liked_threads.json / threads_and_replies.json).",
       importErr: (msg) => `Import failed: ${msg}`,
       clearedMsg: "Cleared all local archive data from this browser.",
@@ -447,7 +451,6 @@
     viewSwitch: document.getElementById("view-switch"),
     viewIndicator: document.getElementById("view-indicator"),
     viewButtons: Array.from(document.querySelectorAll(".view-btn[data-view]")),
-    timejumpOpenBtn: document.getElementById("timejump-open-btn"),
     copyAiBtn: document.getElementById("copy-ai-btn"),
     downloadMdBtn: document.getElementById("download-md-btn"),
     resultMeta: document.getElementById("result-meta"),
@@ -1949,6 +1952,34 @@
     });
   }
 
+  function buildPostStatusBar(p) {
+    const scopes = Array.isArray(p.scopes) ? p.scopes : [];
+    const isLiked = scopes.includes("liked");
+    const isSaved = scopes.includes("saved");
+    const isThreads = scopes.includes("threads");
+    const labels = t("scopeLabel");
+
+    const row = el("div", "post-status-icons");
+
+    const likeEl = el("span", isLiked ? "status-ic is-liked" : "status-ic is-off");
+    likeEl.setAttribute("aria-label", isLiked ? labels.liked : t("notLiked"));
+    if (isLiked) likeEl.title = labels.liked;
+    likeEl.appendChild(svgIcon("i-heart"));
+    row.appendChild(likeEl);
+
+    const saveEl = el("span", isSaved ? "status-ic is-saved" : "status-ic is-off");
+    saveEl.setAttribute("aria-label", isSaved ? labels.saved : t("notSaved"));
+    if (isSaved) saveEl.title = labels.saved;
+    saveEl.appendChild(svgIcon("i-bookmark"));
+    row.appendChild(saveEl);
+
+    if (isThreads) {
+      row.appendChild(el("span", "authored-tag", labels.threads));
+    }
+
+    return row;
+  }
+
   function buildPostCard(p, terms, indexInFiltered, monthKey, isLastInMonth, isSameAuthorBurst) {
     const card = el("article", isSameAuthorBurst ? "post is-same-author-burst" : "post");
     card.setAttribute("data-code", p.code);
@@ -2015,19 +2046,7 @@
     }
 
     const foot = el("div", "post-foot");
-    const badges = el("div", "post-badges");
-    const labels = t("scopeLabel");
-    for (const sc of p.scopes) {
-      const tag = el("span", `scope-tag scope-${sc}`);
-      if (SCOPE_ICON[sc]) tag.appendChild(svgIcon(SCOPE_ICON[sc]));
-      tag.appendChild(el("span", "", labels[sc] || sc));
-      badges.appendChild(tag);
-    }
-    foot.appendChild(badges);
-
-    const codeEl = el("span", "post-code", p.code);
-    codeEl.title = p.code;
-    foot.appendChild(codeEl);
+    foot.appendChild(buildPostStatusBar(p));
 
     if (p.url) {
       const link = el("a", "post-link");
@@ -2321,15 +2340,7 @@
     }
 
     const foot = el("div", "deck-card-foot");
-    const badges = el("div", "post-badges");
-    const labels = t("scopeLabel");
-    for (const sc of p.scopes) {
-      const tag = el("span", `scope-tag scope-${sc}`);
-      if (SCOPE_ICON[sc]) tag.appendChild(svgIcon(SCOPE_ICON[sc]));
-      tag.appendChild(el("span", "", labels[sc] || sc));
-      badges.appendChild(tag);
-    }
-    foot.appendChild(badges);
+    foot.appendChild(buildPostStatusBar(p));
 
     if (p.url) {
       const link = el("a", "post-link");
@@ -2935,10 +2946,6 @@
     });
   }
 
-  els.timejumpOpenBtn.addEventListener("click", () => {
-    if (state.timeJumpOpen) closeTimeJumpSheet();
-    else openTimeJumpSheet();
-  });
   els.vineCursor.addEventListener("click", () => openTimeJumpSheet(state.activeMonthKey));
   els.tjCloseBtn.addEventListener("click", closeTimeJumpSheet);
   els.tjClearAuthor.addEventListener("click", () => {
