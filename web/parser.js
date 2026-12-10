@@ -784,6 +784,33 @@
     }
 
     emit("merge");
+    const filesProcessed = [];
+    const perScope = {};
+    const aiTagCollections = [];
+    const aiTagFiles = [];
+    const aiTagByKey = new Map();
+
+    const mergeAiCollections = (cols) => {
+      for (let i = 0; i < cols.length; i++) {
+        const c = cols[i];
+        const key = c.name.trim().toLowerCase();
+        const prev = aiTagByKey.get(key);
+        if (prev) {
+          const seen = new Set(prev.codes);
+          for (let k = 0; k < c.codes.length; k++) {
+            if (!seen.has(c.codes[k])) {
+              seen.add(c.codes[k]);
+              prev.codes.push(c.codes[k]);
+            }
+          }
+        } else {
+          const cloned = { name: c.name, kind: "codes", codes: [...c.codes] };
+          aiTagByKey.set(key, cloned);
+          aiTagCollections.push(cloned);
+        }
+      }
+    };
+
     const orderRank = { saved: 0, liked: 1, threads: 2 };
     const classified = [];
     for (const cand of rawCandidates) {
@@ -791,7 +818,19 @@
       try {
         payload = JSON.parse(cand.text);
       } catch (_) {
-        filesSkipped++;
+        const aiFallback = parseAiTagPack(cand.text);
+        if (aiFallback.ok) {
+          mergeAiCollections(aiFallback.collections);
+          aiTagFiles.push(cand.name);
+        } else {
+          filesSkipped++;
+        }
+        continue;
+      }
+      const aiPack = parseAiTagPack(payload);
+      if (aiPack.ok) {
+        mergeAiCollections(aiPack.collections);
+        aiTagFiles.push(cand.name);
         continue;
       }
       const baseName = cand.name.split("/").pop() || cand.name;
@@ -805,8 +844,6 @@
 
     classified.sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.name.localeCompare(b.name)));
 
-    const filesProcessed = [];
-    const perScope = {};
     for (const item of classified) {
       let parsed = [];
       if (item.scope === "saved") {
@@ -868,10 +905,13 @@
     return {
       posts,
       mediaBlobs,
+      aiTagCollections,
       summary: {
         filesProcessed,
         filesSkipped,
         perScope,
+        aiTagFiles,
+        aiTagCount: aiTagCollections.length,
         totalPosts: posts.length,
         counts: { saved: savedCount, liked: likedCount, threads: threadsCount },
         complementaryMerged,
@@ -880,8 +920,145 @@
     };
   }
 
+  // ---------- Lightweight BYO-AI Tag Pack Parser (threads_memory_tags) ----------
+
+  function normalizeAiTagCode(rawItem) {
+    if (rawItem === null || rawItem === undefined) return "";
+    let s = String(rawItem).trim();
+    if (!s) return "";
+    s = s.replace(/^[`'"]+|[`'"]+$/g, "").trim();
+    if (!s) return "";
+    if (s.includes("/post/") || s.includes("threads.net") || s.includes("threads.com")) {
+      const parsed = extractCodeAndHandle(s);
+      if (parsed.code) return parsed.code;
+    }
+    if (s.length > 120 || /\s/.test(s)) return "";
+    return s;
+  }
+
+  function extractAiTagJsonCandidate(rawText) {
+    const text = String(rawText || "").trim();
+    if (!text) return null;
+
+    // 1. Prefer Markdown fenced code blocks containing threads_memory_tags
+    const fenceRe = /```(?:json|jsonc|javascript|js)?\s*([\s\S]*?)```/gi;
+    let fm;
+    while ((fm = fenceRe.exec(text)) !== null) {
+      const inner = fm[1].trim();
+      if (!inner || !inner.includes("threads_memory_tags")) continue;
+      try {
+        return JSON.parse(inner);
+      } catch (_) {
+        const sIdx = inner.indexOf("{");
+        const eIdx = inner.lastIndexOf("}");
+        if (sIdx !== -1 && eIdx > sIdx) {
+          try {
+            return JSON.parse(inner.slice(sIdx, eIdx + 1));
+          } catch (__) {}
+        }
+      }
+    }
+
+    // 2. Direct JSON parse
+    try {
+      return JSON.parse(text);
+    } catch (_) {}
+
+    // 3. Extract outermost { ... } around "threads_memory_tags" (strips AI prose before/after)
+    const keyIdx = text.indexOf("threads_memory_tags");
+    if (keyIdx !== -1) {
+      const starts = [];
+      for (let i = keyIdx; i >= 0; i--) {
+        if (text[i] === "{") starts.push(i);
+      }
+      const ends = [];
+      for (let i = text.length - 1; i > keyIdx; i--) {
+        if (text[i] === "}") ends.push(i);
+      }
+      for (let si = 0; si < starts.length; si++) {
+        for (let ei = 0; ei < ends.length; ei++) {
+          if (ends[ei] <= starts[si]) continue;
+          try {
+            const parsed = JSON.parse(text.slice(starts[si], ends[ei] + 1));
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && parsed.threads_memory_tags) {
+              return parsed;
+            }
+          } catch (_) {}
+        }
+      }
+    }
+
+    return null;
+  }
+
+  function parseAiTagPack(input) {
+    let obj = null;
+    if (input && typeof input === "object" && !Array.isArray(input)) {
+      obj = input;
+    } else if (typeof input === "string") {
+      obj = extractAiTagJsonCandidate(input);
+    }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+      return { ok: false, collections: [], totalCodes: 0, error: "invalid_json" };
+    }
+    const rawMap = obj.threads_memory_tags;
+    if (!rawMap || typeof rawMap !== "object" || Array.isArray(rawMap)) {
+      return { ok: false, collections: [], totalCodes: 0, error: "missing_threads_memory_tags" };
+    }
+
+    const MAX_CATS = 50;
+    const MAX_CODES_PER_CAT = 10000;
+    const collections = [];
+    const byKey = new Map();
+    const uniqueCodesAll = new Set();
+
+    const entries = Object.entries(rawMap);
+    for (let i = 0; i < entries.length && collections.length < MAX_CATS; i++) {
+      const rawName = entries[i][0];
+      const rawItems = entries[i][1];
+      const cleanName = String(rawName || "")
+        .replace(/[\x00-\x1f\x7f]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 24);
+      if (!cleanName || !Array.isArray(rawItems)) continue;
+
+      const key = cleanName.toLowerCase();
+      let target = byKey.get(key);
+      let seen = target ? new Set(target.codes) : new Set();
+      const addedCodes = [];
+
+      for (let k = 0; k < rawItems.length && seen.size < MAX_CODES_PER_CAT; k++) {
+        const code = normalizeAiTagCode(rawItems[k]);
+        if (!code || seen.has(code)) continue;
+        seen.add(code);
+        addedCodes.push(code);
+        uniqueCodesAll.add(code);
+      }
+
+      if (addedCodes.length === 0) continue;
+      if (target) {
+        target.codes.push(...addedCodes);
+      } else {
+        target = { name: cleanName, kind: "codes", codes: addedCodes };
+        byKey.set(key, target);
+        collections.push(target);
+      }
+    }
+
+    if (collections.length === 0) {
+      return { ok: false, collections: [], totalCodes: 0, error: "empty_tags" };
+    }
+    return {
+      ok: true,
+      collections,
+      totalCodes: uniqueCodesAll.size,
+      error: "",
+    };
+  }
+
   // ---------- Offline Multi-Signal Bilingual Categorization Engine ----------
-  // Domain (+3), #hashtag (+2.5), strong term (+2), weak term (+1); score >= 2 -> top 2 categories; fallback "uncategorized"
+  // Domain (+3), #hashtag (+2.5), strong term (+2, cap 3), weak term (+0.75, cap 4); score >= 2 -> top 2 categories; fallback "uncategorized"
 
   const ASCII_ONLY_RE = /^[\x20-\x7e]+$/;
   const URL_IN_TEXT_RE = /https?:\/\/([^\s/<>"')]+)/gi;
@@ -898,13 +1075,15 @@
       en: "Mindset",
       domains: ["paulgraham.com", "fs.blog", "waitbutwhy.com", "substack.com", "psychologytoday.com"],
       strong: [
-        "心理学", "认知", "哲学", "内耗", "焦虑", "抑郁", "情绪", "自我成长", "亲密关系", "原生家庭",
-        "边界感", "共情", "自洽", "清醒", "金句", "书摘", "思维模型", "第一性原理", "长期主义",
-        "人生观", "价值观", "同理心", "正念", "冥想", "拖延症", "安全感", "依恋", "课题分离", "心理健康",
+        "心理学", "哲学", "内耗", "精神内耗", "焦虑", "焦虑症", "抑郁", "抑郁症", "躯体化",
+        "情绪", "情绪价值", "自我成长", "自我客体化", "亲密关系", "原生家庭", "心理咨询",
+        "共情", "自洽", "书摘", "思维模型", "第一性原理",
+        "人生观", "价值观", "同理心", "正念", "冥想", "拖延症", "依恋", "课题分离", "心理健康",
         "psychology", "mindset", "philosophy", "stoicism", "therapy", "burnout", "reflection",
         "mindfulness", "cognitive", "mental health", "self-awareness",
       ],
       weak: [
+        "认知", "安全感", "边界感", "清醒", "长期主义", "金句",
         "观点", "思考", "感悟", "关系", "心态", "人性", "孤独", "成长", "意义", "习惯", "自律",
         "反思", "洞察", "本质", "perspective", "habit", "meaning", "growth", "insight", "wisdom", "quote",
       ],
@@ -915,13 +1094,15 @@
       en: "Career & Study",
       domains: ["linkedin.com", "coursera.org", "edx.org", "leetcode.com", "glassdoor.com", "bosszhipin.com", "104.com.tw", "cakeresume.com"],
       strong: [
-        "面试", "简历", "履历", "求职", "跳槽", "转行", "职场", "升职", "加薪", "薪资", "年薪", "裁员",
-        "实习", "秋招", "春招", "校招", "副业", "斜杠", "复盘", "方法论", "汇报", "向上管理", "团队管理",
-        "项目管理", "考研", "留学", "雅思", "托福", "英语学习", "背单词", "论文", "学术", "自学", "课程", "教程",
+        "面试", "简历", "履历", "求职", "跳槽", "职场", "升职", "加薪", "薪资", "年薪", "年终奖", "裁员", "失业",
+        "实习", "大厂实习", "垂直实习", "实习工资", "实习生", "就业环境", "秋招", "春招", "校招", "校园招聘",
+        "副业", "斜杠", "方法论", "汇报", "向上管理", "团队管理", "项目管理",
+        "考研", "保研", "留学", "雅思", "托福", "英语学习", "背单词", "论文", "学术", "自学", "课程", "教程",
         "offer", "interview", "resume", "career", "hiring", "layoff", "salary", "promotion",
         "internship", "study", "ielts", "toefl", "mentorship", "leadership", "management",
       ],
       weak: [
+        "转行", "复盘", "上班", "打工", "牛马", "离职", "辞职", "工资", "月薪", "大厂", "招聘", "考证",
         "工作", "公司", "老板", "同事", "沟通", "学习", "考试", "技能", "职业", "兼职", "远程",
         "job", "work", "skill", "course", "learn", "remote",
       ],
@@ -932,13 +1113,15 @@
       en: "Lifestyle",
       domains: ["ikea.com", "muji.com", "uniqlo.com", "sephora.com", "amazon.com", "amazon.co.jp", "taobao.com", "jd.com", "shopee.tw", "momo.com.tw"],
       strong: [
-        "穿搭", "护肤", "保养", "防晒", "精华", "面膜", "口红", "彩妆", "化妆", "香水", "洗发水",
-        "家居", "收纳", "断舍离", "租房", "装修", "家电", "好物", "平替", "开箱", "测评", "种草", "拔草",
-        "健身", "减脂", "增肌", "跑步", "瑜伽", "普拉提", "睡眠", "养生", "宠物", "猫咪", "狗狗", "猫猫", "铲屎官",
+        "穿搭", "护肤", "保养", "防晒", "精华", "面膜", "彩妆", "化妆技术", "洗发水",
+        "家居", "收纳", "断舍离", "装修", "家电", "好物", "平替", "开箱", "测评",
+        "减脂", "增肌", "力量训练", "瑜伽", "普拉提", "养生", "宠物", "猫猫", "铲屎官", "撸猫", "遛狗",
         "ootd", "skincare", "makeup", "perfume", "fashion", "outfit", "workout", "fitness", "pilates",
         "gym", "unboxing", "home decor", "declutter", "minimalism", "cat", "dog", "pet",
       ],
       weak: [
+        "租房", "睡眠", "失眠", "化妆", "遮瑕", "腮红", "香水", "口红", "健身", "健身房", "肌肉", "有氧", "跑步",
+        "狗狗", "猫咪", "种草", "拔草",
         "必买", "回购", "好用", "实用", "日常", "运动", "健康", "衣服", "鞋子", "包包", "桌面", "房间",
         "style", "haul", "routine", "lifestyle", "home", "health", "sleep", "bag", "shoes",
       ],
@@ -954,17 +1137,19 @@
         "developer.mozilla.org", "developer.chrome.com",
       ],
       strong: [
-        "人工智能", "大模型", "机器学习", "深度学习", "提示词", "开源", "编程", "程式", "代码", "算法",
-        "架构", "前端", "后端", "全栈", "工程师", "程序员", "开发者", "码农", "部署", "服务器", "终端",
-        "命令行", "数据库", "爬虫", "硬件", "芯片", "显卡", "算力",
-        "claude", "chatgpt", "openai", "gemini", "anthropic", "deepseek", "llama", "mistral", "cursor",
+        "人工智能", "大模型", "机器学习", "深度学习", "强化学习", "预训练", "提示词", "读屏", "辅助功能",
+        "开源", "编程", "程式", "代码", "算法", "架构", "前端", "后端", "全栈", "工程师", "程序员", "开发者",
+        "码农", "部署", "服务器", "终端", "命令行", "数据库", "爬虫", "硬件", "芯片", "显卡", "算力",
+        "claude", "chatgpt", "gpt", "vibe coding", "app store", "openai", "gemini", "grok", "qwen",
+        "perplexity", "anthropic", "deepseek", "llama", "mistral", "cursor",
         "copilot", "codex", "mcp", "rag", "llm", "vlm", "agent", "prompt", "github", "docker", "kubernetes",
         "linux", "python", "javascript", "typescript", "rust", "golang", "react", "nextjs", "vue", "svelte",
-        "tailwind", "sqlite", "postgres", "redis", "graphql", "wasm", "webgpu", "iphone", "macbook", "ipad",
-        "vision pro", "android", "ai", "api", "cli", "sdk", "css", "html", "sql", "git", "js", "ts",
-        "dev", "ios", "mac", "gpu", "cpu", "vps", "ssh",
+        "tailwind", "sqlite", "postgres", "redis", "graphql", "wasm", "webgpu", "macbook",
+        "vision pro", "ai", "api", "cli", "sdk", "css", "html", "sql", "git", "js", "ts",
+        "dev", "gpu", "cpu", "vps", "ssh",
       ],
       weak: [
+        "ipad", "iphone", "android", "mac", "ios",
         "科技", "软件", "软体", "应用", "系统", "电脑", "手机", "模型", "数据", "网络", "开发", "测试",
         "调试", "框架", "技术", "app", "tech", "code", "coding", "software", "browser", "cloud",
         "server", "open source", "model",
@@ -979,15 +1164,17 @@
         "tradingview.com", "finance.yahoo.com", "coinmarketcap.com", "36kr.com",
       ],
       strong: [
-        "股票", "美股", "台股", "港股", "a股", "基金", "定投", "债券", "理财", "投资", "估值", "财报",
-        "分红", "股息", "复利", "通胀", "降息", "加息", "美联储", "汇率", "房产", "买房", "房贷", "税务",
-        "报税", "创业", "独立开发", "出海", "变现", "商业模式", "护城河", "定价", "融资", "营收", "利润",
+        "股票", "美股", "美股账户", "标普500", "纳斯达克", "台股", "港股", "a股", "基金", "定投", "基金定投",
+        "债券", "理财", "投资", "估值", "财报", "消费观",
+        "分红", "股息", "复利", "通胀", "降息", "加息", "美联储", "汇率", "房产", "房贷", "税务",
+        "报税", "创业", "独立开发", "变现", "商业模式", "护城河", "定价", "融资", "营收", "利润",
         "现金流", "增长黑客", "营销", "转化率", "私域", "跨境", "电商",
         "etf", "sp500", "nasdaq", "btc", "bitcoin", "crypto", "saas", "mrr", "arr", "roi", "ipo", "vc",
         "startup", "indie hacker", "monetize", "revenue", "investing", "dividend", "portfolio", "stock",
         "macro", "finance", "fintech", "business", "marketing", "ecommerce", "pricing",
       ],
       weak: [
+        "买房", "出海",
         "商业", "经济", "市场", "品牌", "产品", "流量", "增长", "赚钱", "存钱", "记账", "消费", "成本",
         "资产", "财富", "money", "wealth", "market", "brand", "sales", "profit", "saving", "budget", "tax",
       ],
@@ -1001,17 +1188,18 @@
         "kkday.com", "skyscanner.com", "flightradar24.com", "rome2rio.com",
       ],
       strong: [
-        "旅游", "旅行", "自由行", "独旅", "行程", "攻略", "机票", "廉航", "航空", "里程", "签证", "护照",
-        "海关", "酒店", "饭店", "民宿", "青旅", "景点", "地标", "退税", "交通卡", "西瓜卡", "新干线",
-        "自驾", "露营", "徒步", "登山", "滑雪", "温泉", "东京", "大阪", "京都", "北海道", "冲绳", "福冈",
-        "首尔", "釜山", "济州岛", "曼谷", "清迈", "新加坡", "香港", "澳门", "台北", "台南", "花莲",
-        "巴黎", "伦敦", "瑞士", "冰岛", "意大利", "纽约", "洛杉矶",
+        "自由行", "独旅", "旅行团", "旅游攻略", "出境游", "订酒店", "包栋民宿",
+        "行程", "机票", "廉航", "航空", "里程", "签证", "海关",
+        "民宿", "青旅", "景点", "地标", "退税", "交通卡", "西瓜卡", "新干线",
+        "露营", "滑雪", "温泉",
         "travel", "itinerary", "flight", "hotel", "airbnb", "visa", "passport", "hostel", "jr pass",
-        "tokyo", "osaka", "kyoto", "seoul", "bangkok", "taipei", "hong kong", "europe", "camping",
-        "hiking", "road trip", "backpacking",
+        "camping", "hiking", "road trip", "backpacking",
       ],
       weak: [
-        "度假", "假期", "出国", "出游", "风景", "海边", "机场", "行李", "日本", "韩国", "泰国", "台湾", "欧洲",
+        "旅游", "旅行", "攻略", "酒店", "饭店", "护照", "登山", "徒步", "自驾",
+        "东京", "大阪", "京都", "北海道", "冲绳", "福冈", "首尔", "釜山", "济州岛", "曼谷", "清迈", "新加坡",
+        "瑞士", "冰岛", "意大利", "tokyo", "osaka", "kyoto", "seoul", "bangkok",
+        "度假", "假期", "出国", "出游", "风景", "海边", "机场", "行李", "泰国",
         "trip", "vacation", "airport", "luggage", "island", "beach", "mountain", "japan", "korea",
       ],
     },
@@ -1024,15 +1212,18 @@
         "dianping.com", "seriouseats.com", "bonappetit.com",
       ],
       strong: [
-        "美食", "探店", "餐厅", "食堂", "咖啡厅", "咖啡店", "手冲", "拿铁", "美式", "抹茶", "奶茶",
-        "拉面", "沾面", "寿司", "刺身", "烧肉", "烤肉", "居酒屋", "火锅", "麻辣烫", "烧烤", "早午餐",
-        "甜点", "甜品", "蛋糕", "提拉米苏", "可颂", "面包", "烘焙", "食谱", "菜谱", "做饭", "下厨",
-        "料理", "空气炸锅", "减脂餐", "米其林", "必比登", "夜市", "小吃", "酒吧", "鸡尾酒", "精酿", "葡萄酒",
-        "ramen", "sushi", "izakaya", "cafe", "coffee", "espresso", "latte", "matcha", "brunch", "bakery",
+        "美食", "探店", "食堂", "咖啡厅", "咖啡店", "咖啡馆", "手冲", "冰美式", "美式咖啡", "抹茶",
+        "拉面", "沾面", "寿司", "寿司店", "刺身", "生鱼片", "板前料理", "烧肉", "烤肉", "居酒屋",
+        "麻辣锅", "麻辣烫", "早午餐", "点外卖", "垃圾外卖", "餐费",
+        "提拉米苏", "可颂", "烘焙", "食谱", "菜谱", "做饭", "下厨",
+        "料理", "空气炸锅", "减脂餐", "米其林", "必比登", "夜市", "小吃", "鸡尾酒", "精酿", "葡萄酒",
+        "ramen", "sushi", "izakaya", "coffee", "espresso", "latte", "matcha", "brunch", "bakery",
         "pastry", "dessert", "recipe", "cooking", "baking", "michelin", "restaurant", "bistro", "foodie",
-        "cocktail", "wine", "bar", "hotpot", "dim sum",
+        "cocktail", "wine", "hotpot", "dim sum",
       ],
       weak: [
+        "餐厅", "酒吧", "cafe", "bar", "蛋糕", "奶茶", "喝奶茶", "拿铁", "火锅", "吃火锅", "烧烤",
+        "美式", "面包", "甜点", "甜品", "碳水", "难吃",
         "好吃", "美味", "咖啡", "菜单", "外卖", "早餐", "午餐", "晚餐", "宵夜", "茶饮", "牛肉", "海鲜",
         "炸鸡", "披萨", "汉堡", "意大利面", "food", "eat", "dinner", "lunch", "breakfast", "drink",
         "tea", "pizza", "burger", "pasta", "yummy", "delicious",
@@ -1048,14 +1239,17 @@
         "netflix.com", "podcasts.apple.com", "xiaoyuzhoufm.com",
       ],
       strong: [
-        "电影", "影评", "片单", "纪录片", "美剧", "日剧", "韩剧", "台剧", "英剧", "动画", "动漫", "番剧",
-        "新番", "漫画", "播客", "书单", "好书", "小说", "散文", "传记", "阅读", "读书笔记", "电子书",
-        "歌单", "专辑", "演唱会", "音乐节", "配乐", "黑胶", "脱口秀", "话剧", "展览", "博物馆", "游戏",
-        "任天堂", "movie", "film", "cinema", "documentary", "netflix", "series", "anime", "manga",
+        "电影", "看电影", "影评", "片单", "纪录片", "美剧", "日剧", "韩剧", "台剧", "英剧",
+        "动画", "日本动漫", "番剧", "新番", "追番", "漫画", "播客",
+        "书单", "好书", "看小说", "网络小说", "散文", "传记", "阅读", "读书笔记", "电子书",
+        "音乐节", "配乐", "黑胶", "脱口秀", "话剧", "展览", "博物馆",
+        "电子游戏", "打游戏", "单机游戏", "主机游戏", "手游", "任天堂",
+        "movie", "film", "cinema", "documentary", "netflix", "series", "anime", "manga",
         "podcast", "book", "books", "novel", "reading", "playlist", "album", "concert", "soundtrack",
-        "spotify", "letterboxd", "goodreads", "gaming", "game", "switch", "steam", "ps5",
+        "spotify", "letterboxd", "goodreads", "gaming", "switch", "steam", "ps5",
       ],
       weak: [
+        "游戏", "game", "小说", "歌单", "专辑", "演唱会", "动漫",
         "看剧", "追剧", "看书", "听歌", "导演", "演员", "剧情", "台词", "结局", "音乐", "歌曲", "歌手",
         "乐队", "书籍", "剧集", "watch", "show", "music", "song", "band", "read", "story", "episode", "review",
       ],
@@ -1069,14 +1263,16 @@
         "fonts.google.com", "unsplash.com", "are.na", "cosmos.so", "layers.to",
       ],
       strong: [
-        "设计", "平面设计", "交互设计", "动效", "微交互", "排版", "字体", "配色", "色卡", "视觉", "美学",
-        "审美", "品牌设计", "插画", "海报", "包装设计", "建筑", "空间设计", "室内设计", "工业设计",
-        "摄影", "胶片", "构图", "调色", "光影", "镜头", "富士", "徕卡", "索尼",
+        "平面设计", "交互设计", "ui设计", "ux设计", "网页设计", "字体设计", "设计灵感", "配色方案",
+        "动效", "微交互", "排版", "字体", "色卡", "美学",
+        "品牌设计", "插画", "海报", "包装设计", "空间设计", "室内设计", "工业设计",
+        "摄影", "摄影师", "胶片", "构图", "调色", "光影", "富士", "徕卡", "索尼",
         "figma", "framer", "blender", "photoshop", "lightroom", "procreate", "typography", "branding",
         "illustration", "animation", "motion design", "architecture", "photography", "film photo",
         "color palette", "wireframe", "prototype", "design system", "aesthetic", "ui", "ux", "3d", "svg",
       ],
       weak: [
+        "设计", "建筑", "审美", "配色", "视觉",
         "灵感", "质感", "极简", "留白", "风格", "复古", "色调", "画面", "作品集", "画廊", "艺术", "美术",
         "像素", "图标", "design", "visual", "layout", "font", "color", "minimal", "editorial", "portfolio",
         "art", "photo", "camera", "lens", "icon", "grid",
@@ -1091,14 +1287,15 @@
         "raindrop.io", "ankiweb.net", "shortcuts.gallery", "zapier.com", "make.com", "n8n.io", "excalidraw.com",
       ],
       strong: [
-        "效率", "工作流", "知识管理", "第二大脑", "双链", "卡片笔记", "时间管理", "番茄钟", "待办", "清单",
-        "模板", "快捷键", "插件", "扩充", "浏览器扩展", "脚本", "快捷指令", "剪藏", "同步", "备份",
+        "工作流", "知识管理", "第二大脑", "双链", "卡片笔记", "时间管理", "番茄钟", "待办",
+        "快捷键", "插件", "扩充", "浏览器扩展", "快捷指令", "剪藏",
         "notion", "obsidian", "raycast", "alfred", "anki", "flomo", "logseq", "heynote", "readwise",
         "raindrop", "linear", "arc", "todoist", "things 3", "ticktick", "zotero", "excalidraw", "markdown",
         "shortcut", "workflow", "productivity", "second brain", "pkm", "extension", "plugin", "template",
         "automation", "rss",
       ],
       weak: [
+        "清单", "效率", "脚本", "模板", "同步", "备份",
         "神器", "宝藏网站", "好用工具", "免费工具", "在线工具", "小工具", "整理", "归档", "笔记", "计划",
         "tool", "tools", "utility", "organize", "notes", "checklist", "calendar", "tracker", "focus", "bookmark",
       ],
@@ -1267,9 +1464,9 @@
               STRONG_CAP[ci]++;
               SCORE_BUF[ci] += 2;
             }
-          } else if (WEAK_CAP[ci] < 3) {
+          } else if (WEAK_CAP[ci] < 4) {
             WEAK_CAP[ci]++;
-            SCORE_BUF[ci] += 1;
+            SCORE_BUF[ci] += 0.75;
           }
         }
       }
@@ -1293,9 +1490,9 @@
               STRONG_CAP[ci]++;
               SCORE_BUF[ci] += 2;
             }
-          } else if (WEAK_CAP[ci] < 3) {
+          } else if (WEAK_CAP[ci] < 4) {
             WEAK_CAP[ci]++;
-            SCORE_BUF[ci] += 1;
+            SCORE_BUF[ci] += 0.75;
           }
         }
       }
@@ -1467,6 +1664,7 @@
     extractTargetJsonsFromZip,
     extractReferencedMediaFromZip,
     parseImportInputs,
+    parseAiTagPack,
     BUILTIN_CATEGORIES,
     UNCATEGORIZED_META,
     categoriesToMask,

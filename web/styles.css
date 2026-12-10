@@ -1440,6 +1440,69 @@ html.theme-transitioning .liquid-glass {
   gap: 8px;
 }
 
+.new-cat-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.ai-tags-panel {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-tags-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-tags-top-btn {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.ai-tags-textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 68px;
+  max-height: 160px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--col);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.14s ease;
+}
+
+@media (min-width: 700px) {
+  .ai-tags-textarea {
+    background: var(--col-desk);
+  }
+}
+
+.ai-tags-textarea:focus {
+  border-color: var(--text);
+}
+
+.ai-tags-status {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .new-cat-fields {
   display: flex;
   flex-direction: column;

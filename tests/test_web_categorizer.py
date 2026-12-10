@@ -102,6 +102,10 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     assert 'const STORE_COLLECTIONS = "collections";' in app_js
     save_fn = app_js.split("async function savePostsToDb", 1)[1].split("async function saveCollectionToDb", 1)[0]
     assert "STORE_COLLECTIONS" not in save_fn
+    save_col_fn = app_js.split("async function saveCollectionToDb", 1)[1].split("async function deleteCollectionFromDb", 1)[0]
+    assert 'kind: "codes"' in save_col_fn and "codes: Array.isArray(col.codes)" in save_col_fn
+    load_fn = app_js.split("async function loadPostsFromDb", 1)[1].split("async function clearDb", 1)[0]
+    assert 'c.kind === "codes" && Array.isArray(c.codes)' in load_fn
     clear_fn = app_js.split("async function clearDb", 1)[1].split("function hydrateSearchIndex", 1)[0]
     assert "STORE_COLLECTIONS" in clear_fn and ".clear()" in clear_fn
 
@@ -116,3 +120,139 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
         non_comment = "\n".join(line for line in src.splitlines() if not line.strip().startswith("//"))
         assert ".innerHTML" not in non_comment
         assert "document.write(" not in non_comment
+
+
+def test_web_categorizer_precision_blacklist_and_high_purity_recall() -> None:
+    """Verify #124 audit precision prescription: 0 false positives on blacklisted noise & accurate high-purity hits."""
+    script = r"""
+const P = require("./web/parser.js");
+
+const falsePositiveGuards = {
+  stageCamLens: P.classifyPostCategories({ text: "爱豆这场舞台直拍镜头真的绝了，微信翻转镜头也好好笑" }),
+  hkDaily: P.classifyPostCategories({ text: "今天在香港街头听路人聊天觉得好有意思" }),
+  taipeiMeme: P.classifyPostCategories({ text: "台湾台北街头的宣传车迷因笑死我" }),
+  nyIdolSchedule: P.classifyPostCategories({ text: "她飞纽约参加活动路透也太美了吧" }),
+  bossEfficiency: P.classifyPostCategories({ text: "和领导一起上厕所聊聊工作效率真是离谱" }),
+  idolWishlist: P.classifyPostCategories({ text: "她把人生愿望清单念了一遍好感动" }),
+  videoScript: P.classifyPostCategories({ text: "刷了半天原来这就是脚本摆拍啊" }),
+  haidilaoIdol: P.classifyPostCategories({ text: "在海底捞吃火锅偶遇爱豆是什么体验" }),
+  bbqOwner: P.classifyPostCategories({ text: "楼下烧烤摊摊主查出肺癌真的唏嘘" }),
+  buildingWorker: P.classifyPostCategories({ text: "工地建筑工人这么辛苦却没人关心" }),
+  ipadEating: P.classifyPostCategories({ text: "小朋友吃东西的时候不要老盯着 iPad 看" }),
+  novelMetaphor: P.classifyPostCategories({ text: "现实永远比小说更抓马更魔幻" }),
+  twoWeakConspiracy: P.classifyPostCategories({ text: "工作压力大，今天和同事聊了两句" }),
+  recruitWeakOnly: P.classifyPostCategories({ text: "门口贴了张招聘女修理工的告示" }),
+  highCognitionMeme: P.classifyPostCategories({ text: "网友又开始说这是高认知行为了笑死" }),
+};
+
+const recallHits = {
+  threeWeakCareer: P.classifyPostCategories({ text: "在公司上班天天和同事一起打工牛马" }),
+  gptTech: P.classifyPostCategories({ text: "用 GPT 写了个远程控制脚本太顺手了" }),
+  vibeCodingTech: P.classifyPostCategories({ text: "周末试了 vibe coding 做小工具" }),
+  appStoreTech: P.classifyPostCategories({ text: "新应用终于过审上架 App Store 了" }),
+  baoyanCareer: P.classifyPostCategories({ text: "分享一下今年保研夏令营的准备经验" }),
+  unemployedCareer: P.classifyPostCategories({ text: "大厂实习结束又遇到行业裁员失业焦虑" }),
+  icedAmericanoFood: P.classifyPostCategories({ text: "早上先来一杯冰美式续命再点外卖" }),
+  videoGameMedia: P.classifyPostCategories({ text: "周末在家打电子游戏通关了超爽" }),
+  photographerDesign: P.classifyPostCategories({ text: "这位摄影师的胶片人像配色方案太高级" }),
+  anxietyMind: P.classifyPostCategories({ text: "去做了心理咨询才发现这是躯体化与焦虑症" }),
+  travelGuide: P.classifyPostCategories({ text: "整理了一份超全的日本出境游旅游攻略和订酒店心得" }),
+};
+
+console.log(JSON.stringify({ falsePositiveGuards, recallHits }));
+"""
+    data = _run_node(script)
+    for k, cats in data["falsePositiveGuards"].items():
+        assert cats == ["uncategorized"], f"expected uncategorized for {k}, got {cats}"
+
+    hits = data["recallHits"]
+    assert "career" in hits["threeWeakCareer"]
+    assert "tech" in hits["gptTech"]
+    assert "tech" in hits["vibeCodingTech"]
+    assert "tech" in hits["appStoreTech"]
+    assert "career" in hits["baoyanCareer"]
+    assert "career" in hits["unemployedCareer"]
+    assert "food" in hits["icedAmericanoFood"]
+    assert "media" in hits["videoGameMedia"]
+    assert "design" in hits["photographerDesign"]
+    assert "mind" in hits["anxietyMind"]
+    assert "travel" in hits["travelGuide"]
+
+
+def test_web_ai_tag_pack_parser_and_import_inputs() -> None:
+    """Verify threads_memory_tags parsing (Markdown fences, URL code extraction, dedup) & parseImportInputs support."""
+    script = r"""
+const P = require("./web/parser.js");
+
+const fencedReply = [
+  "好的！我已按你的收藏整理成 2 个分类：",
+  "```json",
+  JSON.stringify({
+    threads_memory_tags: {
+      "K-pop 舞台": [
+        "C_CODE_1",
+        "https://www.threads.com/@aespa_fan/post/C_CODE_2?xmt=AQF",
+        "`C_CODE_1`",
+        "   ",
+      ],
+      "  超长分类名称测试一二三四五六七八九十零一二三四五  ": [
+        "https://www.threads.net/@campus_u/post/C_CODE_3",
+      ],
+      "空分类": [],
+    },
+  }, null, 2),
+  "```",
+  "直接复制粘贴导入即可！",
+].join("\n");
+
+const parsedFenced = P.parseAiTagPack(fencedReply);
+const parsedBad = P.parseAiTagPack("hello world without schema");
+const parsedEmpty = P.parseAiTagPack('{"threads_memory_tags": {"empty": []}}');
+
+// Verify parseImportInputs recognizes standalone ai-tags.json without altering existing post text
+const existing = [
+  { code: "C_CODE_1", username: "u1", text: "original untouched text", scopes: ["saved"], takenAt: 1700000000, mediaUris: [] },
+  { code: "C_CODE_2", username: "u2", text: "second post", scopes: ["saved"], takenAt: 1700000100, mediaUris: [] },
+  { code: "C_CODE_3", username: "u3", text: "third post", scopes: ["saved"], takenAt: 1700000200, mediaUris: [] },
+];
+const fakeAiFile = {
+  name: "ai-tags.json",
+  text: async () => fencedReply,
+};
+
+(async () => {
+  const imp = await P.parseImportInputs([fakeAiFile], existing);
+  // Also test O(1) Set searchPosts with kind=codes customMatchedMap + union with builtin
+  for (const p of imp.posts) {
+    p._cats = P.classifyPostCategories(p);
+    p._catMask = P.categoriesToMask(p._cats);
+  }
+  const customMap = new Map([["aitag:kpop", new Set(imp.aiTagCollections[0].codes)]]);
+  const hitCodes = P.searchPosts(imp.posts, "", "all", new Set(["aitag:kpop"]), customMap).map((p) => p.code);
+  console.log(JSON.stringify({
+    parsedFenced,
+    parsedBadOk: parsedBad.ok,
+    parsedEmptyOk: parsedEmpty.ok,
+    aiTagCount: imp.summary.aiTagCount,
+    aiTagFiles: imp.summary.aiTagFiles,
+    post1TextAfter: imp.posts.find((p) => p.code === "C_CODE_1").text,
+    hitCodes: hitCodes.sort(),
+  }));
+})();
+"""
+    data = _run_node(script)
+    pf = data["parsedFenced"]
+    assert pf["ok"] is True
+    assert len(pf["collections"]) == 2
+    assert pf["collections"][0]["name"] == "K-pop 舞台"
+    assert pf["collections"][0]["kind"] == "codes"
+    assert pf["collections"][0]["codes"] == ["C_CODE_1", "C_CODE_2"]
+    assert len(pf["collections"][1]["name"]) <= 24
+    assert pf["collections"][1]["codes"] == ["C_CODE_3"]
+    assert pf["totalCodes"] == 3
+    assert data["parsedBadOk"] is False
+    assert data["parsedEmptyOk"] is False
+    assert data["aiTagCount"] == 2
+    assert data["aiTagFiles"] == ["ai-tags.json"]
+    assert data["post1TextAfter"] == "original untouched text"
+    assert data["hitCodes"] == ["C_CODE_1", "C_CODE_2"]

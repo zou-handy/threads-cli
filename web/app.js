@@ -132,12 +132,25 @@
       activeTagsLabel: "已选分类",
       saveSearchAsCat: "存为分类",
       newCatBtn: "新建分类",
+      aiTagsBtn: "AI 分类包",
       authorMonthBtn: "作者 / 年月 ↗",
       clearCatsBtn: "清空",
+      newCatHint: "想按追星 / 校园 / 某城市整理？输入空格分隔关键词即可建专属分类",
       newCatNamePh: "分类名（如：日本旅行）",
       newCatTermsPh: "关键词（空格分隔，如：东京 大阪 机票）",
       cancelBtn: "取消",
       saveCatBtn: "保存",
+      aiTagsCopyPromptBtn: "复制 AI 分类指令",
+      aiTagsPickFileBtn: "选 JSON 文件",
+      aiTagsTextareaPh: "直接粘贴 AI 返回的 JSON（支持自动剥离 ```json 围栏与前后客套话）",
+      aiTagsImportBtn: "导入分类",
+      aiTagsPromptText:
+        "请帮我整理附件里的 Threads 收藏导出文件（.md 或 .json），把帖子按主题归纳成 4–10 个清晰简洁的分类（每个分类名不超过 12 个字）。\n说明：导出的 .md 文件里每条帖子都有 `- Code: `...`` 唯一短码，请直接引用该短码（也可填完整 Threads 帖子链接）。\n请严格返回以下 JSON 格式（不要改动顶层键名）：\n{\"threads_memory_tags\":{\"分类名\":[\"短码1\",\"短码2\"]}}",
+      aiTagsPromptCopied: "已复制 AI 分类指令，直接发给外部 AI 即可",
+      aiTagsPromptCopyFail: "剪贴板受限，请手动在下方粘贴 AI 返回的 JSON",
+      aiTagsEmptyInput: "请先粘贴 AI 返回的 JSON，或点上方「选 JSON 文件」",
+      aiTagsInvalid: "未识别到有效的 threads_memory_tags 分类包，请检查 JSON 格式",
+      aiTagsImportedToast: (cats, covered) => `已导入 ${cats} 个 AI 分类（覆盖 ${covered} 条记忆）`,
       catPreviewCount: (n) => `匹配 ${n} 条`,
       catNameRequired: "请填写分类名和至少一个关键词。",
       catSavedToast: (name, n) => `已保存分类「${name}」（匹配 ${n} 条）`,
@@ -300,12 +313,26 @@
       activeTagsLabel: "Active filters",
       saveSearchAsCat: "Save as Category",
       newCatBtn: "New Category",
+      aiTagsBtn: "AI Tags",
       authorMonthBtn: "Authors / Months ↗",
       clearCatsBtn: "Clear",
+      newCatHint: "Organizing fandom, campus, or a city? Enter space-separated keywords.",
       newCatNamePh: "Name (e.g. Japan Trip)",
       newCatTermsPh: "Keywords (space-separated, OR match)",
       cancelBtn: "Cancel",
       saveCatBtn: "Save",
+      aiTagsCopyPromptBtn: "Copy AI Prompt",
+      aiTagsPickFileBtn: "Pick JSON",
+      aiTagsTextareaPh: "Paste AI reply JSON directly (auto-strips ```json fences & prose)",
+      aiTagsImportBtn: "Import Tags",
+      aiTagsPromptText:
+        "Please organize the attached Threads archive export (.md or .json) into 4–10 concise topic categories (each name under 24 characters).\nNote: Each post in the exported .md includes its unique `- Code: `...`` identifier — reference those codes (or full Threads post URLs).\nReturn valid JSON using this exact top-level schema:\n{\"threads_memory_tags\":{\"Category Name\":[\"code1\",\"code2\"]}}",
+      aiTagsPromptCopied: "Copied AI tagging prompt — paste it to your AI tool",
+      aiTagsPromptCopyFail: "Clipboard blocked — paste AI JSON below or pick a .json file",
+      aiTagsEmptyInput: "Paste AI reply JSON first, or pick a .json file above.",
+      aiTagsInvalid: "No valid threads_memory_tags pack found. Check the JSON format.",
+      aiTagsImportedToast: (cats, covered) =>
+        `Imported ${cats} AI ${cats === 1 ? "category" : "categories"} (covering ${covered} ${covered === 1 ? "memory" : "memories"})`,
       catPreviewCount: (n) => `${n} ${n === 1 ? "match" : "matches"}`,
       catNameRequired: "Enter both a category name and at least one keyword.",
       catSavedToast: (name, n) => `Saved category "${name}" (${n} ${n === 1 ? "match" : "matches"})`,
@@ -413,6 +440,8 @@
     selectedCats: new Set(),
     filterOpen: false,
     newCatOpen: false,
+    newCatFromSearch: false,
+    aiTagsOpen: false,
     viewMode: "timeline", // "timeline" | "deck"
     deckIndex: 0,
     renderedCount: 0,
@@ -492,6 +521,7 @@
     filterDrawerPanel: document.getElementById("filter-drawer-panel"),
     categoryChipRail: document.getElementById("category-chip-rail"),
     newCatToggleBtn: document.getElementById("new-cat-toggle-btn"),
+    aiTagsToggleBtn: document.getElementById("ai-tags-toggle-btn"),
     openTimejumpToolBtn: document.getElementById("open-timejump-tool-btn"),
     clearCatsBtn: document.getElementById("clear-cats-btn"),
     newCatForm: document.getElementById("new-cat-form"),
@@ -500,6 +530,14 @@
     newCatPreview: document.getElementById("new-cat-preview"),
     newCatCancel: document.getElementById("new-cat-cancel"),
     newCatSubmit: document.getElementById("new-cat-submit"),
+    aiTagsPanel: document.getElementById("ai-tags-panel"),
+    aiTagsCopyBtn: document.getElementById("ai-tags-copy-btn"),
+    aiTagsPickBtn: document.getElementById("ai-tags-pick-btn"),
+    aiTagsFileInput: document.getElementById("ai-tags-file-input"),
+    aiTagsTextarea: document.getElementById("ai-tags-textarea"),
+    aiTagsStatus: document.getElementById("ai-tags-status"),
+    aiTagsCancel: document.getElementById("ai-tags-cancel"),
+    aiTagsSubmit: document.getElementById("ai-tags-submit"),
     activeTagsBar: document.getElementById("active-tags-bar"),
     memoryDeck: document.getElementById("memory-deck"),
     deckCounter: document.getElementById("deck-counter"),
@@ -1474,12 +1512,24 @@
     }
     await new Promise((resolve, reject) => {
       const tx = db.transaction([STORE_COLLECTIONS], "readwrite");
-      tx.objectStore(STORE_COLLECTIONS).put({
-        id: col.id,
-        name: col.name,
-        terms: Array.isArray(col.terms) ? col.terms : [],
-        createdAt: col.createdAt || Date.now(),
-      });
+      const record =
+        col.kind === "codes"
+          ? {
+              id: col.id,
+              name: col.name,
+              kind: "codes",
+              codes: Array.isArray(col.codes) ? col.codes : [],
+              createdAt: col.createdAt || Date.now(),
+              updatedAt: col.updatedAt || col.createdAt || Date.now(),
+            }
+          : {
+              id: col.id,
+              name: col.name,
+              kind: "terms",
+              terms: Array.isArray(col.terms) ? col.terms : [],
+              createdAt: col.createdAt || Date.now(),
+            };
+      tx.objectStore(STORE_COLLECTIONS).put(record);
       tx.oncomplete = () => {
         db.close();
         resolve();
@@ -1540,8 +1590,19 @@
         const collections =
           colReq && Array.isArray(colReq.result)
             ? colReq.result
-                .filter((c) => c && c.id && c.name && Array.isArray(c.terms))
-                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+                .filter(
+                  (c) =>
+                    c &&
+                    c.id &&
+                    c.name &&
+                    ((c.kind === "codes" && Array.isArray(c.codes)) || Array.isArray(c.terms))
+                )
+                .map((c) =>
+                  c.kind === "codes"
+                    ? { ...c, kind: "codes", codes: c.codes }
+                    : { ...c, kind: "terms", terms: c.terms }
+                )
+                .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))
             : [];
         resolve({ posts, summary, mediaBlobs, collections });
       };
@@ -1593,10 +1654,20 @@
     for (let c = 0; c < state.customCollections.length; c++) {
       const col = state.customCollections[c];
       const matched = new Set();
-      for (let i = 0; i < state.posts.length; i++) {
-        const p = state.posts[i];
-        if (Parser.matchCustomCollection(p, col.terms)) {
-          matched.add(p.code);
+      if (col.kind === "codes") {
+        const codeSet = new Set(Array.isArray(col.codes) ? col.codes : []);
+        if (codeSet.size > 0) {
+          for (let i = 0; i < state.posts.length; i++) {
+            const code = state.posts[i].code;
+            if (codeSet.has(code)) matched.add(code);
+          }
+        }
+      } else {
+        for (let i = 0; i < state.posts.length; i++) {
+          const p = state.posts[i];
+          if (Parser.matchCustomCollection(p, col.terms)) {
+            matched.add(p.code);
+          }
         }
       }
       map.set(col.id, matched);
@@ -2080,8 +2151,13 @@
     const seq = ++filterAnimSeq;
     state.filterOpen = false;
     state.newCatOpen = false;
+    state.newCatFromSearch = false;
+    state.aiTagsOpen = false;
     if (els.newCatForm) els.newCatForm.classList.add("hidden");
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "false");
+    if (els.aiTagsPanel) els.aiTagsPanel.classList.add("hidden");
+    if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "false");
+    if (els.aiTagsStatus) els.aiTagsStatus.textContent = "";
     if (els.filterToggleBtn) els.filterToggleBtn.setAttribute("aria-expanded", "false");
 
     const wrap = els.filterDrawerWrap;
@@ -2162,9 +2238,11 @@
     els.newCatPreview.textContent = t("catPreviewCount")(count);
   }
 
-  function openNewCatForm(prefillName, prefillTerms) {
+  function openNewCatForm(prefillName, prefillTerms, fromSearch) {
     if (!state.filterOpen) openFilterDrawer();
+    if (state.aiTagsOpen) closeAiTagsPanel(false);
     state.newCatOpen = true;
+    state.newCatFromSearch = Boolean(fromSearch);
     if (els.newCatForm) els.newCatForm.classList.remove("hidden");
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "true");
     if (typeof prefillName === "string" && els.newCatName) els.newCatName.value = prefillName.slice(0, 24);
@@ -2184,6 +2262,7 @@
 
   function closeNewCatForm(restoreFocus) {
     state.newCatOpen = false;
+    state.newCatFromSearch = false;
     if (els.newCatForm) els.newCatForm.classList.add("hidden");
     if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "false");
     if (els.newCatName) els.newCatName.value = "";
@@ -2191,6 +2270,176 @@
     if (els.newCatPreview) els.newCatPreview.textContent = "";
     if (restoreFocus && els.newCatToggleBtn && state.filterOpen) {
       els.newCatToggleBtn.focus({ preventScroll: true });
+    }
+  }
+
+  function openAiTagsPanel() {
+    if (!state.filterOpen) openFilterDrawer();
+    if (state.newCatOpen) closeNewCatForm(false);
+    state.aiTagsOpen = true;
+    if (els.aiTagsPanel) els.aiTagsPanel.classList.remove("hidden");
+    if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "true");
+    if (els.aiTagsStatus) els.aiTagsStatus.textContent = "";
+    if (els.filterDrawerWrap && state.filterOpen) {
+      els.filterDrawerWrap.style.height = "auto";
+      els.filterDrawerWrap.style.overflow = "visible";
+    }
+    if (els.aiTagsTextarea) {
+      requestAnimationFrame(() => {
+        els.aiTagsTextarea.focus();
+      });
+    }
+  }
+
+  function closeAiTagsPanel(restoreFocus) {
+    state.aiTagsOpen = false;
+    if (els.aiTagsPanel) els.aiTagsPanel.classList.add("hidden");
+    if (els.aiTagsToggleBtn) els.aiTagsToggleBtn.setAttribute("aria-expanded", "false");
+    if (els.aiTagsTextarea) els.aiTagsTextarea.value = "";
+    if (els.aiTagsStatus) els.aiTagsStatus.textContent = "";
+    if (restoreFocus && els.aiTagsToggleBtn && state.filterOpen) {
+      els.aiTagsToggleBtn.focus({ preventScroll: true });
+    }
+  }
+
+  async function copyAiTagPrompt() {
+    const prompt = t("aiTagsPromptText");
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await Promise.race([
+          navigator.clipboard.writeText(prompt),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("clipboard timeout")), 450)),
+        ]);
+        copied = true;
+      } catch (_) {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = prompt;
+        ta.setAttribute("readonly", "");
+        ta.className = "sr-only";
+        document.body.appendChild(ta);
+        ta.focus({ preventScroll: true });
+        ta.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (_) {
+        copied = false;
+      }
+    }
+    const msg = copied ? t("aiTagsPromptCopied") : t("aiTagsPromptCopyFail");
+    if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+    showToast(msg);
+  }
+
+  async function applyAiTagCollections(incomingCols, options) {
+    if (!Array.isArray(incomingCols) || incomingCols.length === 0) return { imported: 0, covered: 0 };
+    const opts = options || {};
+    const now = Date.now();
+    const touchedIds = [];
+
+    for (let i = 0; i < incomingCols.length; i++) {
+      const inc = incomingCols[i];
+      const normKey = String(inc.name || "").trim().toLowerCase();
+      if (!normKey || !Array.isArray(inc.codes) || inc.codes.length === 0) continue;
+
+      const existingIdx = state.customCollections.findIndex(
+        (c) => c.kind === "codes" && String(c.name || "").trim().toLowerCase() === normKey
+      );
+      let col;
+      if (existingIdx !== -1) {
+        col = {
+          ...state.customCollections[existingIdx],
+          name: inc.name,
+          kind: "codes",
+          codes: [...inc.codes],
+          updatedAt: now,
+        };
+        state.customCollections.splice(existingIdx, 1);
+        state.customCollections.unshift(col);
+      } else {
+        col = {
+          id: `aitag:${now.toString(36)}-${i.toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          name: inc.name,
+          kind: "codes",
+          codes: [...inc.codes],
+          createdAt: now,
+        };
+        state.customCollections.unshift(col);
+      }
+      touchedIds.push(col.id);
+      await saveCollectionToDb(col);
+    }
+
+    rebuildCustomCollectionCache();
+    const coveredSet = new Set();
+    for (let i = 0; i < touchedIds.length; i++) {
+      const cid = touchedIds[i];
+      state.selectedCats.add(cid);
+      const matched = state.customMatchedMap.get(cid);
+      if (matched) {
+        for (const code of matched) coveredSet.add(code);
+      }
+    }
+
+    if (opts.openDrawer !== false && state.posts.length > 0 && !state.filterOpen) {
+      openFilterDrawer();
+    }
+    if (state.aiTagsOpen) closeAiTagsPanel(false);
+    renderCategoryChips(true);
+    if (els.categoryChipRail) els.categoryChipRail.scrollLeft = 0;
+    renderActiveTagsBar();
+    runSearch();
+
+    return { imported: touchedIds.length, covered: coveredSet.size };
+  }
+
+  async function submitAiTagsForm(ev) {
+    if (ev) ev.preventDefault();
+    const raw = String(els.aiTagsTextarea ? els.aiTagsTextarea.value : "").trim();
+    if (!raw) {
+      const msg = t("aiTagsEmptyInput");
+      if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+      showToast(msg);
+      if (els.aiTagsTextarea) els.aiTagsTextarea.focus();
+      return;
+    }
+    const parsed = Parser.parseAiTagPack(raw);
+    if (!parsed.ok) {
+      const msg = t("aiTagsInvalid");
+      if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+      showToast(msg);
+      if (els.aiTagsTextarea) els.aiTagsTextarea.focus();
+      return;
+    }
+    const { imported, covered } = await applyAiTagCollections(parsed.collections, { openDrawer: true });
+    showToast(t("aiTagsImportedToast")(imported, covered));
+  }
+
+  async function handleAiTagsJsonFile(fileList) {
+    const file = fileList && fileList[0];
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      const parsed = Parser.parseAiTagPack(txt);
+      if (!parsed.ok) {
+        const msg = t("aiTagsInvalid");
+        if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+        showToast(msg);
+        return;
+      }
+      const { imported, covered } = await applyAiTagCollections(parsed.collections, { openDrawer: true });
+      showToast(t("aiTagsImportedToast")(imported, covered));
+    } catch (_) {
+      const msg = t("aiTagsInvalid");
+      if (els.aiTagsStatus) els.aiTagsStatus.textContent = msg;
+      showToast(msg);
+    } finally {
+      if (els.aiTagsFileInput) els.aiTagsFileInput.value = "";
     }
   }
 
@@ -2208,6 +2457,7 @@
     const col = {
       id: `custom:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       name,
+      kind: "terms",
       terms,
       createdAt: Date.now(),
     };
@@ -2215,9 +2465,9 @@
     rebuildCustomCollectionCache();
     await saveCollectionToDb(col);
 
-    // Select the newly saved collection; if it came directly from the active search query, clear query so the chip owns the filter
+    // #119-1: when saving from search bar (+ 存为分类), always clear stale query even if user broadened keywords
     const currentQ = String(state.query || "").trim();
-    if (currentQ && Parser.parseCategoryTerms(currentQ).join(" ") === terms.join(" ")) {
+    if (state.newCatFromSearch || (currentQ && Parser.parseCategoryTerms(currentQ).join(" ") === terms.join(" "))) {
       state.query = "";
       els.searchInput.value = "";
       els.clearQueryBtn.classList.add("hidden");
@@ -2234,6 +2484,12 @@
   async function deleteCustomCollection(colId) {
     const idx = state.customCollections.findIndex((c) => c.id === colId);
     if (idx === -1) return;
+    // #119-2: preserve keyboard focus inside chip rail before re-rendering removes the clicked delete button
+    const rail = els.categoryChipRail;
+    const focusInRail = Boolean(rail && document.activeElement && rail.contains(document.activeElement));
+    const prevChips = rail ? Array.from(rail.querySelectorAll(".cat-chip")) : [];
+    const removedChipIdx = prevChips.findIndex((b) => b.getAttribute("data-cat-id") === colId);
+
     const removed = state.customCollections[idx];
     state.customCollections.splice(idx, 1);
     state.selectedCats.delete(colId);
@@ -2242,6 +2498,18 @@
     renderCategoryChips(true);
     renderActiveTagsBar();
     runSearch();
+    if (focusInRail || document.activeElement === document.body) {
+      const nextChips = rail ? Array.from(rail.querySelectorAll(".cat-chip")) : [];
+      const target =
+        (removedChipIdx >= 0 && (nextChips[removedChipIdx] || nextChips[removedChipIdx - 1])) ||
+        nextChips[0] ||
+        els.filterToggleBtn;
+      if (target && typeof target.focus === "function") {
+        try {
+          target.focus({ preventScroll: true });
+        } catch (_) {}
+      }
+    }
     showToast(t("catDeletedToast")(removed.name));
   }
 
@@ -2325,6 +2593,7 @@
     if (state.isComposing) return true;
     if (state.timeJumpOpen) return true;
     if (state.newCatOpen) return true;
+    if (state.aiTagsOpen) return true;
     if (state.viewMode === "deck") return true;
     if (els.onboardingDialog && els.onboardingDialog.open) return true;
     if (els.dataDialog && els.dataDialog.open) return true;
@@ -3397,12 +3666,15 @@
     setStatusMessage(t("parsing"));
 
     try {
-      const { posts, summary, mediaBlobs } = await Parser.parseImportInputs(files, state.posts, (stage) => {
+      const { posts, summary, mediaBlobs, aiTagCollections } = await Parser.parseImportInputs(files, state.posts, (stage) => {
         if (mySeq === state.importSeq) setImportProgressStage(stage);
       });
       if (mySeq !== state.importSeq) return; // SPT 22.3 stale import isolation
 
-      if (summary.filesProcessed.length === 0) {
+      const hasArchiveFiles = summary.filesProcessed.length > 0;
+      const hasAiTags = Array.isArray(aiTagCollections) && aiTagCollections.length > 0;
+
+      if (!hasArchiveFiles && !hasAiTags) {
         setImportProgressStage(null);
         const emptyMsg = t("importEmpty");
         setStatusMessage(emptyMsg);
@@ -3411,16 +3683,30 @@
       }
 
       setImportProgressStage("save");
-      if (mediaBlobs && mediaBlobs.size > 0) {
-        registerMediaBlobs(mediaBlobs);
+      if (hasArchiveFiles) {
+        if (mediaBlobs && mediaBlobs.size > 0) {
+          registerMediaBlobs(mediaBlobs);
+        }
+        onArchiveLoaded(posts, summary);
+        await savePostsToDb(state.posts, summary, mediaBlobs);
+        if (mySeq !== state.importSeq) return;
       }
-      onArchiveLoaded(posts, summary);
-      await savePostsToDb(state.posts, summary, mediaBlobs);
-      if (mySeq !== state.importSeq) return;
+
+      let aiRes = { imported: 0, covered: 0 };
+      if (hasAiTags) {
+        aiRes = await applyAiTagCollections(aiTagCollections, { openDrawer: true });
+        if (mySeq !== state.importSeq) return;
+      }
 
       setImportProgressStage("done");
-      setStatusMessage(t("importDone")(summary));
-      showToast(t("importToast")(summary));
+      if (hasArchiveFiles) {
+        setStatusMessage(t("importDone")(summary));
+        showToast(hasAiTags ? t("aiTagsImportedToast")(aiRes.imported, aiRes.covered) : t("importToast")(summary));
+      } else {
+        const aiMsg = t("aiTagsImportedToast")(aiRes.imported, aiRes.covered);
+        setStatusMessage(aiMsg);
+        showToast(aiMsg);
+      }
       setTimeout(() => {
         if (mySeq === state.importSeq) setImportProgressStage(null);
       }, 900);
@@ -3624,14 +3910,33 @@
     els.saveSearchCatBtn.addEventListener("click", () => {
       const q = String(state.query || "").trim();
       if (!q) return;
-      openNewCatForm(q, q);
+      openNewCatForm(q, q, true);
     });
   }
   if (els.newCatToggleBtn) {
     els.newCatToggleBtn.addEventListener("click", () => {
       if (state.newCatOpen) closeNewCatForm(false);
-      else openNewCatForm("", "");
+      else openNewCatForm("", "", false);
     });
+  }
+  if (els.aiTagsToggleBtn) {
+    els.aiTagsToggleBtn.addEventListener("click", () => {
+      if (state.aiTagsOpen) closeAiTagsPanel(false);
+      else openAiTagsPanel();
+    });
+  }
+  if (els.aiTagsCopyBtn) {
+    els.aiTagsCopyBtn.addEventListener("click", copyAiTagPrompt);
+  }
+  if (els.aiTagsPickBtn && els.aiTagsFileInput) {
+    els.aiTagsPickBtn.addEventListener("click", () => els.aiTagsFileInput.click());
+    els.aiTagsFileInput.addEventListener("change", (ev) => handleAiTagsJsonFile(ev.target.files));
+  }
+  if (els.aiTagsPanel) {
+    els.aiTagsPanel.addEventListener("submit", submitAiTagsForm);
+  }
+  if (els.aiTagsCancel) {
+    els.aiTagsCancel.addEventListener("click", () => closeAiTagsPanel(true));
   }
   if (els.openTimejumpToolBtn) {
     els.openTimejumpToolBtn.addEventListener("click", () => {
@@ -3759,6 +4064,12 @@
     if (ev.key === "Escape" && state.newCatOpen) {
       ev.preventDefault();
       closeNewCatForm(true);
+      return;
+    }
+
+    if (ev.key === "Escape" && state.aiTagsOpen) {
+      ev.preventDefault();
+      closeAiTagsPanel(true);
       return;
     }
 
@@ -3947,8 +4258,15 @@
       timeJumpOpen: state.timeJumpOpen,
       filterOpen: state.filterOpen,
       newCatOpen: state.newCatOpen,
+      aiTagsOpen: state.aiTagsOpen,
       selectedCats: Array.from(state.selectedCats),
       customCollectionsCount: state.customCollections.length,
+      customCollections: state.customCollections.map((c) => ({
+        id: c.id,
+        name: c.name,
+        kind: c.kind || "terms",
+        size: c.kind === "codes" ? (c.codes || []).length : (c.terms || []).length,
+      })),
       activeTagsVisible: Boolean(els.activeTagsBar && !els.activeTagsBar.classList.contains("hidden")),
       onboardingOpen: !!(els.onboardingDialog && els.onboardingDialog.open),
       onboardingStep: state.obStep,
