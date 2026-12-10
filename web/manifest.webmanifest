@@ -1,6 +1,6 @@
 {
-  "name": "Threads 离线搜藏 · threads-cli",
-  "short_name": "Threads 搜藏",
+  "name": "Threads 记忆",
+  "short_name": "Threads 记忆",
   "description": "100% 离线本地解析与检索你的 Meta Threads 导出归档",
   "start_url": "./",
   "scope": "./",

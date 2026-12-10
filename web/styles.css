@@ -2765,10 +2765,15 @@ mark {
   margin: 0;
 }
 
+.footer-cli {
+  margin-top: 6px;
+}
+
 .footer-link {
   color: var(--text-2);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .footer-link:hover {

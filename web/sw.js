@@ -1,7 +1,7 @@
 /* Offline shell Service Worker for threads-cli (strictly same-origin GET, network-first with cache fallback). */
 "use strict";
 
-const CACHE_NAME = "threads-cli-shell-v5";
+const CACHE_NAME = "threads-cli-shell-v6";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
