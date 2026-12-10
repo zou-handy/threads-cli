@@ -22,6 +22,15 @@ from ..output import (
     structured_output_options,
     write_or_echo,
 )
+from ..semantic import (
+    DEFAULT_BATCH_SIZE,
+    DEFAULT_EMBED_PROVIDER,
+    DEFAULT_RERANK_CANDIDATES,
+    SUPPORTED_EMBED_PROVIDERS,
+    EmbeddingClient,
+    RerankClient,
+    semantic_search_posts,
+)
 from ..serialization import groups_to_markdown
 
 _SUPPORTED_SYNC_SCOPES = ("saved", "liked")
@@ -193,6 +202,77 @@ def sync_command(
 )
 @click.option("--author", type=str, default=None, help="Filter by exact author handle (with or without @).")
 @click.option("--limit", type=int, default=20, show_default=True, help="Maximum archived posts to return.")
+@click.option(
+    "--semantic",
+    is_flag=True,
+    help="Use cached embedding cosine similarity search (opt-in network for query & uncached posts).",
+)
+@click.option(
+    "--rerank",
+    is_flag=True,
+    help="Enable stage-2 POST /rerank cross-encoder reranking (requires --semantic).",
+)
+@click.option(
+    "--top-k",
+    "top_k",
+    type=int,
+    default=None,
+    help="Maximum semantic results to return (defaults to --limit when --semantic is enabled).",
+)
+@click.option(
+    "--rerank-candidates",
+    "rerank_candidates",
+    type=int,
+    default=DEFAULT_RERANK_CANDIDATES,
+    show_default=True,
+    help="Number of coarse cosine candidates sent to the reranker when --rerank is set.",
+)
+@click.option(
+    "--provider",
+    type=click.Choice(SUPPORTED_EMBED_PROVIDERS, case_sensitive=False),
+    default=DEFAULT_EMBED_PROVIDER,
+    show_default=True,
+    help="Embedding provider for --semantic (gemini, openai, siliconflow, ollama).",
+)
+@click.option("--model", type=str, default=None, help="Override embedding model name for --semantic.")
+@click.option(
+    "--base-url",
+    "base_url",
+    type=str,
+    default=None,
+    help="Override embedding API base URL for --semantic.",
+)
+@click.option(
+    "--rerank-url",
+    "rerank_url",
+    type=str,
+    default=None,
+    help="Override POST /rerank endpoint URL (SiliconFlow, Jina, Cohere, etc.).",
+)
+@click.option(
+    "--rerank-model",
+    "rerank_model",
+    type=str,
+    default=None,
+    help="Override rerank model name (default BAAI/bge-reranker-v2-m3).",
+)
+@click.option(
+    "--rerank-key",
+    "rerank_key",
+    type=str,
+    default=None,
+    help="Optional rerank API key (prefer RERANK_API_KEY env var to avoid shell history exposure).",
+)
+@click.option(
+    "--batch-size",
+    "batch_size",
+    type=int,
+    default=DEFAULT_BATCH_SIZE,
+    show_default=True,
+    help="Texts per embedding API batch request when filling SQLite vector cache.",
+)
+@click.option("--dimensions", type=int, default=None, help="Optional embedding dimensionality override.")
+@click.option("--proxy", type=str, default="", help="Optional HTTP/SOCKS proxy URL for --semantic.")
 @click.option("--db", "db_path", type=str, default=None, help="Override archive.db path.")
 @structured_output_options(include_md=True, include_compact=True)
 def find_command(
@@ -200,6 +280,19 @@ def find_command(
     scope: str,
     author: str | None,
     limit: int,
+    semantic: bool,
+    rerank: bool,
+    top_k: int | None,
+    rerank_candidates: int,
+    provider: str,
+    model: str | None,
+    base_url: str | None,
+    rerank_url: str | None,
+    rerank_model: str | None,
+    rerank_key: str | None,
+    batch_size: int,
+    dimensions: int | None,
+    proxy: str,
     db_path: str | None,
     as_json: bool,
     as_yaml: bool,
@@ -207,7 +300,18 @@ def find_command(
     compact: bool,
     out_path: str | None,
 ) -> None:
-    """Search local archived posts offline in milliseconds via SQLite FTS5 (0 network requests)."""
+    """Search local archived posts offline via FTS5, or semantically via `--semantic [--rerank]`."""
+    if rerank and not semantic:
+        raise InvalidInputError("--rerank requires --semantic.")
+    if semantic and not query.strip():
+        raise InvalidInputError("Semantic search requires a non-empty query.")
+
+    eff_top_k = top_k if top_k is not None else limit
+    if semantic and eff_top_k <= 0:
+        raise InvalidInputError("--top-k must be a positive integer.")
+    if semantic and rerank_candidates <= 0:
+        raise InvalidInputError("--rerank-candidates must be a positive integer.")
+
     cfg = load_config()
     target_db = get_archive_db_path(db_path)
     cfg_default = str(cfg["display"].get("output", "auto"))
@@ -227,13 +331,55 @@ def find_command(
         )
         return
 
-    with ArchiveStore(target_db) as store:
-        groups, records = store.search_as_groups(
-            query,
-            scope=scope.strip().lower(),
-            author=author,
-            limit=limit,
+    eff_scope = scope.strip().lower()
+    sem_meta_note = ""
+    if semantic:
+        embedder = EmbeddingClient(
+            provider=provider,
+            model=model,
+            base_url=base_url,
+            dimensions=dimensions,
+            timeout=max(30, int(cfg["rateLimit"]["timeout"])),
+            proxy=proxy,
         )
+        reranker = (
+            RerankClient(
+                url=rerank_url,
+                model=rerank_model,
+                api_key=rerank_key,
+                timeout=max(30, int(cfg["rateLimit"]["timeout"])),
+                proxy=proxy,
+            )
+            if rerank
+            else None
+        )
+        with ArchiveStore(target_db) as store:
+            sem_report = semantic_search_posts(
+                store,
+                embedder,
+                query,
+                scope=eff_scope,
+                author=author,
+                top_k=eff_top_k,
+                reranker=reranker,
+                rerank_candidates=rerank_candidates,
+                batch_size=batch_size,
+            )
+            records = sem_report.results
+            groups = store.records_to_groups(records)
+        rr_part = f" + rerank({sem_report.rerank_model})" if sem_report.reranked else ""
+        sem_meta_note = (
+            f"Semantic ({sem_report.provider}/{sem_report.model}{rr_part}, "
+            f"reused={sem_report.embeddings_reused}, computed={sem_report.embeddings_computed})"
+        )
+    else:
+        with ArchiveStore(target_db) as store:
+            groups, records = store.search_as_groups(
+                query,
+                scope=eff_scope,
+                author=author,
+                limit=limit,
+            )
 
     fmt = resolve_output_format(
         as_json=as_json,
@@ -244,8 +390,9 @@ def find_command(
     )
     if fmt in ("json", "yaml"):
         if eff_compact:
-            data: list[dict[str, Any]] = [
-                {
+            data: list[dict[str, Any]] = []
+            for r in records:
+                item: dict[str, Any] = {
                     "author": r["username"],
                     "code": r["code"],
                     "time": r["timestamp"],
@@ -254,8 +401,11 @@ def find_command(
                     "url": r["url"],
                     "scopes": r["scopes"],
                 }
-                for r in records
-            ]
+                if "semanticScore" in r:
+                    item["semanticScore"] = r["semanticScore"]
+                if "rerankScore" in r:
+                    item["rerankScore"] = r["rerankScore"]
+                data.append(item)
         else:
             data = records
         emit_data(
@@ -267,7 +417,12 @@ def find_command(
         return
 
     if fmt == "md":
-        rendered = groups_to_markdown(groups, heading=f"Threads Local Archive: {query or 'All'}")
+        heading = (
+            f"Threads Semantic Search: {query}"
+            if semantic
+            else f"Threads Local Archive: {query or 'All'}"
+        )
+        rendered = groups_to_markdown(groups, heading=heading)
         write_or_echo(
             rendered,
             out_path,
@@ -277,6 +432,37 @@ def find_command(
                 else ""
             ),
         )
+        return
+
+    if semantic:
+        console = Console()
+        if not records:
+            console.print(f"[dim]No semantic matches found for '{query}'.[/dim]")
+            return
+        table = Table(title=f"Semantic Search: {query} (scope={scope})", show_lines=True)
+        table.add_column("#", style="cyan", width=4)
+        table.add_column("Score", justify="right", style="green")
+        table.add_column("Author", style="bold")
+        table.add_column("Time", style="dim")
+        table.add_column("Text")
+        for idx, rec in enumerate(records, 1):
+            cos_s = rec.get("semanticScore")
+            rr_s = rec.get("rerankScore")
+            if rr_s is not None:
+                score_txt = f"rr={rr_s:.3f}\ncos={cos_s:.3f}" if cos_s is not None else f"rr={rr_s:.3f}"
+            else:
+                score_txt = f"cos={cos_s:.3f}" if cos_s is not None else "-"
+            table.add_row(str(idx), score_txt, f"@{rec['username']}", str(rec["timestamp"]), str(rec["text"]))
+        if out_path:
+            rendered_md = groups_to_markdown(groups, heading=f"Threads Semantic Search: {query}")
+            write_or_echo(
+                rendered_md,
+                out_path,
+                summary_note=f"[threads-cli] Wrote {len(groups)} items to {out_path}",
+            )
+        else:
+            console.print(table)
+            console.print(f"[dim]{sem_meta_note}[/dim]")
         return
 
     emit_groups_output(
@@ -319,6 +505,7 @@ def archive_stats(
             "totalPosts": 0,
             "scopes": {},
             "watermarks": {},
+            "embeddings": {},
         }
     else:
         with ArchiveStore(target_db) as store:
@@ -350,6 +537,10 @@ def archive_stats(
             wm = data["watermarks"].get(sc)
             wm_note = f" (last sync {wm['lastSyncAt']}, latest={wm['latestCode']})" if wm else ""
             lines.append(f"  - {sc}: {cnt}{wm_note}")
+    if data.get("embeddings"):
+        lines.append("Cached embeddings:")
+        for emb_model, emb_cnt in data["embeddings"].items():
+            lines.append(f"  - {emb_model}: {emb_cnt}")
     console.print(Panel("\n".join(lines), title="Threads Local Archive Stats", border_style="cyan"))
 
 

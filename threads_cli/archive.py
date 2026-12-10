@@ -14,6 +14,7 @@ import json
 import os
 import sqlite3
 import stat
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -66,6 +67,19 @@ CREATE TABLE IF NOT EXISTS sync_watermarks (
     last_added INTEGER NOT NULL DEFAULT 0,
     last_early_stopped INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS post_embeddings (
+    code TEXT NOT NULL REFERENCES posts(code) ON DELETE CASCADE,
+    model TEXT NOT NULL,
+    text_hash TEXT NOT NULL,
+    dim INTEGER NOT NULL,
+    vec_blob BLOB NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (code, model)
+);
+
+CREATE INDEX IF NOT EXISTS idx_post_embeddings_model
+    ON post_embeddings(model);
 
 CREATE VIRTUAL TABLE IF NOT EXISTS posts_fts USING fts5(
     code UNINDEXED,
@@ -458,22 +472,7 @@ class ArchiveStore:
         sql = " ".join(sql_parts)
         return self._conn.execute(sql, params).fetchall()
 
-    def search(
-        self,
-        query: str = "",
-        *,
-        scope: str = "all",
-        author: str | None = None,
-        limit: int = 20,
-        traditional_fallback: bool = True,
-    ) -> list[dict[str, Any]]:
-        """Offline millisecond search over local archive (hybrid FTS5 trigram + short-term LIKE)."""
-        rows = self._run_search_query(query, scope=scope, author=author, limit=limit)
-        if not rows and traditional_fallback and query.strip():
-            trad_q = to_traditional_hint(query.strip())
-            if trad_q != query.strip():
-                rows = self._run_search_query(trad_q, scope=scope, author=author, limit=limit)
-
+    def _rows_to_records(self, rows: list[sqlite3.Row]) -> list[dict[str, Any]]:
         codes = [str(r["code"]) for r in rows]
         scope_map = self._scopes_for_codes(codes)
         results: list[dict[str, Any]] = []
@@ -509,6 +508,147 @@ class ArchiveStore:
             results.append(item)
         return results
 
+    @staticmethod
+    def build_embed_text(record: dict[str, Any]) -> str:
+        """Build canonical text used for embedding & text_hash calculation."""
+        parts: list[str] = []
+        lead_text = str(record.get("text") or "").strip()
+        if lead_text:
+            parts.append(lead_text)
+        raw_items = record.get("threadItems")
+        if isinstance(raw_items, list):
+            for sub in raw_items:
+                if isinstance(sub, dict):
+                    sub_txt = str(sub.get("text") or "").strip()
+                    if sub_txt:
+                        parts.append(sub_txt)
+        return "\n".join(parts).strip()
+
+    @staticmethod
+    def records_to_groups(records: Sequence[dict[str, Any]]) -> list[ThreadGroup]:
+        """Convert serialized archive post dicts into ThreadGroup models."""
+        groups: list[ThreadGroup] = []
+        for rec in records:
+            media_objs = [
+                Media(url=str(m.get("url", "")), kind=str(m.get("type", "image")))
+                for m in rec.get("media", [])
+                if isinstance(m, dict) and m.get("url")
+            ]
+            lead = Post(
+                code=str(rec["code"]),
+                pk=str(rec["pk"]),
+                author=Author(
+                    username=str(rec["username"]),
+                    full_name=str(rec["fullName"]),
+                ),
+                text=str(rec["text"]),
+                timestamp=str(rec["timestamp"]),
+                url=str(rec["url"]),
+                metrics=Metrics(
+                    likes=int(rec["likes"]),
+                    replies=int(rec["replies"]),
+                    reposts=int(rec["reposts"]),
+                    quotes=int(rec["quotes"]),
+                ),
+                media=media_objs,
+            )
+            groups.append(ThreadGroup(items=[lead]))
+        return groups
+
+    def search(
+        self,
+        query: str = "",
+        *,
+        scope: str = "all",
+        author: str | None = None,
+        limit: int = 20,
+        traditional_fallback: bool = True,
+    ) -> list[dict[str, Any]]:
+        """Offline millisecond search over local archive (hybrid FTS5 trigram + short-term LIKE)."""
+        rows = self._run_search_query(query, scope=scope, author=author, limit=limit)
+        if not rows and traditional_fallback and query.strip():
+            trad_q = to_traditional_hint(query.strip())
+            if trad_q != query.strip():
+                rows = self._run_search_query(trad_q, scope=scope, author=author, limit=limit)
+        return self._rows_to_records(rows)
+
+    def list_posts_in_scope(
+        self,
+        *,
+        scope: str = "all",
+        author: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return all posts in scope (ordered newest-first) for embedding / semantic ops."""
+        rows = self._run_search_query("", scope=scope, author=author, limit=0)
+        return self._rows_to_records(rows)
+
+    def get_embeddings(
+        self,
+        model: str,
+        codes: Sequence[str] | None = None,
+    ) -> dict[str, tuple[str, int, bytes]]:
+        """Return cached embeddings ``{code: (text_hash, dim, vec_blob)}`` for ``model``."""
+        out: dict[str, tuple[str, int, bytes]] = {}
+        if codes is None:
+            rows = self._conn.execute(
+                "SELECT code, text_hash, dim, vec_blob FROM post_embeddings WHERE model = ?",
+                (model,),
+            ).fetchall()
+            for r in rows:
+                out[str(r["code"])] = (str(r["text_hash"]), int(r["dim"]), bytes(r["vec_blob"]))
+            return out
+
+        unique_codes = list(dict.fromkeys(codes))
+        if not unique_codes:
+            return out
+        chunk_size = 500
+        for start in range(0, len(unique_codes), chunk_size):
+            chunk = unique_codes[start : start + chunk_size]
+            placeholders = ",".join("?" for _ in chunk)
+            rows = self._conn.execute(
+                f"SELECT code, text_hash, dim, vec_blob FROM post_embeddings "
+                f"WHERE model = ? AND code IN ({placeholders})",
+                [model, *chunk],
+            ).fetchall()
+            for r in rows:
+                out[str(r["code"])] = (str(r["text_hash"]), int(r["dim"]), bytes(r["vec_blob"]))
+        return out
+
+    def upsert_embeddings(
+        self,
+        model: str,
+        rows: Sequence[tuple[str, str, int, bytes]],
+    ) -> int:
+        """Batch-upsert ``(code, text_hash, dim, vec_blob)`` rows for ``model`` in one transaction."""
+        if not rows:
+            return 0
+        now = _utc_now_iso()
+        params = [
+            (code, model, text_hash, int(dim), sqlite3.Binary(vec_blob), now)
+            for code, text_hash, dim, vec_blob in rows
+        ]
+        with self._conn:
+            self._conn.executemany(
+                """
+                INSERT INTO post_embeddings (code, model, text_hash, dim, vec_blob, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(code, model) DO UPDATE SET
+                    text_hash = excluded.text_hash,
+                    dim = excluded.dim,
+                    vec_blob = excluded.vec_blob,
+                    updated_at = excluded.updated_at
+                """,
+                params,
+            )
+        return len(params)
+
+    def embedding_counts(self) -> dict[str, int]:
+        """Return cached embedding row count per model."""
+        rows = self._conn.execute(
+            "SELECT model, COUNT(*) AS cnt FROM post_embeddings GROUP BY model ORDER BY model"
+        ).fetchall()
+        return {str(r["model"]): int(r["cnt"]) for r in rows}
+
     def search_as_groups(
         self,
         query: str = "",
@@ -519,33 +659,10 @@ class ArchiveStore:
     ) -> tuple[list[ThreadGroup], list[dict[str, Any]]]:
         """Search local archive returning both ThreadGroup models and serialized dicts."""
         records = self.search(query, scope=scope, author=author, limit=limit)
-        groups: list[ThreadGroup] = []
-        for rec in records:
-            media_objs = [
-                Media(url=str(m.get("url", "")), kind=str(m.get("type", "image")))
-                for m in rec.get("media", [])
-                if isinstance(m, dict) and m.get("url")
-            ]
-            lead = Post(
-                code=rec["code"],
-                pk=rec["pk"],
-                author=Author(username=rec["username"], full_name=rec["fullName"]),
-                text=rec["text"],
-                timestamp=rec["timestamp"],
-                url=rec["url"],
-                metrics=Metrics(
-                    likes=rec["likes"],
-                    replies=rec["replies"],
-                    reposts=rec["reposts"],
-                    quotes=rec["quotes"],
-                ),
-                media=media_objs,
-            )
-            groups.append(ThreadGroup(items=[lead]))
-        return groups, records
+        return self.records_to_groups(records), records
 
     def stats(self) -> dict[str, Any]:
-        """Return archive statistics, scope counts, watermarks, and DB file permissions."""
+        """Return archive statistics, scope counts, watermarks, embeddings, and DB file permissions."""
         total_row = self._conn.execute("SELECT COUNT(*) AS cnt FROM posts").fetchone()
         total_posts = int(total_row["cnt"]) if total_row else 0
 
@@ -569,6 +686,7 @@ class ArchiveStore:
                 "lastEarlyStopped": bool(r["last_early_stopped"]),
             }
 
+        embeddings = self.embedding_counts()
         st = os.stat(self.db_path)
         mode = stat.S_IMODE(st.st_mode)
         return {
@@ -579,4 +697,5 @@ class ArchiveStore:
             "totalPosts": total_posts,
             "scopes": scopes,
             "watermarks": watermarks,
+            "embeddings": embeddings,
         }

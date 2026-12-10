@@ -53,6 +53,18 @@ if TYPE_CHECKING:
         SessionSummary,
         ThreadGroup,
     )
+    from .semantic import (
+        DEFAULT_CATEGORIES,
+        CategoryPrototype,
+        EmbeddingClient,
+        RerankClient,
+        build_ai_tag_pack,
+        classify_posts_by_embedding,
+        cosine_similarity,
+        pack_vector_f32,
+        semantic_search_posts,
+        unpack_vector_f32,
+    )
     from .serialization import (
         groups_to_compact_data,
         groups_to_data,
@@ -105,6 +117,16 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "groups_to_markdown": (".serialization", "groups_to_markdown"),
     "post_detail_to_dict": (".serialization", "post_detail_to_dict"),
     "session_summary_to_dict": (".serialization", "session_summary_to_dict"),
+    "DEFAULT_CATEGORIES": (".semantic", "DEFAULT_CATEGORIES"),
+    "CategoryPrototype": (".semantic", "CategoryPrototype"),
+    "EmbeddingClient": (".semantic", "EmbeddingClient"),
+    "RerankClient": (".semantic", "RerankClient"),
+    "build_ai_tag_pack": (".semantic", "build_ai_tag_pack"),
+    "classify_posts_by_embedding": (".semantic", "classify_posts_by_embedding"),
+    "cosine_similarity": (".semantic", "cosine_similarity"),
+    "pack_vector_f32": (".semantic", "pack_vector_f32"),
+    "semantic_search_posts": (".semantic", "semantic_search_posts"),
+    "unpack_vector_f32": (".semantic", "unpack_vector_f32"),
 }
 
 __all__ = [
@@ -150,6 +172,16 @@ __all__ = [
     "groups_to_markdown",
     "post_detail_to_dict",
     "session_summary_to_dict",
+    "DEFAULT_CATEGORIES",
+    "CategoryPrototype",
+    "EmbeddingClient",
+    "RerankClient",
+    "build_ai_tag_pack",
+    "classify_posts_by_embedding",
+    "cosine_similarity",
+    "pack_vector_f32",
+    "semantic_search_posts",
+    "unpack_vector_f32",
 ]
 
 

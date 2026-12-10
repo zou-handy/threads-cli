@@ -58,13 +58,16 @@ Full mode (`data` is a list of post objects):
 - `url`: string (`https://www.threads.com/@<username>/post/<code>`)
 - `media`: list of `{url: string, type: "image" | "video"}`
 - `scopes` (on `find`): list of archive scopes (`saved`, `liked`, `threads`)
+- `semanticScore` (on `find --semantic`): cosine similarity score in `[-1.0, 1.0]`
+- `rerankScore` (on `find --semantic --rerank`): stage-2 reranker relevance score
 - `threadItems` (optional): list of follow-up post objects in the same thread chain
 
-### Archive Commands (`sync`, `import-export`, `archive stats`)
+### Archive & Semantic Commands (`sync`, `import-export`, `archive stats`, `tag`)
 
 - `sync`: `data` contains `{dbPath, totalPosts, synced: {<scope>: {fetched, added, updated, earlyStopped, latestCode}}}`
 - `import-export`: `data` contains `{sourcePath, dbPath, filesProcessed, filesSkipped, imported: {<scope>: {parsed, added, updated}}, totalPosts}`
-- `archive stats`: `data` contains `{dbPath, exists, sizeBytes, fileMode, permissionOk, totalPosts, scopes, watermarks}`
+- `archive stats`: `data` contains `{dbPath, exists, sizeBytes, fileMode, permissionOk, totalPosts, scopes, watermarks, embeddings}`
+- `tag`: `data` contains `{dbPath, scope, provider, model, threshold, margin, dryRun, outPath, totalPosts, postsWithText, postsSkippedEmpty, embeddingsReused, embeddingsComputed, taggedPosts, untaggedPosts, categoryCounts, threads_memory_tags}`; when `-o/--out` is given (and not `--dry-run`), writes raw web-compatible `{"threads_memory_tags": {...}}` JSON directly to that file.
 
 Compact mode (`-c` / `--compact`):
 

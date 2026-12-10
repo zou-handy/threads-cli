@@ -25,6 +25,7 @@ from .commands.public import (
     search_command,
 )
 from .commands.saved import liked_command, saved_command
+from .commands.semantic_cmd import tag_command
 from .exceptions import ThreadsError
 from .output import emit_error, ensure_utf8_streams
 
@@ -100,6 +101,7 @@ cli.add_command(saved_command)
 cli.add_command(liked_command)
 cli.add_command(sync_command)
 cli.add_command(find_command)
+cli.add_command(tag_command)
 cli.add_command(import_export_command)
 cli.add_command(archive_group)
 cli.add_command(auth_group)

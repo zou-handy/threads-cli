@@ -24,6 +24,17 @@ def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
         "THREADS_SESSION_STRING",
         "THREADS_CLI_CLIPBOARD_CMD",
         "THREADS_CLI_PROXY",
+        "THREADS_CLI_RERANK_URL",
+        "THREADS_CLI_RERANK_MODEL",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "SILICONFLOW_API_KEY",
+        "RERANK_API_KEY",
+        "JINA_API_KEY",
+        "COHERE_API_KEY",
+        "RERANK_BASE_URL",
         "OUTPUT",
     ):
         monkeypatch.delenv(key, raising=False)
