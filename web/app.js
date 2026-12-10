@@ -4,10 +4,11 @@
 
   const Parser = window.ThreadsExportParser;
   const DB_NAME = "threads-cli-offline-archive";
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
   const STORE_POSTS = "posts";
   const STORE_META = "meta";
   const STORE_MEDIA = "media";
+  const STORE_COLLECTIONS = "collections";
   const PAGE_SIZE = 50;
 
   const THEME_KEY = "threads-cli-theme";
@@ -126,6 +127,24 @@
       scopeThreads: "原创",
       viewTimeline: "时间轴",
       viewDeck: "抽卡",
+      filterBtn: "筛选",
+      filterRegionLabel: "分类筛选",
+      activeTagsLabel: "已选分类",
+      saveSearchAsCat: "存为分类",
+      newCatBtn: "新建分类",
+      authorMonthBtn: "作者 / 年月 ↗",
+      clearCatsBtn: "清空",
+      newCatNamePh: "分类名（如：日本旅行）",
+      newCatTermsPh: "关键词（空格分隔，如：东京 大阪 机票）",
+      cancelBtn: "取消",
+      saveCatBtn: "保存",
+      catPreviewCount: (n) => `匹配 ${n} 条`,
+      catNameRequired: "请填写分类名和至少一个关键词。",
+      catSavedToast: (name, n) => `已保存分类「${name}」（匹配 ${n} 条）`,
+      catDeletedToast: (name) => `已删除分类「${name}」`,
+      removeTagAria: (name) => `移除筛选：${name}`,
+      deleteCustomCatAria: (name) => `删除自定义分类：${name}`,
+      noCategoriesHint: "当前范围下暂无可筛选分类",
       timeJumpShort: "时光跳跃",
       timeJumpTitle: "时光跳跃",
       tjBackToLatest: "回到最新",
@@ -276,6 +295,24 @@
       scopeThreads: "Authored",
       viewTimeline: "Timeline",
       viewDeck: "Deck",
+      filterBtn: "Filter",
+      filterRegionLabel: "Category filters",
+      activeTagsLabel: "Active filters",
+      saveSearchAsCat: "Save as Category",
+      newCatBtn: "New Category",
+      authorMonthBtn: "Authors / Months ↗",
+      clearCatsBtn: "Clear",
+      newCatNamePh: "Name (e.g. Japan Trip)",
+      newCatTermsPh: "Keywords (space-separated, OR match)",
+      cancelBtn: "Cancel",
+      saveCatBtn: "Save",
+      catPreviewCount: (n) => `${n} ${n === 1 ? "match" : "matches"}`,
+      catNameRequired: "Enter both a category name and at least one keyword.",
+      catSavedToast: (name, n) => `Saved category "${name}" (${n} ${n === 1 ? "match" : "matches"})`,
+      catDeletedToast: (name) => `Deleted category "${name}"`,
+      removeTagAria: (name) => `Remove filter: ${name}`,
+      deleteCustomCatAria: (name) => `Delete custom category: ${name}`,
+      noCategoriesHint: "No categories in this scope",
       timeJumpShort: "Jump",
       timeJumpTitle: "Time Jump",
       tjBackToLatest: "Latest",
@@ -371,6 +408,11 @@
     filtered: [],
     scope: "all",
     query: "",
+    customCollections: [],
+    customMatchedMap: new Map(),
+    selectedCats: new Set(),
+    filterOpen: false,
+    newCatOpen: false,
     viewMode: "timeline", // "timeline" | "deck"
     deckIndex: 0,
     renderedCount: 0,
@@ -439,7 +481,26 @@
     viewButtons: Array.from(document.querySelectorAll(".view-btn[data-view]")),
     downloadMdBtn: document.getElementById("download-md-btn"),
     downloadMdLabel: document.getElementById("download-md-label"),
+    searchStatusBar: document.getElementById("search-status-bar"),
     resultMeta: document.getElementById("result-meta"),
+    saveSearchCatBtn: document.getElementById("save-search-cat-btn"),
+    filterCardNav: document.getElementById("filter-card-nav"),
+    filterToggleBtn: document.getElementById("filter-toggle-btn"),
+    filterToggleLabel: document.getElementById("filter-toggle-label"),
+    filterToggleBadge: document.getElementById("filter-toggle-badge"),
+    filterDrawerWrap: document.getElementById("filter-drawer-wrap"),
+    filterDrawerPanel: document.getElementById("filter-drawer-panel"),
+    categoryChipRail: document.getElementById("category-chip-rail"),
+    newCatToggleBtn: document.getElementById("new-cat-toggle-btn"),
+    openTimejumpToolBtn: document.getElementById("open-timejump-tool-btn"),
+    clearCatsBtn: document.getElementById("clear-cats-btn"),
+    newCatForm: document.getElementById("new-cat-form"),
+    newCatName: document.getElementById("new-cat-name"),
+    newCatTerms: document.getElementById("new-cat-terms"),
+    newCatPreview: document.getElementById("new-cat-preview"),
+    newCatCancel: document.getElementById("new-cat-cancel"),
+    newCatSubmit: document.getElementById("new-cat-submit"),
+    activeTagsBar: document.getElementById("active-tags-bar"),
     memoryDeck: document.getElementById("memory-deck"),
     deckCounter: document.getElementById("deck-counter"),
     deckLocateBtn: document.getElementById("deck-locate-btn"),
@@ -1290,6 +1351,12 @@
     }
     syncThemeToggleLabel();
     updateStatsUi();
+    if (els.categoryChipRail) els.categoryChipRail.setAttribute("aria-label", t("filterRegionLabel"));
+    if (els.activeTagsBar) els.activeTagsBar.setAttribute("aria-label", t("activeTagsLabel"));
+    syncFilterToggleUi();
+    renderCategoryChips(true);
+    renderActiveTagsBar();
+    updateNewCatPreview();
     if (els.downloadMdLabel) {
       const n = state.filtered.length;
       els.downloadMdLabel.textContent = n > 0 ? t("downloadMdCount")(n) : t("downloadMd");
@@ -1346,12 +1413,16 @@
         if (!db.objectStoreNames.contains(STORE_MEDIA)) {
           db.createObjectStore(STORE_MEDIA, { keyPath: "uri" });
         }
+        if (!db.objectStoreNames.contains(STORE_COLLECTIONS)) {
+          db.createObjectStore(STORE_COLLECTIONS, { keyPath: "id" });
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
     });
   }
 
+  // Strictly preserves STORE_COLLECTIONS so re-importing a new Meta ZIP never wipes user custom categories
   async function savePostsToDb(posts, summary, mediaBlobs) {
     const db = await openDb();
     if (!db) return;
@@ -1395,16 +1466,65 @@
     });
   }
 
+  async function saveCollectionToDb(col) {
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_COLLECTIONS)) {
+      if (db) db.close();
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_COLLECTIONS], "readwrite");
+      tx.objectStore(STORE_COLLECTIONS).put({
+        id: col.id,
+        name: col.name,
+        terms: Array.isArray(col.terms) ? col.terms : [],
+        createdAt: col.createdAt || Date.now(),
+      });
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+    });
+  }
+
+  async function deleteCollectionFromDb(id) {
+    const db = await openDb();
+    if (!db || !db.objectStoreNames.contains(STORE_COLLECTIONS)) {
+      if (db) db.close();
+      return;
+    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([STORE_COLLECTIONS], "readwrite");
+      tx.objectStore(STORE_COLLECTIONS).delete(id);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error);
+      };
+    });
+  }
+
   async function loadPostsFromDb() {
     const db = await openDb();
-    if (!db) return { posts: [], summary: null, mediaBlobs: new Map() };
+    if (!db) return { posts: [], summary: null, mediaBlobs: new Map(), collections: [] };
     return new Promise((resolve, reject) => {
       const hasMediaStore = db.objectStoreNames.contains(STORE_MEDIA);
-      const storeNames = hasMediaStore ? [STORE_POSTS, STORE_META, STORE_MEDIA] : [STORE_POSTS, STORE_META];
+      const hasColStore = db.objectStoreNames.contains(STORE_COLLECTIONS);
+      const storeNames = [STORE_POSTS, STORE_META];
+      if (hasMediaStore) storeNames.push(STORE_MEDIA);
+      if (hasColStore) storeNames.push(STORE_COLLECTIONS);
       const tx = db.transaction(storeNames, "readonly");
       const postReq = tx.objectStore(STORE_POSTS).getAll();
       const metaReq = tx.objectStore(STORE_META).get("summary");
       const mediaReq = hasMediaStore ? tx.objectStore(STORE_MEDIA).getAll() : null;
+      const colReq = hasColStore ? tx.objectStore(STORE_COLLECTIONS).getAll() : null;
       tx.oncomplete = () => {
         db.close();
         const posts = (postReq.result || []).sort((a, b) => (b.takenAt || 0) - (a.takenAt || 0));
@@ -1417,7 +1537,13 @@
             }
           }
         }
-        resolve({ posts, summary, mediaBlobs });
+        const collections =
+          colReq && Array.isArray(colReq.result)
+            ? colReq.result
+                .filter((c) => c && c.id && c.name && Array.isArray(c.terms))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+            : [];
+        resolve({ posts, summary, mediaBlobs, collections });
       };
       tx.onerror = () => {
         db.close();
@@ -1431,11 +1557,15 @@
     if (!db) return;
     await new Promise((resolve, reject) => {
       const hasMediaStore = db.objectStoreNames.contains(STORE_MEDIA);
-      const storeNames = hasMediaStore ? [STORE_POSTS, STORE_META, STORE_MEDIA] : [STORE_POSTS, STORE_META];
+      const hasColStore = db.objectStoreNames.contains(STORE_COLLECTIONS);
+      const storeNames = [STORE_POSTS, STORE_META];
+      if (hasMediaStore) storeNames.push(STORE_MEDIA);
+      if (hasColStore) storeNames.push(STORE_COLLECTIONS);
       const tx = db.transaction(storeNames, "readwrite");
       tx.objectStore(STORE_POSTS).clear();
       tx.objectStore(STORE_META).clear();
       if (hasMediaStore) tx.objectStore(STORE_MEDIA).clear();
+      if (hasColStore) tx.objectStore(STORE_COLLECTIONS).clear();
       tx.oncomplete = () => {
         db.close();
         resolve();
@@ -1451,8 +1581,27 @@
     for (let i = 0; i < posts.length; i++) {
       const p = posts[i];
       p._hay = `${p.username || ""} ${p.text || ""} ${p.code || ""}`.toLowerCase();
+      p._normHay = Parser.toSimplifiedNorm(p._hay);
+      p._cats = Parser.classifyPostCategories(p);
+      p._catMask = Parser.categoriesToMask(p._cats);
     }
     return posts;
+  }
+
+  function rebuildCustomCollectionCache() {
+    const map = new Map();
+    for (let c = 0; c < state.customCollections.length; c++) {
+      const col = state.customCollections[c];
+      const matched = new Set();
+      for (let i = 0; i < state.posts.length; i++) {
+        const p = state.posts[i];
+        if (Parser.matchCustomCollection(p, col.terms)) {
+          matched.add(p.code);
+        }
+      }
+      map.set(col.id, matched);
+    }
+    state.customMatchedMap = map;
   }
 
   // ---------- Memory Profile Header & Top Authors ----------
@@ -1510,6 +1659,7 @@
       els.clearDataBtn.classList.add("hidden");
       state.topAuthors = [];
       closeTimeJumpSheet(false);
+      closeFilterDrawer(false);
       hideReturnDeckPill();
       setViewMode("timeline", false);
       return;
@@ -1553,7 +1703,7 @@
     });
   }
 
-  // ---------- Result Meta (hidden when idle; minimal match count only while searching) ----------
+  // ---------- Result Meta & Search Save Bar (hidden when idle; minimal match count + '+ 存为分类' while searching) ----------
 
   let metaCountSlot = null;
   let metaSuffixNode = null;
@@ -1563,11 +1713,15 @@
     if (!state.posts.length || !hasQuery) {
       els.resultMeta.textContent = "";
       els.resultMeta.classList.add("hidden");
+      if (els.saveSearchCatBtn) els.saveSearchCatBtn.classList.add("hidden");
+      if (els.searchStatusBar) els.searchStatusBar.classList.add("hidden");
       metaCountSlot = null;
       metaSuffixNode = null;
       return;
     }
+    if (els.searchStatusBar) els.searchStatusBar.classList.remove("hidden");
     els.resultMeta.classList.remove("hidden");
+    if (els.saveSearchCatBtn) els.saveSearchCatBtn.classList.remove("hidden");
     const suffix = t("metaMatches")(total);
     if (!metaCountSlot || !els.resultMeta.contains(metaCountSlot)) {
       els.resultMeta.textContent = "";
@@ -1579,6 +1733,516 @@
     }
     swapPartialSlot(metaCountSlot, String(total));
     metaSuffixNode.nodeValue = suffix;
+  }
+
+  // ---------- SPT 20.1 Card Nav Filter Drawer + SPT 19.1 Multi-select Chips + SPT 19.2 Removable Tags ----------
+
+  let filterAnimSeq = 0;
+
+  function getCategoryLabel(catId) {
+    if (catId === Parser.UNCATEGORIZED_META.id) {
+      return state.lang === "zh" ? Parser.UNCATEGORIZED_META.zh : Parser.UNCATEGORIZED_META.en;
+    }
+    for (let i = 0; i < Parser.BUILTIN_CATEGORIES.length; i++) {
+      const b = Parser.BUILTIN_CATEGORIES[i];
+      if (b.id === catId) return state.lang === "zh" ? b.zh : b.en;
+    }
+    for (let i = 0; i < state.customCollections.length; i++) {
+      if (state.customCollections[i].id === catId) return state.customCollections[i].name;
+    }
+    return catId;
+  }
+
+  function computeCategoryCountsForScope() {
+    const sc = state.scope || "all";
+    const builtinCounts = new Map();
+    const customCounts = new Map();
+    for (let i = 0; i < state.customCollections.length; i++) {
+      customCounts.set(state.customCollections[i].id, 0);
+    }
+
+    for (let i = 0; i < state.posts.length; i++) {
+      const p = state.posts[i];
+      if (sc !== "all" && !p.scopes.includes(sc)) continue;
+      const cats = Array.isArray(p._cats) ? p._cats : Parser.classifyPostCategories(p);
+      for (let c = 0; c < cats.length; c++) {
+        const cid = cats[c];
+        builtinCounts.set(cid, (builtinCounts.get(cid) || 0) + 1);
+      }
+      for (let ci = 0; ci < state.customCollections.length; ci++) {
+        const col = state.customCollections[ci];
+        const set = state.customMatchedMap.get(col.id);
+        if (set && set.has(p.code)) {
+          customCounts.set(col.id, (customCounts.get(col.id) || 0) + 1);
+        }
+      }
+    }
+
+    const items = [];
+    // User custom collections appear first (always visible once created so user sees them immediately)
+    for (let i = 0; i < state.customCollections.length; i++) {
+      const col = state.customCollections[i];
+      items.push({
+        id: col.id,
+        label: col.name,
+        count: customCounts.get(col.id) || 0,
+        isCustom: true,
+      });
+    }
+
+    // 10 built-in categories with count > 0, sorted descending by count
+    const built = [];
+    for (let i = 0; i < Parser.BUILTIN_CATEGORIES.length; i++) {
+      const b = Parser.BUILTIN_CATEGORIES[i];
+      const cnt = builtinCounts.get(b.id) || 0;
+      if (cnt > 0 || state.selectedCats.has(b.id)) {
+        built.push({
+          id: b.id,
+          label: state.lang === "zh" ? b.zh : b.en,
+          count: cnt,
+          isCustom: false,
+          order: i,
+        });
+      }
+    }
+    built.sort((a, b) => (b.count !== a.count ? b.count - a.count : a.order - b.order));
+    items.push(...built);
+
+    // Uncategorized at tail if count > 0 (or selected)
+    const unc = builtinCounts.get(Parser.UNCATEGORIZED_META.id) || 0;
+    if (unc > 0 || state.selectedCats.has(Parser.UNCATEGORIZED_META.id)) {
+      items.push({
+        id: Parser.UNCATEGORIZED_META.id,
+        label: state.lang === "zh" ? Parser.UNCATEGORIZED_META.zh : Parser.UNCATEGORIZED_META.en,
+        count: unc,
+        isCustom: false,
+      });
+    }
+    return items;
+  }
+
+  function syncFilterToggleUi() {
+    if (!els.filterToggleBtn) return;
+    const n = state.selectedCats.size;
+    els.filterToggleBtn.classList.toggle("has-active", n > 0);
+    if (els.filterToggleBadge) {
+      if (n > 0) {
+        els.filterToggleBadge.textContent = `· ${n}`;
+        els.filterToggleBadge.classList.remove("hidden");
+      } else {
+        els.filterToggleBadge.textContent = "";
+        els.filterToggleBadge.classList.add("hidden");
+      }
+    }
+    if (els.clearCatsBtn) {
+      els.clearCatsBtn.classList.toggle("hidden", n === 0);
+    }
+  }
+
+  function buildChipButton(item) {
+    const selected = state.selectedCats.has(item.id);
+    const btn = el("button", selected ? "cat-chip is-selected" : "cat-chip");
+    btn.type = "button";
+    btn.setAttribute("data-cat-id", item.id);
+    btn.setAttribute("aria-pressed", selected ? "true" : "false");
+
+    const checkWrap = el("span", "cat-chip-check");
+    checkWrap.setAttribute("aria-hidden", "true");
+    checkWrap.appendChild(svgIcon("i-check"));
+    btn.appendChild(checkWrap);
+
+    btn.appendChild(el("span", "cat-chip-label", item.label));
+    btn.appendChild(el("span", "cat-chip-count", String(item.count)));
+
+    btn.addEventListener("click", () => toggleCategorySelection(item.id));
+    return btn;
+  }
+
+  // SPT 19.1: When forceRebuild is false, updates existing chips IN-PLACE so checkmark width smoothly expands & shifts neighbors
+  function renderCategoryChips(forceRebuild) {
+    const rail = els.categoryChipRail;
+    if (!rail) return;
+
+    if (!forceRebuild && rail.children.length > 0) {
+      const chips = rail.querySelectorAll(".cat-chip[data-cat-id]");
+      for (let i = 0; i < chips.length; i++) {
+        const btn = chips[i];
+        const cid = btn.getAttribute("data-cat-id");
+        const sel = state.selectedCats.has(cid);
+        btn.classList.toggle("is-selected", sel);
+        btn.setAttribute("aria-pressed", sel ? "true" : "false");
+        const wrap = btn.closest(".cat-chip-custom-wrap");
+        if (wrap) wrap.classList.toggle("is-selected", sel);
+      }
+      syncFilterToggleUi();
+      return;
+    }
+
+    const items = computeCategoryCountsForScope();
+    rail.textContent = "";
+    if (items.length === 0) {
+      rail.appendChild(el("span", "chip-rail-empty", t("noCategoriesHint")));
+      syncFilterToggleUi();
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.isCustom) {
+        const wrap = el("span", state.selectedCats.has(item.id) ? "cat-chip-custom-wrap is-selected" : "cat-chip-custom-wrap");
+        wrap.setAttribute("data-custom-wrap", item.id);
+        wrap.appendChild(buildChipButton(item));
+        const delBtn = el("button", "cat-chip-del");
+        delBtn.type = "button";
+        delBtn.setAttribute("aria-label", t("deleteCustomCatAria")(item.label));
+        delBtn.setAttribute("title", t("deleteCustomCatAria")(item.label));
+        delBtn.appendChild(svgIcon("i-close"));
+        delBtn.addEventListener("click", () => deleteCustomCollection(item.id));
+        wrap.appendChild(delBtn);
+        frag.appendChild(wrap);
+      } else {
+        frag.appendChild(buildChipButton(item));
+      }
+    }
+    rail.appendChild(frag);
+    syncFilterToggleUi();
+  }
+
+  function toggleCategorySelection(catId) {
+    if (!catId) return;
+    if (state.selectedCats.has(catId)) {
+      state.selectedCats.delete(catId);
+    } else {
+      state.selectedCats.add(catId);
+    }
+    renderCategoryChips(false);
+    renderActiveTagsBar();
+    runSearch();
+  }
+
+  function clearSelectedCategories(restoreFocus) {
+    if (state.selectedCats.size === 0) return;
+    state.selectedCats.clear();
+    renderCategoryChips(false);
+    renderActiveTagsBar();
+    runSearch();
+    if (restoreFocus && els.filterToggleBtn) {
+      els.filterToggleBtn.focus({ preventScroll: true });
+    }
+  }
+
+  // SPT 19.2 Removable Tags strip (collapsed filter state only)
+  function renderActiveTagsBar() {
+    const bar = els.activeTagsBar;
+    if (!bar) return;
+    const show = !state.filterOpen && state.selectedCats.size > 0 && state.posts.length > 0;
+    bar.textContent = "";
+    bar.classList.toggle("hidden", !show);
+    if (!show) return;
+
+    const frag = document.createDocumentFragment();
+    for (const cid of state.selectedCats) {
+      const label = getCategoryLabel(cid);
+      const tag = el("span", "active-tag");
+      tag.setAttribute("data-cat-id", cid);
+      tag.appendChild(el("span", "active-tag-label", label));
+
+      const rmBtn = el("button", "active-tag-remove");
+      rmBtn.type = "button";
+      rmBtn.setAttribute("data-remove-cat", cid);
+      rmBtn.setAttribute("aria-label", t("removeTagAria")(label));
+      rmBtn.appendChild(svgIcon("i-close"));
+      rmBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        removeActiveTagAnimated(cid, tag);
+      });
+      tag.appendChild(rmBtn);
+      frag.appendChild(tag);
+    }
+    bar.appendChild(frag);
+  }
+
+  function removeActiveTagAnimated(catId, tagEl) {
+    if (!tagEl || tagEl.dataset.removing === "1") return;
+    tagEl.dataset.removing = "1";
+
+    // Choose focus destination before DOM removal (SPT 19.2: next tag -> prev tag -> filter button)
+    const bar = els.activeTagsBar;
+    const activeRmButtons = bar
+      ? Array.from(bar.querySelectorAll(".active-tag:not([data-removing='1']) .active-tag-remove"))
+      : [];
+    let nextFocusEl = null;
+    const rmBtn = tagEl.querySelector(".active-tag-remove");
+    const wasFocused = document.activeElement === rmBtn || tagEl.contains(document.activeElement);
+    if (wasFocused) {
+      const siblings = bar ? Array.from(bar.querySelectorAll(".active-tag")) : [];
+      const idx = siblings.indexOf(tagEl);
+      for (let i = idx + 1; i < siblings.length; i++) {
+        if (siblings[i].dataset.removing !== "1") {
+          nextFocusEl = siblings[i].querySelector(".active-tag-remove");
+          break;
+        }
+      }
+      if (!nextFocusEl) {
+        for (let i = idx - 1; i >= 0; i--) {
+          if (siblings[i].dataset.removing !== "1") {
+            nextFocusEl = siblings[i].querySelector(".active-tag-remove");
+            break;
+          }
+        }
+      }
+      if (!nextFocusEl) {
+        nextFocusEl = activeRmButtons[0] || els.filterToggleBtn;
+      }
+    }
+
+    // Immediately update business state & feed (decoupled from exit animation!)
+    state.selectedCats.delete(catId);
+    renderCategoryChips(false);
+    runSearch();
+
+    if (nextFocusEl && nextFocusEl.isConnected) {
+      try {
+        nextFocusEl.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+
+    const finalize = () => {
+      if (tagEl.isConnected) tagEl.remove();
+      if (bar && bar.querySelectorAll(".active-tag").length === 0) {
+        bar.classList.add("hidden");
+      }
+    };
+
+    if (prefersReducedMotion()) {
+      finalize();
+      return;
+    }
+
+    // Phase 1: shrink + fade out (140ms) -> Phase 2: release layout footprint (150ms)
+    tagEl.classList.add("is-removing");
+    setTimeout(() => {
+      if (!tagEl.isConnected) return;
+      tagEl.classList.add("is-collapsing");
+      setTimeout(finalize, 155);
+    }, 135);
+  }
+
+  // SPT 20.1 Card Nav in-place height expansion with race-safe sequence token & inert lock
+  function openFilterDrawer() {
+    if (!els.filterCardNav || !els.filterDrawerWrap || !els.filterDrawerPanel) return;
+    if (state.posts.length === 0) return;
+    const seq = ++filterAnimSeq;
+    state.filterOpen = true;
+    els.filterToggleBtn.setAttribute("aria-expanded", "true");
+    els.filterCardNav.classList.add("is-open");
+    if (els.activeTagsBar) els.activeTagsBar.classList.add("hidden");
+
+    renderCategoryChips(true);
+
+    const wrap = els.filterDrawerWrap;
+    wrap.inert = false;
+    wrap.setAttribute("aria-hidden", "false");
+
+    if (prefersReducedMotion()) {
+      wrap.style.height = "auto";
+      wrap.style.overflow = "visible";
+      els.filterCardNav.classList.add("is-content-visible");
+      return;
+    }
+
+    const curH = wrap.getBoundingClientRect().height;
+    wrap.style.overflow = "hidden";
+    wrap.style.height = "auto";
+    const targetH = els.filterDrawerPanel.scrollHeight;
+    wrap.style.height = `${curH}px`;
+    void wrap.offsetHeight;
+    wrap.style.height = `${targetH}px`;
+    els.filterCardNav.classList.add("is-content-visible");
+
+    const onDone = () => {
+      if (seq !== filterAnimSeq) return;
+      wrap.removeEventListener("transitionend", onEnd);
+      wrap.style.height = "auto";
+      wrap.style.overflow = "visible";
+    };
+    const onEnd = (ev) => {
+      if (ev.target === wrap && ev.propertyName === "height") onDone();
+    };
+    wrap.addEventListener("transitionend", onEnd);
+    setTimeout(onDone, 310);
+  }
+
+  function closeFilterDrawer(restoreFocus) {
+    if (!els.filterCardNav || !els.filterDrawerWrap) return;
+    const wasOpen = state.filterOpen || els.filterCardNav.classList.contains("is-open");
+    const seq = ++filterAnimSeq;
+    state.filterOpen = false;
+    state.newCatOpen = false;
+    if (els.newCatForm) els.newCatForm.classList.add("hidden");
+    if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "false");
+    if (els.filterToggleBtn) els.filterToggleBtn.setAttribute("aria-expanded", "false");
+
+    const wrap = els.filterDrawerWrap;
+    if (!wasOpen) {
+      wrap.style.height = "0px";
+      wrap.style.overflow = "hidden";
+      wrap.inert = true;
+      wrap.setAttribute("aria-hidden", "true");
+      els.filterCardNav.classList.remove("is-open", "is-content-visible");
+      renderActiveTagsBar();
+      return;
+    }
+
+    // SPT 20.1: fade cards/chips out first, then collapse outer container
+    els.filterCardNav.classList.remove("is-content-visible");
+
+    const finishClose = () => {
+      if (seq !== filterAnimSeq) return;
+      wrap.style.height = "0px";
+      wrap.style.overflow = "hidden";
+      wrap.inert = true;
+      wrap.setAttribute("aria-hidden", "true");
+      els.filterCardNav.classList.remove("is-open");
+      renderActiveTagsBar();
+      if (restoreFocus && els.filterToggleBtn) {
+        try {
+          els.filterToggleBtn.focus({ preventScroll: true });
+        } catch (_) {}
+      }
+    };
+
+    if (prefersReducedMotion()) {
+      finishClose();
+      return;
+    }
+
+    const curH = wrap.getBoundingClientRect().height;
+    wrap.style.overflow = "hidden";
+    wrap.style.height = `${curH}px`;
+    void wrap.offsetHeight;
+
+    setTimeout(() => {
+      if (seq !== filterAnimSeq) return;
+      wrap.style.height = "0px";
+      const onEnd = (ev) => {
+        if (ev.target === wrap && ev.propertyName === "height") {
+          wrap.removeEventListener("transitionend", onEnd);
+          finishClose();
+        }
+      };
+      wrap.addEventListener("transitionend", onEnd);
+      setTimeout(() => {
+        wrap.removeEventListener("transitionend", onEnd);
+        finishClose();
+      }, 290);
+    }, 75);
+  }
+
+  function toggleFilterDrawer() {
+    if (state.filterOpen) closeFilterDrawer(false);
+    else openFilterDrawer();
+  }
+
+  function updateNewCatPreview() {
+    if (!els.newCatPreview || !els.newCatTerms) return;
+    const terms = Parser.parseCategoryTerms(els.newCatTerms.value);
+    if (terms.length === 0) {
+      els.newCatPreview.textContent = "";
+      return;
+    }
+    const sc = state.scope || "all";
+    let count = 0;
+    for (let i = 0; i < state.posts.length; i++) {
+      const p = state.posts[i];
+      if (sc !== "all" && !p.scopes.includes(sc)) continue;
+      if (Parser.matchCustomCollection(p, terms)) count++;
+    }
+    els.newCatPreview.textContent = t("catPreviewCount")(count);
+  }
+
+  function openNewCatForm(prefillName, prefillTerms) {
+    if (!state.filterOpen) openFilterDrawer();
+    state.newCatOpen = true;
+    if (els.newCatForm) els.newCatForm.classList.remove("hidden");
+    if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "true");
+    if (typeof prefillName === "string" && els.newCatName) els.newCatName.value = prefillName.slice(0, 24);
+    if (typeof prefillTerms === "string" && els.newCatTerms) els.newCatTerms.value = prefillTerms.slice(0, 160);
+    updateNewCatPreview();
+    if (els.filterDrawerWrap && state.filterOpen) {
+      els.filterDrawerWrap.style.height = "auto";
+      els.filterDrawerWrap.style.overflow = "visible";
+    }
+    if (els.newCatName) {
+      requestAnimationFrame(() => {
+        els.newCatName.focus();
+        els.newCatName.select();
+      });
+    }
+  }
+
+  function closeNewCatForm(restoreFocus) {
+    state.newCatOpen = false;
+    if (els.newCatForm) els.newCatForm.classList.add("hidden");
+    if (els.newCatToggleBtn) els.newCatToggleBtn.setAttribute("aria-expanded", "false");
+    if (els.newCatName) els.newCatName.value = "";
+    if (els.newCatTerms) els.newCatTerms.value = "";
+    if (els.newCatPreview) els.newCatPreview.textContent = "";
+    if (restoreFocus && els.newCatToggleBtn && state.filterOpen) {
+      els.newCatToggleBtn.focus({ preventScroll: true });
+    }
+  }
+
+  async function submitNewCatForm(ev) {
+    if (ev) ev.preventDefault();
+    const name = String(els.newCatName ? els.newCatName.value : "").trim().slice(0, 24);
+    const terms = Parser.parseCategoryTerms(els.newCatTerms ? els.newCatTerms.value : "");
+    if (!name || terms.length === 0) {
+      showToast(t("catNameRequired"));
+      if (els.newCatName && !name) els.newCatName.focus();
+      else if (els.newCatTerms) els.newCatTerms.focus();
+      return;
+    }
+
+    const col = {
+      id: `custom:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      terms,
+      createdAt: Date.now(),
+    };
+    state.customCollections.unshift(col);
+    rebuildCustomCollectionCache();
+    await saveCollectionToDb(col);
+
+    // Select the newly saved collection; if it came directly from the active search query, clear query so the chip owns the filter
+    const currentQ = String(state.query || "").trim();
+    if (currentQ && Parser.parseCategoryTerms(currentQ).join(" ") === terms.join(" ")) {
+      state.query = "";
+      els.searchInput.value = "";
+      els.clearQueryBtn.classList.add("hidden");
+    }
+    state.selectedCats.add(col.id);
+    closeNewCatForm(false);
+    renderCategoryChips(true);
+    renderActiveTagsBar();
+    runSearch();
+    const matchedCount = state.customMatchedMap.get(col.id)?.size || 0;
+    showToast(t("catSavedToast")(col.name, matchedCount));
+  }
+
+  async function deleteCustomCollection(colId) {
+    const idx = state.customCollections.findIndex((c) => c.id === colId);
+    if (idx === -1) return;
+    const removed = state.customCollections[idx];
+    state.customCollections.splice(idx, 1);
+    state.selectedCats.delete(colId);
+    rebuildCustomCollectionCache();
+    await deleteCollectionFromDb(colId);
+    renderCategoryChips(true);
+    renderActiveTagsBar();
+    runSearch();
+    showToast(t("catDeletedToast")(removed.name));
   }
 
   // ---------- P1: Organic Growing Vine SVG Engine (Viewport Single-rAF, 0 CSS transition) ----------
@@ -1660,6 +2324,7 @@
     if (document.activeElement === els.searchInput) return true;
     if (state.isComposing) return true;
     if (state.timeJumpOpen) return true;
+    if (state.newCatOpen) return true;
     if (state.viewMode === "deck") return true;
     if (els.onboardingDialog && els.onboardingDialog.open) return true;
     if (els.dataDialog && els.dataDialog.open) return true;
@@ -2692,7 +3357,13 @@
   function runSearch() {
     hideReturnDeckPill();
     const t0 = performance.now();
-    state.filtered = Parser.searchPosts(state.posts, state.query, state.scope);
+    state.filtered = Parser.searchPosts(
+      state.posts,
+      state.query,
+      state.scope,
+      state.selectedCats,
+      state.customMatchedMap
+    );
     state.lastSearchMs = performance.now() - t0;
     state.deckIndex = 0;
     renderResults(false);
@@ -2706,7 +3377,10 @@
   function onArchiveLoaded(posts, summary) {
     state.posts = hydrateSearchIndex(posts);
     state.lastSummary = summary;
+    rebuildCustomCollectionCache();
     updateStatsUi();
+    renderCategoryChips(true);
+    renderActiveTagsBar();
     runSearch();
   }
 
@@ -2765,7 +3439,8 @@
 
   function downloadFilteredMd() {
     if (state.filtered.length === 0) return;
-    const md = Parser.formatCompactMarkdown(state.filtered, state.query, state.scope);
+    const catLabels = Array.from(state.selectedCats).map((cid) => getCategoryLabel(cid));
+    const md = Parser.formatCompactMarkdown(state.filtered, state.query, state.scope, catLabels);
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -2786,9 +3461,13 @@
     state.posts = [];
     state.filtered = [];
     state.lastSummary = null;
+    state.customCollections = [];
+    state.customMatchedMap = new Map();
+    state.selectedCats.clear();
     state.query = "";
     state.scope = "all";
     state.deckIndex = 0;
+    closeFilterDrawer(false);
     els.searchInput.value = "";
     els.clearQueryBtn.classList.add("hidden");
     for (const btn of els.scopeButtons) {
@@ -2931,8 +3610,45 @@
         b.setAttribute("aria-selected", active ? "true" : "false");
       }
       syncScopeIndicator(true);
+      renderCategoryChips(true);
+      renderActiveTagsBar();
+      updateNewCatPreview();
       runSearch();
     });
+  }
+
+  if (els.filterToggleBtn) {
+    els.filterToggleBtn.addEventListener("click", toggleFilterDrawer);
+  }
+  if (els.saveSearchCatBtn) {
+    els.saveSearchCatBtn.addEventListener("click", () => {
+      const q = String(state.query || "").trim();
+      if (!q) return;
+      openNewCatForm(q, q);
+    });
+  }
+  if (els.newCatToggleBtn) {
+    els.newCatToggleBtn.addEventListener("click", () => {
+      if (state.newCatOpen) closeNewCatForm(false);
+      else openNewCatForm("", "");
+    });
+  }
+  if (els.openTimejumpToolBtn) {
+    els.openTimejumpToolBtn.addEventListener("click", () => {
+      openTimeJumpSheet(state.activeMonthKey, els.openTimejumpToolBtn);
+    });
+  }
+  if (els.clearCatsBtn) {
+    els.clearCatsBtn.addEventListener("click", () => clearSelectedCategories(false));
+  }
+  if (els.newCatForm) {
+    els.newCatForm.addEventListener("submit", submitNewCatForm);
+  }
+  if (els.newCatCancel) {
+    els.newCatCancel.addEventListener("click", () => closeNewCatForm(true));
+  }
+  if (els.newCatTerms) {
+    els.newCatTerms.addEventListener("input", updateNewCatPreview);
   }
 
   for (const btn of els.viewButtons) {
@@ -3040,9 +3756,22 @@
       return;
     }
 
+    if (ev.key === "Escape" && state.newCatOpen) {
+      ev.preventDefault();
+      closeNewCatForm(true);
+      return;
+    }
+
+    if (ev.key === "Escape" && state.filterOpen) {
+      ev.preventDefault();
+      closeFilterDrawer(true);
+      return;
+    }
+
     if (
       state.viewMode === "deck" &&
       document.activeElement !== els.searchInput &&
+      !(document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) &&
       !ev.metaKey &&
       !ev.ctrlKey &&
       !ev.altKey
@@ -3216,6 +3945,11 @@
       splashVisible: Boolean(els.splashOverlay && !els.splashOverlay.classList.contains("hidden")),
       activeMonthKey: state.activeMonthKey,
       timeJumpOpen: state.timeJumpOpen,
+      filterOpen: state.filterOpen,
+      newCatOpen: state.newCatOpen,
+      selectedCats: Array.from(state.selectedCats),
+      customCollectionsCount: state.customCollections.length,
+      activeTagsVisible: Boolean(els.activeTagsBar && !els.activeTagsBar.classList.contains("hidden")),
       onboardingOpen: !!(els.onboardingDialog && els.onboardingDialog.open),
       onboardingStep: state.obStep,
       dataDialogOpen: !!(els.dataDialog && els.dataDialog.open),
@@ -3234,6 +3968,7 @@
     openDataDialog: () => openDataDialog(),
     setViewMode,
     openTimeJump: (m, elArg) => openTimeJumpSheet(m, elArg),
+    getCategoryCounts: () => computeCategoryCountsForScope(),
   };
 
   function maybeOpenOnboardingAfterSplash() {
@@ -3256,6 +3991,7 @@
   initTheme();
   initSplash();
   if (els.timejumpSheet) els.timejumpSheet.inert = true;
+  if (els.filterDrawerWrap) els.filterDrawerWrap.inert = true;
   syncPwaInstallUi();
   registerOfflineServiceWorker();
   detectInAppWebView();
@@ -3264,7 +4000,8 @@
   applyI18n();
 
   loadPostsFromDb()
-    .then(({ posts, summary, mediaBlobs }) => {
+    .then(({ posts, summary, mediaBlobs, collections }) => {
+      state.customCollections = Array.isArray(collections) ? collections : [];
       if (mediaBlobs && mediaBlobs.size > 0) {
         registerMediaBlobs(mediaBlobs);
       }

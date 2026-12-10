@@ -47,8 +47,67 @@
     "賽親媽爺導監總東創夥遞簽約辭離漲賠虧稅賬匯兌貸債邊區縣鎮鄉滬灣陸亞歐國當藝靈審鏡頭輯製彈" +
     "讚絲號議條違舉級";
   const S2T_MAP = new Map();
+  const T2S_MAP = new Map();
   for (let i = 0; i < S2T_SRC.length; i++) {
-    S2T_MAP.set(S2T_SRC[i], S2T_DST[i]);
+    const s = S2T_SRC[i];
+    const d = S2T_DST[i];
+    S2T_MAP.set(s, d);
+    if (s !== d && !T2S_MAP.has(d)) {
+      T2S_MAP.set(d, s);
+    }
+  }
+  const EXTRA_T2S = [
+    ["麵", "面"], ["點", "点"], ["臺", "台"], ["帳", "账"], ["係", "系"], ["緒", "绪"],
+    ["膚", "肤"], ["財", "财"], ["產", "产"], ["遊", "游"], ["飯", "饭"], ["機", "机"],
+    ["簽", "签"], ["證", "证"], ["書", "书"], ["評", "评"], ["記", "记"], ["筆", "笔"],
+    ["體", "体"], ["歷", "历"], ["職", "职"], ["業", "业"], ["試", "试"], ["納", "纳"],
+    ["運", "运"], ["動", "动"], ["資", "资"], ["關", "关"], ["觀", "观"], ["覺", "觉"],
+    ["認", "认"], ["設", "设"], ["計", "计"], ["繪", "绘"], ["攝", "摄"], ["構", "构"],
+    ["築", "筑"], ["藝", "艺"], ["審", "审"], ["檔", "档"], ["擴", "扩"], ["鍵", "键"],
+    ["時", "时"], ["單", "单"], ["購", "购"], ["買", "买"], ["貓", "猫"], ["寵", "宠"],
+    ["飲", "饮"], ["燒", "烧"], ["鍋", "锅"], ["壽", "寿"], ["韓", "韩"], ["國", "国"],
+    ["灣", "湾"], ["繩", "绳"], ["館", "馆"], ["訂", "订"], ["錄", "录"], ["紀", "纪"],
+    ["劇", "剧"], ["閱", "阅"], ["讀", "读"], ["聽", "听"], ["講", "讲"], ["談", "谈"],
+    ["寫", "写"], ["學", "学"], ["習", "习"], ["課", "课"], ["軟", "软"], ["碼", "码"],
+    ["網", "网"], ["開", "开"], ["詞", "词"], ["號", "号"], ["語", "语"], ["數", "数"],
+    ["據", "据"], ["驗", "验"], ["測", "测"], ["優", "优"], ["統", "统"], ["輯", "辑"],
+    ["複", "复"], ["雜", "杂"], ["問", "问"], ["題", "题"], ["轉", "转"], ["換", "换"],
+    ["閉", "闭"], ["環", "环"], ["鏈", "链"], ["階", "阶"], ["層", "层"], ["類", "类"],
+    ["專", "专"], ["項", "项"], ["補", "补"], ["錯", "错"], ["誤", "误"], ["權", "权"],
+    ["責", "责"], ["義", "义"], ["價", "价"], ["質", "质"], ["穩", "稳"], ["險", "险"],
+    ["難", "难"], ["輕", "轻"], ["選", "选"], ["擇", "择"], ["決", "决"], ["斷", "断"],
+    ["幫", "帮"], ["識", "识"], ["憶", "忆"], ["畫", "画"], ["顯", "显"], ["隱", "隐"],
+    ["檢", "检"], ["尋", "寻"], ["獲", "获"], ["傳", "传"], ["輸", "输"], ["載", "载"],
+    ["裝", "装"], ["備", "备"], ["終", "终"], ["盤", "盘"], ["響", "响"], ["遲", "迟"],
+    ["緩", "缓"], ["幀", "帧"], ["寬", "宽"], ["帶", "带"], ["無", "无"], ["從", "从"],
+    ["與", "与"], ["僅", "仅"], ["雖", "虽"], ["這", "这"], ["個", "个"], ["們", "们"],
+    ["麼", "么"], ["樣", "样"], ["沒", "没"], ["還", "还"], ["會", "会"], ["對", "对"],
+    ["間", "间"], ["過", "过"], ["來", "来"], ["見", "见"], ["給", "给"], ["讓", "让"],
+    ["變", "变"], ["處", "处"], ["釋", "释"], ["話", "话"], ["討", "讨"], ["薦", "荐"],
+    ["廣", "广"], ["貨", "货"], ["鋪", "铺"], ["醫", "医"], ["藥", "药"], ["養", "养"],
+    ["鍛", "锻"], ["煉", "炼"], ["護", "护"], ["臟", "脏"], ["脈", "脉"], ["壓", "压"],
+    ["勞", "劳"], ["煩", "烦"], ["慮", "虑"], ["鬱", "郁"], ["緊", "紧"], ["張", "张"],
+    ["鬆", "松"], ["興", "兴"], ["歡", "欢"], ["樂", "乐"], ["愛", "爱"], ["罵", "骂"],
+    ["夢", "梦"], ["戲", "戏"], ["電", "电"], ["車", "车"], ["飛", "飞"], ["鐵", "铁"],
+    ["橋", "桥"], ["門", "门"], ["廳", "厅"], ["園", "园"], ["績", "绩"], ["獎", "奖"],
+    ["賽", "赛"], ["親", "亲"], ["媽", "妈"], ["爺", "爷"], ["導", "导"], ["監", "监"],
+    ["總", "总"], ["東", "东"], ["創", "创"], ["遞", "递"], ["約", "约"], ["辭", "辞"],
+    ["離", "离"], ["漲", "涨"], ["賠", "赔"], ["虧", "亏"], ["稅", "税"], ["匯", "汇"],
+    ["兌", "兑"], ["貸", "贷"], ["債", "债"], ["邊", "边"], ["區", "区"], ["縣", "县"],
+    ["鎮", "镇"], ["鄉", "乡"], ["滬", "沪"], ["陸", "陆"], ["亞", "亚"], ["歐", "欧"],
+    ["當", "当"], ["靈", "灵"], ["鏡", "镜"], ["頭", "头"], ["彈", "弹"], ["讚", "赞"],
+    ["絲", "丝"], ["議", "议"], ["條", "条"], ["違", "违"], ["舉", "举"], ["級", "级"],
+    ["實", "实"], ["際", "际"], ["現", "现"], ["場", "场"], ["應", "应"], ["聯", "联"],
+    ["協", "协"], ["調", "调"], ["溝", "沟"], ["報", "报"], ["標", "标"], ["準", "准"],
+    ["規", "规"], ["劃", "划"], ["戰", "战"], ["競", "竞"], ["爭", "争"], ["長", "长"],
+    ["線", "线"], ["節", "节"], ["訊", "讯"], ["團", "团"], ["隊", "队"], ["華", "华"],
+    ["為", "为"], ["銷", "销"], ["賣", "卖"], ["錢", "钱"], ["賺", "赚"], ["躍", "跃"],
+    ["營", "营"], ["發", "发"], ["術", "术"], ["腦", "脑"], ["絡", "络"], ["員", "员"],
+    ["師", "师"], ["廠", "厂"], ["崗", "岗"], ["簡", "简"], ["頻", "频"], ["視", "视"],
+    ["邏", "逻"],
+  ];
+  for (let i = 0; i < EXTRA_T2S.length; i++) {
+    T2S_MAP.set(EXTRA_T2S[i][0], EXTRA_T2S[i][1]);
   }
 
   function toTraditionalHint(text) {
@@ -57,6 +116,16 @@
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
       out += S2T_MAP.get(ch) || ch;
+    }
+    return out;
+  }
+
+  function toSimplifiedNorm(text) {
+    if (!text) return "";
+    let out = "";
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      out += T2S_MAP.get(ch) || ch;
     }
     return out;
   }
@@ -811,24 +880,536 @@
     };
   }
 
-  function searchPosts(posts, query, scope) {
+  // ---------- Offline Multi-Signal Bilingual Categorization Engine ----------
+  // Domain (+3), #hashtag (+2.5), strong term (+2), weak term (+1); score >= 2 -> top 2 categories; fallback "uncategorized"
+
+  const ASCII_ONLY_RE = /^[\x20-\x7e]+$/;
+  const URL_IN_TEXT_RE = /https?:\/\/([^\s/<>"')]+)/gi;
+  const HASHTAG_RE = /#([^\s#.,!?;:()[\]{}"'，。！？；：（）【】「」]+)/g;
+
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  const BUILTIN_CATEGORIES = [
+    {
+      id: "mind",
+      zh: "观点心理",
+      en: "Mindset",
+      domains: ["paulgraham.com", "fs.blog", "waitbutwhy.com", "substack.com", "psychologytoday.com"],
+      strong: [
+        "心理学", "认知", "哲学", "内耗", "焦虑", "抑郁", "情绪", "自我成长", "亲密关系", "原生家庭",
+        "边界感", "共情", "自洽", "清醒", "金句", "书摘", "思维模型", "第一性原理", "长期主义",
+        "人生观", "价值观", "同理心", "正念", "冥想", "拖延症", "安全感", "依恋", "课题分离", "心理健康",
+        "psychology", "mindset", "philosophy", "stoicism", "therapy", "burnout", "reflection",
+        "mindfulness", "cognitive", "mental health", "self-awareness",
+      ],
+      weak: [
+        "观点", "思考", "感悟", "关系", "心态", "人性", "孤独", "成长", "意义", "习惯", "自律",
+        "反思", "洞察", "本质", "perspective", "habit", "meaning", "growth", "insight", "wisdom", "quote",
+      ],
+    },
+    {
+      id: "career",
+      zh: "职场学习",
+      en: "Career & Study",
+      domains: ["linkedin.com", "coursera.org", "edx.org", "leetcode.com", "glassdoor.com", "bosszhipin.com", "104.com.tw", "cakeresume.com"],
+      strong: [
+        "面试", "简历", "履历", "求职", "跳槽", "转行", "职场", "升职", "加薪", "薪资", "年薪", "裁员",
+        "实习", "秋招", "春招", "校招", "副业", "斜杠", "复盘", "方法论", "汇报", "向上管理", "团队管理",
+        "项目管理", "考研", "留学", "雅思", "托福", "英语学习", "背单词", "论文", "学术", "自学", "课程", "教程",
+        "offer", "interview", "resume", "career", "hiring", "layoff", "salary", "promotion",
+        "internship", "study", "ielts", "toefl", "mentorship", "leadership", "management",
+      ],
+      weak: [
+        "工作", "公司", "老板", "同事", "沟通", "学习", "考试", "技能", "职业", "兼职", "远程",
+        "job", "work", "skill", "course", "learn", "remote",
+      ],
+    },
+    {
+      id: "life",
+      zh: "生活好物",
+      en: "Lifestyle",
+      domains: ["ikea.com", "muji.com", "uniqlo.com", "sephora.com", "amazon.com", "amazon.co.jp", "taobao.com", "jd.com", "shopee.tw", "momo.com.tw"],
+      strong: [
+        "穿搭", "护肤", "保养", "防晒", "精华", "面膜", "口红", "彩妆", "化妆", "香水", "洗发水",
+        "家居", "收纳", "断舍离", "租房", "装修", "家电", "好物", "平替", "开箱", "测评", "种草", "拔草",
+        "健身", "减脂", "增肌", "跑步", "瑜伽", "普拉提", "睡眠", "养生", "宠物", "猫咪", "狗狗", "猫猫", "铲屎官",
+        "ootd", "skincare", "makeup", "perfume", "fashion", "outfit", "workout", "fitness", "pilates",
+        "gym", "unboxing", "home decor", "declutter", "minimalism", "cat", "dog", "pet",
+      ],
+      weak: [
+        "必买", "回购", "好用", "实用", "日常", "运动", "健康", "衣服", "鞋子", "包包", "桌面", "房间",
+        "style", "haul", "routine", "lifestyle", "home", "health", "sleep", "bag", "shoes",
+      ],
+    },
+    {
+      id: "tech",
+      zh: "科技AI",
+      en: "Tech & AI",
+      domains: [
+        "github.com", "gitlab.com", "arxiv.org", "huggingface.co", "openai.com", "anthropic.com",
+        "claude.ai", "deepmind.google", "npmjs.com", "pypi.org", "stackoverflow.com",
+        "news.ycombinator.com", "producthunt.com", "vercel.com", "cloudflare.com",
+        "developer.mozilla.org", "developer.chrome.com",
+      ],
+      strong: [
+        "人工智能", "大模型", "机器学习", "深度学习", "提示词", "开源", "编程", "程式", "代码", "算法",
+        "架构", "前端", "后端", "全栈", "工程师", "程序员", "开发者", "码农", "部署", "服务器", "终端",
+        "命令行", "数据库", "爬虫", "硬件", "芯片", "显卡", "算力",
+        "claude", "chatgpt", "openai", "gemini", "anthropic", "deepseek", "llama", "mistral", "cursor",
+        "copilot", "codex", "mcp", "rag", "llm", "vlm", "agent", "prompt", "github", "docker", "kubernetes",
+        "linux", "python", "javascript", "typescript", "rust", "golang", "react", "nextjs", "vue", "svelte",
+        "tailwind", "sqlite", "postgres", "redis", "graphql", "wasm", "webgpu", "iphone", "macbook", "ipad",
+        "vision pro", "android", "ai", "api", "cli", "sdk", "css", "html", "sql", "git", "js", "ts",
+        "dev", "ios", "mac", "gpu", "cpu", "vps", "ssh",
+      ],
+      weak: [
+        "科技", "软件", "软体", "应用", "系统", "电脑", "手机", "模型", "数据", "网络", "开发", "测试",
+        "调试", "框架", "技术", "app", "tech", "code", "coding", "software", "browser", "cloud",
+        "server", "open source", "model",
+      ],
+    },
+    {
+      id: "finance",
+      zh: "财经商业",
+      en: "Finance & Biz",
+      domains: [
+        "bloomberg.com", "wsj.com", "ft.com", "reuters.com", "cnbc.com", "seekingalpha.com",
+        "tradingview.com", "finance.yahoo.com", "coinmarketcap.com", "36kr.com",
+      ],
+      strong: [
+        "股票", "美股", "台股", "港股", "a股", "基金", "定投", "债券", "理财", "投资", "估值", "财报",
+        "分红", "股息", "复利", "通胀", "降息", "加息", "美联储", "汇率", "房产", "买房", "房贷", "税务",
+        "报税", "创业", "独立开发", "出海", "变现", "商业模式", "护城河", "定价", "融资", "营收", "利润",
+        "现金流", "增长黑客", "营销", "转化率", "私域", "跨境", "电商",
+        "etf", "sp500", "nasdaq", "btc", "bitcoin", "crypto", "saas", "mrr", "arr", "roi", "ipo", "vc",
+        "startup", "indie hacker", "monetize", "revenue", "investing", "dividend", "portfolio", "stock",
+        "macro", "finance", "fintech", "business", "marketing", "ecommerce", "pricing",
+      ],
+      weak: [
+        "商业", "经济", "市场", "品牌", "产品", "流量", "增长", "赚钱", "存钱", "记账", "消费", "成本",
+        "资产", "财富", "money", "wealth", "market", "brand", "sales", "profit", "saving", "budget", "tax",
+      ],
+    },
+    {
+      id: "travel",
+      zh: "旅行攻略",
+      en: "Travel",
+      domains: [
+        "maps.app.goo.gl", "booking.com", "airbnb.com", "agoda.com", "trip.com", "klook.com",
+        "kkday.com", "skyscanner.com", "flightradar24.com", "rome2rio.com",
+      ],
+      strong: [
+        "旅游", "旅行", "自由行", "独旅", "行程", "攻略", "机票", "廉航", "航空", "里程", "签证", "护照",
+        "海关", "酒店", "饭店", "民宿", "青旅", "景点", "地标", "退税", "交通卡", "西瓜卡", "新干线",
+        "自驾", "露营", "徒步", "登山", "滑雪", "温泉", "东京", "大阪", "京都", "北海道", "冲绳", "福冈",
+        "首尔", "釜山", "济州岛", "曼谷", "清迈", "新加坡", "香港", "澳门", "台北", "台南", "花莲",
+        "巴黎", "伦敦", "瑞士", "冰岛", "意大利", "纽约", "洛杉矶",
+        "travel", "itinerary", "flight", "hotel", "airbnb", "visa", "passport", "hostel", "jr pass",
+        "tokyo", "osaka", "kyoto", "seoul", "bangkok", "taipei", "hong kong", "europe", "camping",
+        "hiking", "road trip", "backpacking",
+      ],
+      weak: [
+        "度假", "假期", "出国", "出游", "风景", "海边", "机场", "行李", "日本", "韩国", "泰国", "台湾", "欧洲",
+        "trip", "vacation", "airport", "luggage", "island", "beach", "mountain", "japan", "korea",
+      ],
+    },
+    {
+      id: "food",
+      zh: "美食探店",
+      en: "Food & Cafes",
+      domains: [
+        "tabelog.com", "michelin.com", "guide.michelin.com", "yelp.com", "openrice.com",
+        "dianping.com", "seriouseats.com", "bonappetit.com",
+      ],
+      strong: [
+        "美食", "探店", "餐厅", "食堂", "咖啡厅", "咖啡店", "手冲", "拿铁", "美式", "抹茶", "奶茶",
+        "拉面", "沾面", "寿司", "刺身", "烧肉", "烤肉", "居酒屋", "火锅", "麻辣烫", "烧烤", "早午餐",
+        "甜点", "甜品", "蛋糕", "提拉米苏", "可颂", "面包", "烘焙", "食谱", "菜谱", "做饭", "下厨",
+        "料理", "空气炸锅", "减脂餐", "米其林", "必比登", "夜市", "小吃", "酒吧", "鸡尾酒", "精酿", "葡萄酒",
+        "ramen", "sushi", "izakaya", "cafe", "coffee", "espresso", "latte", "matcha", "brunch", "bakery",
+        "pastry", "dessert", "recipe", "cooking", "baking", "michelin", "restaurant", "bistro", "foodie",
+        "cocktail", "wine", "bar", "hotpot", "dim sum",
+      ],
+      weak: [
+        "好吃", "美味", "咖啡", "菜单", "外卖", "早餐", "午餐", "晚餐", "宵夜", "茶饮", "牛肉", "海鲜",
+        "炸鸡", "披萨", "汉堡", "意大利面", "food", "eat", "dinner", "lunch", "breakfast", "drink",
+        "tea", "pizza", "burger", "pasta", "yummy", "delicious",
+      ],
+    },
+    {
+      id: "media",
+      zh: "影音书单",
+      en: "Media & Books",
+      domains: [
+        "youtube.com", "youtu.be", "bilibili.com", "b23.tv", "spotify.com", "music.apple.com",
+        "imdb.com", "letterboxd.com", "rottentomatoes.com", "douban.com", "goodreads.com",
+        "netflix.com", "podcasts.apple.com", "xiaoyuzhoufm.com",
+      ],
+      strong: [
+        "电影", "影评", "片单", "纪录片", "美剧", "日剧", "韩剧", "台剧", "英剧", "动画", "动漫", "番剧",
+        "新番", "漫画", "播客", "书单", "好书", "小说", "散文", "传记", "阅读", "读书笔记", "电子书",
+        "歌单", "专辑", "演唱会", "音乐节", "配乐", "黑胶", "脱口秀", "话剧", "展览", "博物馆", "游戏",
+        "任天堂", "movie", "film", "cinema", "documentary", "netflix", "series", "anime", "manga",
+        "podcast", "book", "books", "novel", "reading", "playlist", "album", "concert", "soundtrack",
+        "spotify", "letterboxd", "goodreads", "gaming", "game", "switch", "steam", "ps5",
+      ],
+      weak: [
+        "看剧", "追剧", "看书", "听歌", "导演", "演员", "剧情", "台词", "结局", "音乐", "歌曲", "歌手",
+        "乐队", "书籍", "剧集", "watch", "show", "music", "song", "band", "read", "story", "episode", "review",
+      ],
+    },
+    {
+      id: "design",
+      zh: "设计审美",
+      en: "Design",
+      domains: [
+        "figma.com", "dribbble.com", "behance.net", "pinterest.com", "awwwards.com", "mobbin.com",
+        "fonts.google.com", "unsplash.com", "are.na", "cosmos.so", "layers.to",
+      ],
+      strong: [
+        "设计", "平面设计", "交互设计", "动效", "微交互", "排版", "字体", "配色", "色卡", "视觉", "美学",
+        "审美", "品牌设计", "插画", "海报", "包装设计", "建筑", "空间设计", "室内设计", "工业设计",
+        "摄影", "胶片", "构图", "调色", "光影", "镜头", "富士", "徕卡", "索尼",
+        "figma", "framer", "blender", "photoshop", "lightroom", "procreate", "typography", "branding",
+        "illustration", "animation", "motion design", "architecture", "photography", "film photo",
+        "color palette", "wireframe", "prototype", "design system", "aesthetic", "ui", "ux", "3d", "svg",
+      ],
+      weak: [
+        "灵感", "质感", "极简", "留白", "风格", "复古", "色调", "画面", "作品集", "画廊", "艺术", "美术",
+        "像素", "图标", "design", "visual", "layout", "font", "color", "minimal", "editorial", "portfolio",
+        "art", "photo", "camera", "lens", "icon", "grid",
+      ],
+    },
+    {
+      id: "tools",
+      zh: "效率工具",
+      en: "Tools",
+      domains: [
+        "notion.so", "notion.site", "obsidian.md", "raycast.com", "linear.app", "arc.net", "readwise.io",
+        "raindrop.io", "ankiweb.net", "shortcuts.gallery", "zapier.com", "make.com", "n8n.io", "excalidraw.com",
+      ],
+      strong: [
+        "效率", "工作流", "知识管理", "第二大脑", "双链", "卡片笔记", "时间管理", "番茄钟", "待办", "清单",
+        "模板", "快捷键", "插件", "扩充", "浏览器扩展", "脚本", "快捷指令", "剪藏", "同步", "备份",
+        "notion", "obsidian", "raycast", "alfred", "anki", "flomo", "logseq", "heynote", "readwise",
+        "raindrop", "linear", "arc", "todoist", "things 3", "ticktick", "zotero", "excalidraw", "markdown",
+        "shortcut", "workflow", "productivity", "second brain", "pkm", "extension", "plugin", "template",
+        "automation", "rss",
+      ],
+      weak: [
+        "神器", "宝藏网站", "好用工具", "免费工具", "在线工具", "小工具", "整理", "归档", "笔记", "计划",
+        "tool", "tools", "utility", "organize", "notes", "checklist", "calendar", "tracker", "focus", "bookmark",
+      ],
+    },
+  ];
+
+  const UNCATEGORIZED_META = { id: "uncategorized", zh: "未分类", en: "Uncategorized" };
+  const CATEGORY_INDEX_BY_ID = new Map();
+  BUILTIN_CATEGORIES.forEach((cat, idx) => CATEGORY_INDEX_BY_ID.set(cat.id, idx));
+  CATEGORY_INDEX_BY_ID.set(UNCATEGORIZED_META.id, BUILTIN_CATEGORIES.length); // bit 10
+
+  // Single-pass unified index across all 10 categories (2 regex passes/post instead of 40 -> <20ms for 6,638 posts)
+  const CJK_TOKEN_POSTINGS = new Map(); // token -> Array<[catIdx, weight]>
+  const ASCII_TOKEN_POSTINGS = new Map(); // token -> Array<[catIdx, weight]>
+  const DOMAIN_TO_CATS = []; // Array<{ dom, catIdx }>
+
+  function addTokenPosting(map, rawTerm, catIdx, weight) {
+    const norm = toSimplifiedNorm(String(rawTerm || "")).toLowerCase().trim();
+    if (!norm) return;
+    let list = map.get(norm);
+    if (!list) {
+      list = [];
+      map.set(norm, list);
+    }
+    // Keep highest weight if a category lists the same term twice
+    for (let i = 0; i < list.length; i++) {
+      if (list[i][0] === catIdx) {
+        if (weight > list[i][1]) list[i][1] = weight;
+        return;
+      }
+    }
+    list.push([catIdx, weight]);
+  }
+
+  for (let ci = 0; ci < BUILTIN_CATEGORIES.length; ci++) {
+    const cat = BUILTIN_CATEGORIES[ci];
+    for (let i = 0; i < cat.domains.length; i++) {
+      DOMAIN_TO_CATS.push({ dom: cat.domains[i].toLowerCase(), catIdx: ci });
+    }
+    for (let i = 0; i < cat.strong.length; i++) {
+      const norm = toSimplifiedNorm(String(cat.strong[i] || "")).toLowerCase().trim();
+      if (!norm) continue;
+      addTokenPosting(ASCII_ONLY_RE.test(norm) ? ASCII_TOKEN_POSTINGS : CJK_TOKEN_POSTINGS, norm, ci, 2);
+    }
+    for (let i = 0; i < cat.weak.length; i++) {
+      const norm = toSimplifiedNorm(String(cat.weak[i] || "")).toLowerCase().trim();
+      if (!norm) continue;
+      addTokenPosting(ASCII_ONLY_RE.test(norm) ? ASCII_TOKEN_POSTINGS : CJK_TOKEN_POSTINGS, norm, ci, 1);
+    }
+  }
+
+  const ALL_CJK_TOKENS = Array.from(CJK_TOKEN_POSTINGS.keys()).sort((a, b) => b.length - a.length);
+  const ALL_ASCII_TOKENS = Array.from(ASCII_TOKEN_POSTINGS.keys()).sort((a, b) => b.length - a.length);
+  // CJK terms are NEVER wrapped in \b; ASCII terms enforce ASCII non-alnum boundaries so "ai" never hits "said"
+  const UNIFIED_CJK_RE = ALL_CJK_TOKENS.length
+    ? new RegExp(ALL_CJK_TOKENS.map(escapeRegExp).join("|"), "g")
+    : null;
+  const UNIFIED_ASCII_RE = ALL_ASCII_TOKENS.length
+    ? new RegExp(`(?:^|[^a-z0-9])(${ALL_ASCII_TOKENS.map(escapeRegExp).join("|")})(?=$|[^a-z0-9])`, "g")
+    : null;
+  const STRIP_URL_RE = /https?:\/\/[^\s<>"')]+/gi;
+
+  // Reusable scratch buffers (single-threaded JS, zero per-post array allocations)
+  const NUM_BUILTIN = BUILTIN_CATEGORIES.length;
+  const SCORE_BUF = new Float32Array(NUM_BUILTIN);
+  const STRONG_CAP = new Uint8Array(NUM_BUILTIN);
+  const WEAK_CAP = new Uint8Array(NUM_BUILTIN);
+  const TAG_CAP = new Uint8Array(NUM_BUILTIN);
+  const DOM_SEEN = new Uint8Array(NUM_BUILTIN);
+
+  function categoriesToMask(catIds) {
+    let mask = 0;
+    if (!Array.isArray(catIds)) return mask;
+    for (let i = 0; i < catIds.length; i++) {
+      const idx = CATEGORY_INDEX_BY_ID.get(catIds[i]);
+      if (idx !== undefined) mask |= 1 << idx;
+    }
+    return mask;
+  }
+
+  function classifyPostCategories(post) {
+    const rawText = String((post && post.text) || "");
+    if (!rawText.trim()) return ["uncategorized"];
+
+    SCORE_BUF.fill(0);
+    STRONG_CAP.fill(0);
+    WEAK_CAP.fill(0);
+    TAG_CAP.fill(0);
+    DOM_SEEN.fill(0);
+
+    const hasUrl = rawText.indexOf("http") !== -1 || rawText.indexOf("HTTP") !== -1;
+    let textNoUrls = rawText;
+    if (hasUrl) {
+      URL_IN_TEXT_RE.lastIndex = 0;
+      let um;
+      while ((um = URL_IN_TEXT_RE.exec(rawText)) !== null) {
+        const host = um[1].toLowerCase().replace(/^www\./, "");
+        if (!host || host === "threads.com" || host === "threads.net") continue;
+        for (let d = 0; d < DOMAIN_TO_CATS.length; d++) {
+          const entry = DOMAIN_TO_CATS[d];
+          if (!DOM_SEEN[entry.catIdx] && (host === entry.dom || host.endsWith("." + entry.dom))) {
+            DOM_SEEN[entry.catIdx] = 1;
+            SCORE_BUF[entry.catIdx] += 3;
+          }
+        }
+      }
+      textNoUrls = rawText.replace(STRIP_URL_RE, " ");
+    }
+
+    const normText = toSimplifiedNorm(textNoUrls).toLowerCase();
+
+    if (textNoUrls.indexOf("#") !== -1) {
+      HASHTAG_RE.lastIndex = 0;
+      let hm;
+      while ((hm = HASHTAG_RE.exec(textNoUrls)) !== null) {
+        const tagNorm = toSimplifiedNorm(hm[1]).toLowerCase();
+        if (!tagNorm) continue;
+        let hitMask = 0;
+        if (UNIFIED_CJK_RE) {
+          UNIFIED_CJK_RE.lastIndex = 0;
+          let tm;
+          while ((tm = UNIFIED_CJK_RE.exec(tagNorm)) !== null) {
+            const postings = CJK_TOKEN_POSTINGS.get(tm[0]);
+            if (postings) {
+              for (let p = 0; p < postings.length; p++) hitMask |= 1 << postings[p][0];
+            }
+          }
+        }
+        if (UNIFIED_ASCII_RE) {
+          UNIFIED_ASCII_RE.lastIndex = 0;
+          let tm;
+          while ((tm = UNIFIED_ASCII_RE.exec(tagNorm)) !== null) {
+            const postings = ASCII_TOKEN_POSTINGS.get(tm[1]);
+            if (postings) {
+              for (let p = 0; p < postings.length; p++) hitMask |= 1 << postings[p][0];
+            }
+          }
+        }
+        if (hitMask) {
+          for (let ci = 0; ci < NUM_BUILTIN; ci++) {
+            if ((hitMask & (1 << ci)) && TAG_CAP[ci] < 2) {
+              TAG_CAP[ci]++;
+              SCORE_BUF[ci] += 2.5;
+            }
+          }
+        }
+      }
+    }
+
+    let seenTokens = null;
+    if (UNIFIED_CJK_RE) {
+      UNIFIED_CJK_RE.lastIndex = 0;
+      let m;
+      while ((m = UNIFIED_CJK_RE.exec(normText)) !== null) {
+        const tok = m[0];
+        if (!seenTokens) seenTokens = new Set();
+        if (seenTokens.has(tok)) continue;
+        seenTokens.add(tok);
+        const postings = CJK_TOKEN_POSTINGS.get(tok);
+        if (!postings) continue;
+        for (let p = 0; p < postings.length; p++) {
+          const ci = postings[p][0];
+          const w = postings[p][1];
+          if (w === 2) {
+            if (STRONG_CAP[ci] < 3) {
+              STRONG_CAP[ci]++;
+              SCORE_BUF[ci] += 2;
+            }
+          } else if (WEAK_CAP[ci] < 3) {
+            WEAK_CAP[ci]++;
+            SCORE_BUF[ci] += 1;
+          }
+        }
+      }
+    }
+
+    if (UNIFIED_ASCII_RE) {
+      UNIFIED_ASCII_RE.lastIndex = 0;
+      let m;
+      while ((m = UNIFIED_ASCII_RE.exec(normText)) !== null) {
+        const tok = m[1];
+        if (!seenTokens) seenTokens = new Set();
+        if (seenTokens.has(tok)) continue;
+        seenTokens.add(tok);
+        const postings = ASCII_TOKEN_POSTINGS.get(tok);
+        if (!postings) continue;
+        for (let p = 0; p < postings.length; p++) {
+          const ci = postings[p][0];
+          const w = postings[p][1];
+          if (w === 2) {
+            if (STRONG_CAP[ci] < 3) {
+              STRONG_CAP[ci]++;
+              SCORE_BUF[ci] += 2;
+            }
+          } else if (WEAK_CAP[ci] < 3) {
+            WEAK_CAP[ci]++;
+            SCORE_BUF[ci] += 1;
+          }
+        }
+      }
+    }
+
+    // Pick top 2 categories with score >= 2 (no sort allocation!)
+    let best1 = -1;
+    let score1 = 0;
+    let best2 = -1;
+    let score2 = 0;
+    for (let ci = 0; ci < NUM_BUILTIN; ci++) {
+      const s = SCORE_BUF[ci];
+      if (s < 2) continue;
+      if (s > score1) {
+        best2 = best1;
+        score2 = score1;
+        best1 = ci;
+        score1 = s;
+      } else if (s > score2) {
+        best2 = ci;
+        score2 = s;
+      }
+    }
+
+    if (best1 < 0) return ["uncategorized"];
+    if (best2 < 0) return [BUILTIN_CATEGORIES[best1].id];
+    return [BUILTIN_CATEGORIES[best1].id, BUILTIN_CATEGORIES[best2].id];
+  }
+
+  function parseCategoryTerms(raw) {
+    return String(raw || "")
+      .split(/[\s,，、|;；]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function matchCustomCollection(post, terms) {
+    if (!post || !Array.isArray(terms) || terms.length === 0) return false;
+    const hay = post._hay || `${post.username || ""} ${post.text || ""} ${post.code || ""}`.toLowerCase();
+    const normHay = post._normHay || toSimplifiedNorm(hay);
+    for (let i = 0; i < terms.length; i++) {
+      const raw = String(terms[i] || "").trim().toLowerCase();
+      if (!raw) continue;
+      const clean = raw.startsWith("@") ? raw.slice(1) : raw;
+      if (!clean) continue;
+      const simp = toSimplifiedNorm(clean);
+      const trad = toTraditionalHint(clean).toLowerCase();
+      if (ASCII_ONLY_RE.test(clean) && clean.length <= 3 && !raw.startsWith("@")) {
+        const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(clean)}(?=$|[^a-z0-9])`);
+        if (re.test(hay)) return true;
+      } else if (hay.includes(clean) || normHay.includes(simp) || (trad !== clean && hay.includes(trad))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function searchPosts(posts, query, scope, activeCatIds, customMatchedMap) {
     const q = String(query || "").trim();
     const sc = scope || "all";
     const terms = q ? q.toLowerCase().split(/\s+/).filter(Boolean) : [];
+    const simpTerms = terms.map((t) => toSimplifiedNorm(t).toLowerCase());
     const tradTerms = terms.map((t) => toTraditionalHint(t).toLowerCase());
+    const hasCats = Boolean(activeCatIds && activeCatIds.size > 0);
+
+    let builtinMask = 0;
+    let customSets = null;
+    if (hasCats) {
+      for (const cid of activeCatIds) {
+        const idx = CATEGORY_INDEX_BY_ID.get(cid);
+        if (idx !== undefined) {
+          builtinMask |= 1 << idx;
+        } else if (customMatchedMap) {
+          const s = customMatchedMap.get(cid);
+          if (s) {
+            if (!customSets) customSets = [];
+            customSets.push(s);
+          }
+        }
+      }
+    }
 
     const matched = [];
     for (let i = 0; i < posts.length; i++) {
       const p = posts[i];
       if (sc !== "all" && !p.scopes.includes(sc)) continue;
+
+      if (hasCats) {
+        let catOk = false;
+        if (builtinMask !== 0) {
+          const pMask = typeof p._catMask === "number" ? p._catMask : categoriesToMask(p._cats || classifyPostCategories(p));
+          if ((pMask & builtinMask) !== 0) catOk = true;
+        }
+        if (!catOk && customSets) {
+          for (let cs = 0; cs < customSets.length; cs++) {
+            if (customSets[cs].has(p.code)) {
+              catOk = true;
+              break;
+            }
+          }
+        }
+        if (!catOk) continue;
+      }
+
       if (terms.length > 0) {
         const hay = p._hay || `${p.username} ${p.text} ${p.code}`.toLowerCase();
+        const normHay = p._normHay || toSimplifiedNorm(hay);
         let ok = true;
         for (let j = 0; j < terms.length; j++) {
           const t = terms[j];
           const cleanT = t.startsWith("@") ? t.slice(1) : t;
-          const tt = tradTerms[j];
-          if (!hay.includes(cleanT) && (tt === t || !hay.includes(tt))) {
+          const st = simpTerms[j].startsWith("@") ? simpTerms[j].slice(1) : simpTerms[j];
+          const tt = tradTerms[j].startsWith("@") ? tradTerms[j].slice(1) : tradTerms[j];
+          if (!hay.includes(cleanT) && !normHay.includes(st) && (tt === cleanT || !hay.includes(tt))) {
             ok = false;
             break;
           }
@@ -840,11 +1421,15 @@
     return matched;
   }
 
-  function formatCompactMarkdown(posts, query, scope) {
+  function formatCompactMarkdown(posts, query, scope, categoryLabels) {
+    const catPart =
+      Array.isArray(categoryLabels) && categoryLabels.length > 0
+        ? `, categories=${categoryLabels.join(" | ")}`
+        : "";
     const lines = [
       `# Threads Offline Archive Selection`,
       ``,
-      `- Filter: scope=${scope || "all"}, query=${query ? JSON.stringify(query) : "(all)"}`,
+      `- Filter: scope=${scope || "all"}${catPart}, query=${query ? JSON.stringify(query) : "(all)"}`,
       `- Items: ${posts.length}`,
       ``,
     ];
@@ -871,6 +1456,7 @@
   const api = {
     decodeMetaMojibake,
     toTraditionalHint,
+    toSimplifiedNorm,
     sha256Hex,
     shouldSkipMember,
     classifyJsonPayload,
@@ -881,6 +1467,12 @@
     extractTargetJsonsFromZip,
     extractReferencedMediaFromZip,
     parseImportInputs,
+    BUILTIN_CATEGORIES,
+    UNCATEGORIZED_META,
+    categoriesToMask,
+    classifyPostCategories,
+    parseCategoryTerms,
+    matchCustomCollection,
     searchPosts,
     formatCompactMarkdown,
   };

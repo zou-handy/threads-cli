@@ -1068,9 +1068,10 @@ html.theme-transitioning .liquid-glass {
   color: var(--text);
 }
 
-.toolbar {
+.search-status-bar {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding-top: 8px;
 }
@@ -1080,6 +1081,58 @@ html.theme-transitioning .liquid-glass {
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.save-search-cat-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+.save-search-cat-btn:hover {
+  background: var(--hover);
+}
+
+.save-search-cat-btn:active {
+  transform: scale(0.96);
+}
+
+.save-search-cat-btn .ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+}
+
+/* SPT 20.1 Card Nav: single outer container for toolbar + in-place expandable filter panel */
+
+.toolbar.filter-card-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 4px -8px 0;
+  padding: 4px 8px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background 200ms ease, border-color 200ms ease, padding-bottom 220ms var(--ease-out);
+}
+
+.toolbar.filter-card-nav.is-open {
+  background: var(--elev);
+  border-color: var(--line);
+  padding-bottom: 10px;
 }
 
 .action-bar {
@@ -1095,6 +1148,439 @@ html.theme-transitioning .liquid-glass {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+.filter-toggle-btn {
+  flex-shrink: 0;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease, transform 120ms ease;
+}
+
+.filter-toggle-btn.has-active {
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--primary);
+}
+
+.filter-toggle-btn.has-active:hover:not(:disabled) {
+  background: var(--primary);
+  opacity: 0.9;
+}
+
+.filter-toggle-btn[aria-expanded="true"]:not(.has-active) {
+  background: var(--col);
+  border-color: var(--text);
+}
+
+.filter-count-badge {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.filter-drawer-wrap {
+  height: 0;
+  overflow: hidden;
+  transition: height 240ms var(--ease-out);
+}
+
+.filter-drawer-panel {
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.chip-rail-wrap,
+.filter-drawer-tools {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 150ms ease, transform 180ms var(--ease-out);
+}
+
+.filter-card-nav.is-content-visible .chip-rail-wrap {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0ms;
+}
+
+.filter-card-nav.is-content-visible .filter-drawer-tools {
+  opacity: 1;
+  transform: none;
+  transition-delay: 40ms;
+}
+
+.chip-rail-wrap {
+  position: relative;
+}
+
+.chip-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 3px 2px;
+}
+
+.chip-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* SPT 19.1 Multi-select Chips: real width expansion for checkmark pushes neighbors smoothly (zero scaleX distortion) */
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--col);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease, padding 200ms var(--ease-out);
+}
+
+@media (min-width: 700px) {
+  .cat-chip {
+    background: var(--col-desk);
+  }
+}
+
+.cat-chip:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.cat-chip.is-selected {
+  background: var(--primary);
+  color: var(--primary-text);
+  border-color: var(--primary);
+  font-weight: 600;
+  padding-left: 9px;
+}
+
+.cat-chip.is-selected:hover {
+  color: var(--primary-text);
+}
+
+.cat-chip-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  margin-right: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: scale(0.5);
+  flex-shrink: 0;
+  transition: width 200ms var(--ease-out), margin-right 200ms var(--ease-out), opacity 160ms ease, transform 200ms var(--ease-out);
+}
+
+.cat-chip-check .ic {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+}
+
+.cat-chip.is-selected .cat-chip-check {
+  width: 13px;
+  margin-right: 4px;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.cat-chip-count {
+  margin-left: 5px;
+  font-size: 11px;
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums;
+}
+
+.cat-chip.is-selected .cat-chip-count {
+  opacity: 0.78;
+}
+
+.cat-chip-custom-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--col);
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+@media (min-width: 700px) {
+  .cat-chip-custom-wrap {
+    background: var(--col-desk);
+  }
+}
+
+.cat-chip-custom-wrap.is-selected {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.cat-chip-custom-wrap .cat-chip {
+  border: 0;
+  height: 28px;
+  background: transparent;
+  padding-right: 6px;
+}
+
+.cat-chip-del {
+  width: 24px;
+  height: 24px;
+  margin-right: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.cat-chip-del:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.cat-chip-custom-wrap.is-selected .cat-chip-del {
+  color: var(--primary-text);
+  opacity: 0.78;
+}
+
+.cat-chip-custom-wrap.is-selected .cat-chip-del:hover {
+  background: rgba(128, 128, 128, 0.28);
+  opacity: 1;
+}
+
+.cat-chip-del .ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+}
+
+.chip-rail-empty {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 2px;
+}
+
+.filter-drawer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-tool-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.filter-tool-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.filter-tool-btn[aria-expanded="true"] {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.filter-tool-btn .ic {
+  width: 13px;
+  height: 13px;
+}
+
+.filter-tool-clear {
+  margin-left: auto;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.filter-tool-clear:hover {
+  color: var(--text);
+}
+
+/* Lightweight inline custom collection creator */
+
+.new-cat-form {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.new-cat-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@media (min-width: 520px) {
+  .new-cat-fields {
+    flex-direction: row;
+  }
+  .new-cat-fields .new-cat-input:first-child {
+    flex: 0 0 38%;
+  }
+  .new-cat-fields .new-cat-input:last-child {
+    flex: 1 1 auto;
+  }
+}
+
+.new-cat-input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--col);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.14s ease;
+}
+
+@media (min-width: 700px) {
+  .new-cat-input {
+    background: var(--col-desk);
+  }
+}
+
+.new-cat-input:focus {
+  border-color: var(--text);
+}
+
+.new-cat-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.new-cat-preview {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.new-cat-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.new-cat-save-btn {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+/* SPT 19.2 Removable Tags strip (shown when filter panel is collapsed and categories are active) */
+
+.active-tags-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 2px;
+}
+
+.active-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  max-width: 240px;
+  transition: opacity 140ms ease, transform 140ms var(--ease-out), max-width 150ms var(--ease-out), padding 150ms var(--ease-out), margin 150ms var(--ease-out);
+}
+
+.active-tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.active-tag-remove {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary-text);
+  opacity: 0.78;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+
+.active-tag-remove:hover {
+  background: rgba(128, 128, 128, 0.28);
+  opacity: 1;
+}
+
+.active-tag-remove .ic {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.3;
+}
+
+.active-tag.is-removing {
+  opacity: 0;
+  transform: scale(0.82);
+  pointer-events: none;
+}
+
+.active-tag.is-collapsing {
+  max-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  margin-left: -6px;
+  overflow: hidden;
 }
 
 @media (max-width: 390px) {
@@ -3057,6 +3543,13 @@ body.sheet-open .fab-guide-btn {
   .month-divider,
   .tab-indicator,
   .view-indicator,
+  .filter-card-nav,
+  .filter-drawer-wrap,
+  .chip-rail-wrap,
+  .filter-drawer-tools,
+  .cat-chip,
+  .cat-chip-check,
+  .active-tag,
   .vine-node,
   .post.will-reveal,
   .post.is-revealed,
