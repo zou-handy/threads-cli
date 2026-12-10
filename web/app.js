@@ -133,10 +133,12 @@
       clearAuthorFilter: "清除筛选",
       monthHeatmapLabel: "按年月直达",
       monthsTotalMeta: (n) => `共 ${n} 个月份`,
-      downloadMd: "导出 .md",
+      downloadMd: "导出 Markdown (.md)",
+      downloadMdCount: (n) => `导出当前筛选 (.md · ${n} 条)`,
       loadMore: "加载更多",
       footerNote: "纯本地离线阅读，数据仅保存在你的浏览器中。",
       footerCliPrefix: "终端或 AI Agent 用户可搭配 ",
+      dataCliHint: "终端或 AI Agent 搭配",
       emptyNoArchive: "尚未导入数据。选择 Threads 官方导出 ZIP，即可在本地展开记忆时间轴。",
       emptyNoMatch: "当前筛选条件下没有匹配的帖子，试试更短的关键词或切换上方范围。",
       parsing: "正在本地离线解析 ZIP/JSON…",
@@ -279,10 +281,12 @@
       clearAuthorFilter: "Clear filter",
       monthHeatmapLabel: "Jump by Month",
       monthsTotalMeta: (n) => `${n} ${n === 1 ? "month" : "months"}`,
-      downloadMd: "Export .md",
+      downloadMd: "Export Markdown (.md)",
+      downloadMdCount: (n) => `Export Filtered (.md · ${n})`,
       loadMore: "Load More",
       footerNote: "100% local offline reader — your data never leaves this browser.",
       footerCliPrefix: "Prefer a terminal or AI Agent workflow? Try the companion ",
+      dataCliHint: "Terminal / AI Agent",
       emptyNoArchive: "No local archive yet. Pick your official Meta Threads JSON ZIP to start browsing offline.",
       emptyNoMatch: "No archived posts match your current query or scope filter.",
       parsing: "Parsing ZIP/JSON locally offline…",
@@ -411,9 +415,6 @@
     dataEmptyNote: document.getElementById("data-empty-note"),
     dataLoadedStats: document.getElementById("data-loaded-stats"),
     dataSpan: document.getElementById("data-span"),
-    dataPickBtn: document.getElementById("data-pick-btn"),
-    dataImportProgress: document.getElementById("data-import-progress"),
-    dataStatusLine: document.getElementById("data-status-line"),
     pwaInstallWrap: document.getElementById("pwa-install-wrap"),
     pwaInstallBtn: document.getElementById("pwa-install-btn"),
     pwaInstallHint: document.getElementById("pwa-install-hint"),
@@ -432,6 +433,7 @@
     viewIndicator: document.getElementById("view-indicator"),
     viewButtons: Array.from(document.querySelectorAll(".view-btn[data-view]")),
     downloadMdBtn: document.getElementById("download-md-btn"),
+    downloadMdLabel: document.getElementById("download-md-label"),
     resultMeta: document.getElementById("result-meta"),
     memoryDeck: document.getElementById("memory-deck"),
     deckCounter: document.getElementById("deck-counter"),
@@ -1262,6 +1264,10 @@
     }
     syncThemeToggleLabel();
     updateStatsUi();
+    if (els.downloadMdLabel) {
+      const n = state.filtered.length;
+      els.downloadMdLabel.textContent = n > 0 ? t("downloadMdCount")(n) : t("downloadMd");
+    }
     renderOnboardingStep(state.obStep, false);
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
@@ -2079,6 +2085,9 @@
 
     const hasArchive = state.posts.length > 0;
     els.downloadMdBtn.disabled = total === 0;
+    if (els.downloadMdLabel) {
+      els.downloadMdLabel.textContent = total > 0 ? t("downloadMdCount")(total) : t("downloadMd");
+    }
 
     if (!hasArchive) {
       renderResultMeta(0);
@@ -2590,7 +2599,7 @@
   // ---------- Search & Four-Stage Real Import Stream (SPT 22.1 + 22.3 + 24) ----------
 
   function setImportProgressStage(stageId) {
-    const targets = [els.importProgress, els.dataImportProgress].filter(Boolean);
+    const targets = [els.importProgress].filter(Boolean);
     const activeIdx = IMPORT_STAGES.indexOf(stageId);
     for (const list of targets) {
       if (!stageId) {
@@ -2608,7 +2617,7 @@
   }
 
   function setStatusMessage(msg) {
-    const targets = [els.statusLine, els.dataStatusLine].filter(Boolean);
+    const targets = [els.statusLine].filter(Boolean);
     for (const elNode of targets) {
       if (!msg) {
         elNode.textContent = "";
@@ -2661,7 +2670,9 @@
 
       if (summary.filesProcessed.length === 0) {
         setImportProgressStage(null);
-        setStatusMessage(t("importEmpty"));
+        const emptyMsg = t("importEmpty");
+        setStatusMessage(emptyMsg);
+        showToast(emptyMsg);
         return;
       }
 
@@ -2682,7 +2693,9 @@
     } catch (err) {
       if (mySeq !== state.importSeq) return;
       setImportProgressStage(null);
-      setStatusMessage(t("importErr")(err && err.message ? err.message : String(err)));
+      const errMsg = t("importErr")(err && err.message ? err.message : String(err));
+      setStatusMessage(errMsg);
+      showToast(errMsg);
     } finally {
       els.fileInput.value = "";
     }
@@ -2782,9 +2795,6 @@
     els.dataDialog.addEventListener("click", (ev) => {
       if (ev.target === els.dataDialog) closeDataDialog(false);
     });
-  }
-  if (els.dataPickBtn) {
-    els.dataPickBtn.addEventListener("click", () => triggerFilePick());
   }
 
   els.pickFileBtn.addEventListener("click", () => triggerFilePick());

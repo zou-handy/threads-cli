@@ -50,7 +50,7 @@
     <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></symbol>
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V6M4.5 12v6c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2.8" width="12" height="18.4" rx="2.4"/><path d="M11 17.8h2"/></symbol>
+    <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="5.5" y="2.5" width="13" height="19" rx="2.5"/><path d="M12 7v6.2M9.5 10.8 12 13.3l2.5-2.5M10 17.6h4"/></symbol>
   </svg>
 
   <div id="splash-overlay" class="splash-overlay" role="status" aria-label="Threads">
@@ -130,7 +130,6 @@
       </div>
 
       <div class="toolbar">
-        <div class="result-meta hidden" id="result-meta"></div>
         <div class="action-bar">
           <div class="view-switch" id="view-switch" role="group" aria-label="View mode">
             <span class="view-indicator" id="view-indicator" aria-hidden="true"></span>
@@ -141,11 +140,7 @@
               <svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span data-i18n="viewDeck">抽卡</span>
             </button>
           </div>
-          <div class="action-right">
-            <button type="button" id="download-md-btn" class="btn btn-pill" disabled>
-              <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="downloadMd">导出 .md</span>
-            </button>
-          </div>
+          <div class="result-meta hidden" id="result-meta"></div>
         </div>
       </div>
     </section>
@@ -330,17 +325,9 @@
       </div>
 
       <div class="data-actions">
-        <button type="button" id="data-pick-btn" class="btn btn-primary data-btn-full">
-          <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="dataPickBtn">导入 / 更新 ZIP 文件</span>
+        <button type="button" id="download-md-btn" class="btn btn-primary data-btn-full" disabled>
+          <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span id="download-md-label" data-i18n="downloadMd">导出 Markdown (.md)</span>
         </button>
-        <p class="zip-find-tip" data-i18n="zipFindTip">找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。</p>
-        <ol id="data-import-progress" class="import-progress hidden" aria-label="Import progress">
-          <li class="imp-stage" data-stage="read"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageRead">读取文件</span></li>
-          <li class="imp-stage" data-stage="extract"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageExtract">解压筛选</span></li>
-          <li class="imp-stage" data-stage="merge"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageMerge">修复合并</span></li>
-          <li class="imp-stage" data-stage="save"><span class="imp-dot"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span data-i18n="stageSave">本地索引</span></li>
-        </ol>
-        <div id="data-status-line" class="status-line hidden" aria-live="polite"></div>
         <div id="pwa-install-wrap" class="pwa-install-wrap">
           <button type="button" id="pwa-install-btn" class="btn btn-quiet-neutral data-btn-full">
             <svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg><span data-i18n="pwaInstallBtn">安装到手机桌面</span>
@@ -357,10 +344,13 @@
           <svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>
           <span data-i18n="dataPrivacyNote">100% 本地离线处理，自动跳过私信，随时可一键清空。</span>
         </p>
-        <a class="data-gh-link" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer">
-          <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>
-          <span>GitHub</span>
-        </a>
+        <div class="data-cli-row">
+          <span data-i18n="dataCliHint">终端或 AI Agent 搭配</span>
+          <a class="data-gh-link" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer">
+            <svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>
+            <span>threads-cli ↗</span>
+          </a>
+        </div>
       </div>
     </div>
   </dialog>
