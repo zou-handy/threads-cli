@@ -112,10 +112,14 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     clear_fn = app_js.split("async function clearDb", 1)[1].split("function applyOverridesToPost", 1)[0]
     assert "STORE_COLLECTIONS" in clear_fn and "STORE_OVERRIDES" in clear_fn and ".clear()" in clear_fn
 
-    # Service worker bumped to v11-4 with ETag no-cache shell fetch + WebView sync copy + share failure fallback
-    assert 'const CACHE_NAME = "threads-cli-shell-v11-4";' in sw_js
+    # Service worker bumped to v11-5 with ETag no-cache shell fetch + real Android DocumentsUI path + WebView sync copy
+    assert 'const CACHE_NAME = "threads-cli-shell-v11-5";' in sw_js
     assert 'cache: "no-cache"' in sw_js
     assert "Threads 离线搜藏" not in index_html and "Threads 离线搜藏" not in app_js
+    assert "文件管理" not in index_html and "文件管理" not in app_js
+    assert "压缩包" not in index_html and "压缩包" not in app_js
+    assert "File Manager" not in app_js and "Archives" not in app_js
+    assert "手机型号" in index_html and "手机型号" in app_js and "Download folder" in app_js
     assert 'accept=".json,application/json,application/octet-stream,.txt"' in index_html
     assert "if (touchedIds.length === 1 && covered > 0)" in app_js
     assert "aiTagsZeroMatchToast" in app_js
@@ -142,14 +146,14 @@ def test_web_categorizer_precision_blacklist_and_high_purity_recall() -> None:
 const P = require("./web/parser.js");
 
 const falsePositiveGuards = {
-  stageCamLens: P.classifyPostCategories({ text: "爱豆这场舞台直拍镜头真的绝了，微信翻转镜头也好好笑" }),
+  videoCallLens: P.classifyPostCategories({ text: "微信视频通话翻转镜头真的太搞笑了" }),
   hkDaily: P.classifyPostCategories({ text: "今天在香港街头听路人聊天觉得好有意思" }),
   taipeiMeme: P.classifyPostCategories({ text: "台湾台北街头的宣传车迷因笑死我" }),
   nyIdolSchedule: P.classifyPostCategories({ text: "她飞纽约参加活动路透也太美了吧" }),
   bossEfficiency: P.classifyPostCategories({ text: "和领导一起上厕所聊聊工作效率真是离谱" }),
   idolWishlist: P.classifyPostCategories({ text: "她把人生愿望清单念了一遍好感动" }),
   videoScript: P.classifyPostCategories({ text: "刷了半天原来这就是脚本摆拍啊" }),
-  haidilaoIdol: P.classifyPostCategories({ text: "在海底捞吃火锅偶遇爱豆是什么体验" }),
+  haidilaoIdol: P.classifyPostCategories({ text: "在海底捞吃火锅偶遇路人是什么体验" }),
   bbqOwner: P.classifyPostCategories({ text: "楼下烧烤摊摊主查出肺癌真的唏嘘" }),
   buildingWorker: P.classifyPostCategories({ text: "工地建筑工人这么辛苦却没人关心" }),
   ipadEating: P.classifyPostCategories({ text: "小朋友吃东西的时候不要老盯着 iPad 看" }),
@@ -157,6 +161,16 @@ const falsePositiveGuards = {
   twoWeakConspiracy: P.classifyPostCategories({ text: "工作压力大，今天和同事聊了两句" }),
   recruitWeakOnly: P.classifyPostCategories({ text: "门口贴了张招聘女修理工的告示" }),
   highCognitionMeme: P.classifyPostCategories({ text: "网友又开始说这是高认知行为了笑死" }),
+  // #152 native 3-category pitfall blacklist guards (0 false positives!)
+  fenquanMoneyFp: P.classifyPostCategories({ text: "这帮吃播到底是怎么吸粉圈钱的" }),
+  txtFileFp: P.classifyPostCategories({ text: "默认打开 txt 的编辑器终于换好了" }),
+  aiShengtuFp: P.classifyPostCategories({ text: "质感拉满的生图效果真离谱" }),
+  femaleTeamFp: P.classifyPostCategories({ text: "我们部门是全女团队氛围太好了" }),
+  haiwangMemeFp: P.classifyPostCategories({ text: "他就是瓜圈老海王罢了" }),
+  soulmateFp: P.classifyPostCategories({ text: "她真是我一辈子的灵魂伴侣" }),
+  travelBreakupFp: P.classifyPostCategories({ text: "下船和旅友告别堪比分手" }),
+  daYiReasonFp: P.classifyPostCategories({ text: "这事搞砸很大一个原因是沟通断层" }),
+  daSanHospitalFp: P.classifyPostCategories({ text: "今天陪家人去了大三甲医院复查" }),
 };
 
 const recallHits = {
@@ -171,11 +185,25 @@ const recallHits = {
   photographerDesign: P.classifyPostCategories({ text: "这位摄影师的胶片人像配色方案太高级" }),
   anxietyMind: P.classifyPostCategories({ text: "去做了心理咨询才发现这是躯体化与焦虑症" }),
   travelGuide: P.classifyPostCategories({ text: "整理了一份超全的日本出境游旅游攻略和订酒店心得" }),
+  // #152 native 3-category recall hits (13 built-in total, zero meme category!)
+  kpopStageCam: P.classifyPostCategories({ text: "爱豆这场回归舞台直拍镜头真的封神，柳智敏安可太绝" }),
+  romanceFayou: P.classifyPostCategories({ text: "在脆上聊法友与回避型依恋的亲密关系边界" }),
+  campusDorm: P.classifyPostCategories({ text: "早八选课抢课没抢到，回宿舍还遇上导员查寝" }),
+  gradCareerNotCampus: P.classifyPostCategories({ text: "秋招研究生投简历每天刷面试经验" }),
 };
 
-console.log(JSON.stringify({ falsePositiveGuards, recallHits }));
+console.log(JSON.stringify({
+  builtinCount: P.BUILTIN_CATEGORIES.length,
+  builtinIds: P.BUILTIN_CATEGORIES.map((c) => c.id),
+  falsePositiveGuards,
+  recallHits,
+}));
 """
     data = _run_node(script)
+    assert data["builtinCount"] == 13
+    assert "kpop" in data["builtinIds"] and "romance" in data["builtinIds"] and "campus" in data["builtinIds"]
+    assert "meme" not in data["builtinIds"]
+
     for k, cats in data["falsePositiveGuards"].items():
         assert cats == ["uncategorized"], f"expected uncategorized for {k}, got {cats}"
 
@@ -191,6 +219,10 @@ console.log(JSON.stringify({ falsePositiveGuards, recallHits }));
     assert "design" in hits["photographerDesign"]
     assert "mind" in hits["anxietyMind"]
     assert "travel" in hits["travelGuide"]
+    assert hits["kpopStageCam"] == ["kpop"]  # hits kpop AND zero design FP from 镜头!
+    assert "romance" in hits["romanceFayou"]
+    assert "campus" in hits["campusDorm"]
+    assert hits["gradCareerNotCampus"] == ["career"]  # 研究生 in weak -> career, NOT campus!
 
 
 def test_web_ai_tag_pack_parser_and_import_inputs() -> None:

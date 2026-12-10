@@ -59,8 +59,8 @@
       dataPrivacyNote: "100% 本地离线处理，自动跳过私信，随时可一键清空。",
       emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找记忆。",
       iabZipTip: "脆内置页不会自动筛出 .zip，点右上角「⋯ → 在浏览器中打开」更好找文件。",
-      iabStep6Warn: "脆内置页不自动筛出 .zip，点右上角「⋯ → 在浏览器中打开」更好找；若直接选：安卓点 ≡ →「文件管理」→「压缩包」，iOS 点「浏览 → 下载项」。",
-      zipFindTip: "找不到刚下的 ZIP？安卓点左上角 ≡ → 最底下「文件管理」→「压缩包」（或 ≡ →「下载」划到底部）；iOS 点「浏览 → 下载项」。",
+      iabStep6Warn: "脆内置页不自动筛出 .zip，点右上角「⋯ → 在浏览器中打开」更好找；若直接选：安卓点左上角 ☰ →「下载」（若看不到，点「手机型号」→「Download」文件夹），iOS 点「浏览 → 下载项」。",
+      zipFindTip: "找不到刚下的 ZIP？安卓点左上角 ☰ →「下载」（若看不到，点「手机型号」→「Download」文件夹）；iOS 点「浏览 → 下载项」。",
       guideShot1: "设置 → Meta 账户",
       guideShot2: "信息与权限 → 导出",
       guideShot3: "仅选 Threads 主页",
@@ -96,7 +96,7 @@
         {
           title: "第 6 步 · 回到「导出你的信息」下载 ZIP",
           desc: "几分钟后回到「导出你的信息 → 当前动态」，点卡片下方「下载」把 .zip 存到手机。",
-          warn: "无需解压 .zip。找不到刚下的文件？安卓点左上角 ≡ →「文件管理」→「压缩包」（或「下载」划到底部）；iOS 点「浏览 → 下载项」。",
+          warn: "无需解压 .zip。找不到刚下的文件？安卓点左上角 ☰ →「下载」（若看不到，点「手机型号」→「Download」文件夹）；iOS 点「浏览 → 下载项」。",
         },
       ],
       obBrowse: "先逛逛",
@@ -276,8 +276,8 @@
       dataPrivacyNote: "100% offline on this device. DMs are automatically skipped and data can be cleared anytime.",
       emptyLead: "Pick your official Meta Threads export ZIP to browse and search offline.",
       iabZipTip: "Threads' in-app page won't filter .zip files — tap ⋯ → Open in Browser for easier picking.",
-      iabStep6Warn: "In-app page won't filter .zip — tap ⋯ → Open in Browser, or pick manually (Android: ≡ → File Manager → Archives; iOS: Browse → Downloads).",
-      zipFindTip: "Can't find your ZIP? Android: tap ≡ (top-left) → File Manager → Archives (or ≡ → Downloads, scroll past folders). iOS: Browse → Downloads.",
+      iabStep6Warn: "In-app page won't filter .zip — tap ⋯ → Open in Browser for easier picking, or pick directly: Android tap ☰ → Downloads (or your phone model → Download folder); iOS tap Browse → Downloads.",
+      zipFindTip: "Can't find your ZIP? Android: tap ☰ (top-left) → Downloads (or your phone model → Download folder). iOS: Browse → Downloads.",
       guideShot1: "Settings → Meta Account",
       guideShot2: "Permissions → Export",
       guideShot3: "Pick Threads profile",
@@ -313,7 +313,7 @@
         {
           title: "Step 6 · Download Your ZIP",
           desc: "A few minutes later, reopen Export your information → Current activity and tap Download.",
-          warn: "No need to unzip. Can't find it? Android: ≡ → File Manager → Archives; iOS: Browse → Downloads.",
+          warn: "No need to unzip. Can't find the file? Android: tap ☰ → Downloads (or your phone model → Download folder); iOS: Browse → Downloads.",
         },
       ],
       obBrowse: "Browse first",
@@ -3014,8 +3014,31 @@
 
   let lastCurateTrigger = null;
 
+  function isValidActiveCategoryId(catId) {
+    if (!catId || catId === "uncategorized") return false;
+    for (let i = 0; i < Parser.BUILTIN_CATEGORIES.length; i++) {
+      if (Parser.BUILTIN_CATEGORIES[i].id === catId) return true;
+    }
+    for (let i = 0; i < state.customCollections.length; i++) {
+      if (state.customCollections[i].id === catId) return true;
+    }
+    return false;
+  }
+
+  function hasActiveOverrideForPost(code) {
+    const ov = state.overridesMap.get(code);
+    if (!ov) return false;
+    for (let i = 0; i < ov.addCats.length; i++) {
+      if (isValidActiveCategoryId(ov.addCats[i])) return true;
+    }
+    for (let i = 0; i < ov.removeCats.length; i++) {
+      if (isValidActiveCategoryId(ov.removeCats[i])) return true;
+    }
+    return false;
+  }
+
   function buildPostCurateBtn(p) {
-    const curated = state.overridesMap.has(p.code);
+    const curated = hasActiveOverrideForPost(p.code);
     const btn = el("button", curated ? "post-curate-btn is-curated" : "post-curate-btn");
     btn.type = "button";
     btn.setAttribute("data-curate-code", p.code);
@@ -3030,7 +3053,7 @@
   }
 
   function syncCurateBtnStatesForCode(code) {
-    const curated = state.overridesMap.has(code);
+    const curated = hasActiveOverrideForPost(code);
     const btns = document.querySelectorAll(`.post-curate-btn[data-curate-code="${CSS.escape(code)}"]`);
     for (let i = 0; i < btns.length; i++) {
       btns[i].classList.toggle("is-curated", curated);
@@ -3200,11 +3223,40 @@
     const removed = state.customCollections[idx];
     state.customCollections.splice(idx, 1);
     state.selectedCats.delete(colId);
+    // #151-1: if #new-cat-form was editing this deleted category, close the form cleanly
+    if (state.newCatOpen && state.editingCatId === colId) {
+      closeNewCatForm(false);
+    }
+    // #151-2: prune stale references to deleted colId from overridesMap & IDB so curated dots clear accurately
+    const affectedCodes = [];
+    for (const [code, ov] of Array.from(state.overridesMap.entries())) {
+      if (!ov.addCats.includes(colId) && !ov.removeCats.includes(colId)) continue;
+      affectedCodes.push(code);
+      const nextOv = Parser.normalizePostOverride({
+        code,
+        addCats: ov.addCats.filter((c) => c !== colId),
+        removeCats: ov.removeCats.filter((c) => c !== colId),
+        updatedAt: Date.now(),
+      });
+      if (nextOv) {
+        state.overridesMap.set(code, nextOv);
+        await saveOverrideToDb(nextOv);
+      } else {
+        state.overridesMap.delete(code);
+        await deleteOverrideFromDb(code);
+      }
+    }
     rebuildCustomCollectionCache();
     await deleteCollectionFromDb(colId);
     renderCategoryChips(true);
     renderActiveTagsBar();
     runSearch();
+    for (let i = 0; i < affectedCodes.length; i++) {
+      syncCurateBtnStatesForCode(affectedCodes[i]);
+    }
+    if (els.postCurateDialog && els.postCurateDialog.open) {
+      renderPostCurateDialog();
+    }
     if (focusInRail || document.activeElement === document.body) {
       const nextChips = rail ? Array.from(rail.querySelectorAll(".cat-chip")) : [];
       const target =
