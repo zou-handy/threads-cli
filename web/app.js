@@ -35,7 +35,7 @@
 
   const I18N = {
     zh: {
-      appTitle: "Threads 离线搜藏",
+      appTitle: "Threads 记忆",
       heroLoaded: "Threads 记忆",
       offlineBadge: "100% 离线 · 零上传",
       appSubtitle: "在手机浏览器本地解析 Meta 官方导出 ZIP，毫秒检索收藏、点赞与原创帖。",
@@ -151,7 +151,17 @@
         "请阅读附件里的 Threads 收藏清单（.md），将帖子按主题归纳为 4–10 个清晰简洁的分类（每个分类名 ≤12 字，跳过纯表情或无上下文短评）。\n要求：仅输出紧凑标准 JSON，顶层键必须为 threads_memory_tags，值为每条开头的短码数组，无需任何解释：\n{\"threads_memory_tags\":{\"分类名\":[\"短码1\",\"短码2\"]}}",
       aiTagsPromptCopied: "已复制 AI 分类指令（发给 AI 时一并附上导出的 .md 清单即可）",
       aiTagsPromptCopyFail: "剪贴板受限——导出的 .md 清单文件头已内置同款指令，直接发给 AI 即可",
-      aiTagsDigestDownloaded: (n) => `已导出精简 AI 清单（${n} 条正文，文件头已内置分类指令）`,
+      aiTagsDigestDownloaded: (n, filename) =>
+        `已导出 ${filename || "threads-ai-digest.md"}（${n} 条正文，已存入「下载 / Download」目录，文件头已内置分类指令）`,
+      aiTagsCopyDigestBtn: (n) => (n <= 150 ? `复制全部 ${n} 条清单` : "安全复制前 150 条清单"),
+      aiTagsSafeDigestCopied: (shown, total, chars) =>
+        shown < total
+          ? `已安全复制前 ${shown} / ${total} 条含指令清单（${chars} 字），直接发给 AI 即可`
+          : `已复制全部 ${shown} 条含指令清单（${chars} 字），直接发给 AI 即可`,
+      aiTagsSafeDigestCopyFail: "当前内置页剪贴板受限：请点右上角 ⋯ 选择「在系统浏览器中打开」即可导出 .md",
+      mdSharedToast: (filename) => `已通过系统分享发送 ${filename}`,
+      iabExportBlockedHint:
+        "Threads / 微信内置浏览器会拦截文件下载：请点右上角 ⋯ 选择「在系统浏览器中打开」即可下载 .md",
       aiTagsEmptyInput: "请先粘贴 AI 返回的 JSON，或点左下角「选 JSON 文件」",
       aiTagsInvalid: "未识别到有效的 threads_memory_tags 分类包，请检查 JSON 格式",
       aiTagsImportedToast: (cats, covered) => `已导入 ${cats} 个 AI 分类（覆盖 ${covered} 条记忆）`,
@@ -193,7 +203,8 @@
       importEmpty: "未在所选文件中识别到 Threads 导出数据（saved_threads.json / liked_threads.json / threads_and_replies.json）。",
       importErr: (msg) => `解析失败：${msg}`,
       clearedMsg: "已清空当前浏览器中的本地归档数据。",
-      downloadedMsg: (n) => `已导出 ${n} 条记录为 Markdown 文件。`,
+      downloadedMsg: (n, filename) =>
+        `已导出 ${filename || "threads-archive.md"}（${n} 条，已存入「下载 / Download」目录）`,
       metaMatches: () => " 条结果",
       openOriginal: "原帖",
       noTextMetaOnly: "（仅点赞元数据，官方导出未包含正文）",
@@ -341,7 +352,18 @@
         "Read the attached Threads digest (.md) and group posts into 4–10 concise topic categories (each name ≤24 chars; skip emoji-only or contextless reactions).\nOutput compact valid JSON ONLY using top-level key threads_memory_tags mapping each category to an array of post codes (no explanation):\n{\"threads_memory_tags\":{\"Category Name\":[\"code1\",\"code2\"]}}",
       aiTagsPromptCopied: "Copied AI prompt — send it along with your exported .md digest",
       aiTagsPromptCopyFail: "Clipboard blocked — the exported .md digest already embeds this prompt at the top",
-      aiTagsDigestDownloaded: (n) => `Exported AI digest (${n} text posts; prompt embedded at top)`,
+      aiTagsDigestDownloaded: (n, filename) =>
+        `Saved ${filename || "threads-ai-digest.md"} (${n} text posts) to Downloads folder — prompt embedded at top`,
+      aiTagsCopyDigestBtn: (n) => (n <= 150 ? `Copy all ${n} items` : "Copy first 150 items"),
+      aiTagsSafeDigestCopied: (shown, total, chars) =>
+        shown < total
+          ? `Copied first ${shown} / ${total} items with prompt (${chars} chars) — paste to your AI`
+          : `Copied all ${shown} items with prompt (${chars} chars) — paste to your AI`,
+      aiTagsSafeDigestCopyFail:
+        "Clipboard blocked in this in-app browser: tap ⋯ at top-right → \"Open in system browser\" to download .md.",
+      mdSharedToast: (filename) => `Shared ${filename} via system share sheet`,
+      iabExportBlockedHint:
+        "Threads / WeChat in-app browser blocks file downloads: tap ⋯ at top-right → \"Open in system browser\" to download .md.",
       aiTagsEmptyInput: "Paste AI reply JSON first, or click Pick JSON below.",
       aiTagsInvalid: "No valid threads_memory_tags pack found. Check the JSON format.",
       aiTagsImportedToast: (cats, covered) =>
@@ -384,7 +406,8 @@
       importEmpty: "No supported Threads export JSON found (saved_threads.json / liked_threads.json / threads_and_replies.json).",
       importErr: (msg) => `Import failed: ${msg}`,
       clearedMsg: "Cleared all local archive data from this browser.",
-      downloadedMsg: (n) => `Downloaded ${n} items as Markdown.`,
+      downloadedMsg: (n, filename) =>
+        `Saved ${filename || "threads-archive.md"} (${n} items) to Downloads folder.`,
       metaMatches: (n) => (n === 1 ? " match" : " matches"),
       openOriginal: "Open",
       noTextMetaOnly: "(Like metadata only — official Meta export omits caption text)",
@@ -527,6 +550,7 @@
     viewButtons: Array.from(document.querySelectorAll(".view-btn[data-view]")),
     downloadMdBtn: document.getElementById("download-md-btn"),
     downloadMdLabel: document.getElementById("download-md-label"),
+    dataExportHint: document.getElementById("data-export-hint"),
     searchStatusBar: document.getElementById("search-status-bar"),
     resultMeta: document.getElementById("result-meta"),
     saveSearchCatBtn: document.getElementById("save-search-cat-btn"),
@@ -552,6 +576,8 @@
     aiTagsExportLabel: document.getElementById("ai-tags-export-label"),
     aiTagsBatchHint: document.getElementById("ai-tags-batch-hint"),
     aiTagsCopyBtn: document.getElementById("ai-tags-copy-btn"),
+    aiTagsCopyDigestBtn: document.getElementById("ai-tags-copy-digest-btn"),
+    aiTagsCopyDigestLabel: document.getElementById("ai-tags-copy-digest-label"),
     aiTagsPickBtn: document.getElementById("ai-tags-pick-btn"),
     aiTagsFileInput: document.getElementById("ai-tags-file-input"),
     aiTagsTextarea: document.getElementById("ai-tags-textarea"),
@@ -1290,9 +1316,17 @@
 
   let lastDataTrigger = null;
 
+  function setDataExportHint(msg) {
+    if (!els.dataExportHint) return;
+    const text = String(msg || "").trim();
+    els.dataExportHint.textContent = text;
+    els.dataExportHint.classList.toggle("hidden", !text);
+  }
+
   function openDataDialog(triggerEl) {
     if (!els.dataDialog) return;
     lastDataTrigger = triggerEl || document.activeElement;
+    setDataExportHint("");
     updateStatsUi();
     setChromeState("expanded");
     if (typeof els.dataDialog.showModal === "function") {
@@ -1308,6 +1342,7 @@
 
   function closeDataDialog(restoreFocus) {
     if (!els.dataDialog) return;
+    setDataExportHint("");
     if (typeof els.dataDialog.close === "function" && els.dataDialog.open) {
       els.dataDialog.close();
     } else {
@@ -2310,6 +2345,110 @@
     return n;
   }
 
+  function canShareMarkdownFile() {
+    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function" || typeof File !== "function") {
+      return false;
+    }
+    try {
+      const probe = new File(["#"], "probe.md", { type: "text/markdown" });
+      return Boolean(navigator.canShare({ files: [probe] }));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function copyPlainText(text, hostEl) {
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await Promise.race([
+          navigator.clipboard.writeText(text),
+          new Promise((_, rej) => setTimeout(() => rej(new Error("clipboard timeout")), 450)),
+        ]);
+        copied = true;
+      } catch (_) {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const host = hostEl || document.body;
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.className = "sr-only";
+        host.appendChild(ta);
+        ta.focus({ preventScroll: true });
+        ta.select();
+        copied = document.execCommand("copy");
+        host.removeChild(ta);
+      } catch (_) {
+        copied = false;
+      }
+    }
+    return copied;
+  }
+
+  // Unified Markdown export: normal browsers download via blob URL; in-app WebViews NEVER fake a silent blob download
+  function exportMarkdownFile(md, filename, opts) {
+    if (!md) return { mode: "empty", ok: false };
+    const options = opts || {};
+    const source = options.source || "data";
+    const count = typeof options.count === "number" ? options.count : 0;
+
+    const notify = (msg) => {
+      if (source === "ai") setAiTagsStatus(msg);
+      else setDataExportHint(msg);
+      showToast(msg);
+    };
+
+    const notifyIabBlocked = () => {
+      const msg = t("iabExportBlockedHint");
+      notify(msg);
+      if (source === "ai") syncAiTagsExportUi();
+    };
+
+    if (!isInAppWebView()) {
+      const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const okMsg =
+        source === "ai" ? t("aiTagsDigestDownloaded")(count, filename) : t("downloadedMsg")(count, filename);
+      notify(okMsg);
+      return { mode: "download", ok: true };
+    }
+
+    // In-app WebView (Threads / Instagram / WeChat): try native file share synchronously; never silent blob download
+    if (canShareMarkdownFile()) {
+      try {
+        const file = new File([md], filename, { type: "text/markdown" });
+        const p = navigator.share({ files: [file] });
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            notify(t("mdSharedToast")(filename));
+          }).catch((err) => {
+            if (err && (err.name === "AbortError" || err.name === "InvalidStateError")) return;
+            notifyIabBlocked();
+          });
+        }
+        return { mode: "share", ok: true };
+      } catch (err) {
+        if (err && (err.name === "AbortError" || err.name === "InvalidStateError")) {
+          return { mode: "share-cancel", ok: false };
+        }
+      }
+    }
+
+    notifyIabBlocked();
+    return { mode: "blocked-iab", ok: false };
+  }
+
   function syncAiTagsExportUi() {
     const n = countAiDigestTextPosts();
     if (els.aiTagsExportLabel) {
@@ -2317,6 +2456,14 @@
     }
     if (els.aiTagsExportBtn) {
       els.aiTagsExportBtn.disabled = n === 0;
+    }
+    const showSafeCopy = isInAppWebView() && !canShareMarkdownFile();
+    if (els.aiTagsCopyDigestBtn) {
+      els.aiTagsCopyDigestBtn.classList.toggle("hidden", !showSafeCopy);
+      els.aiTagsCopyDigestBtn.disabled = n === 0;
+    }
+    if (els.aiTagsCopyDigestLabel) {
+      els.aiTagsCopyDigestLabel.textContent = t("aiTagsCopyDigestBtn")(n);
     }
     if (els.aiTagsBatchHint) {
       if (n > 500) {
@@ -2334,16 +2481,20 @@
     if (n === 0) return;
     const md = Parser.formatAiTagDigestMarkdown(state.filtered, { lang: state.lang });
     if (!md) return;
-    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "threads-ai-digest.md";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    const msg = t("aiTagsDigestDownloaded")(n);
+    exportMarkdownFile(md, "threads-ai-digest.md", { count: n, source: "ai" });
+  }
+
+  async function copySafeAiDigest() {
+    const res = Parser.buildAiTagDigest(state.filtered, {
+      lang: state.lang,
+      maxItems: 150,
+      maxTotalChars: 32000,
+    });
+    if (!res.markdown || res.count === 0) return;
+    const copied = await copyPlainText(res.markdown, document.body);
+    const msg = copied
+      ? t("aiTagsSafeDigestCopied")(res.count, res.totalTextPosts, res.markdown.length)
+      : t("aiTagsSafeDigestCopyFail");
     setAiTagsStatus(msg);
     showToast(msg);
   }
@@ -2380,33 +2531,7 @@
 
   async function copyAiTagPrompt() {
     const prompt = t("aiTagsPromptText");
-    let copied = false;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      try {
-        await Promise.race([
-          navigator.clipboard.writeText(prompt),
-          new Promise((_, rej) => setTimeout(() => rej(new Error("clipboard timeout")), 450)),
-        ]);
-        copied = true;
-      } catch (_) {
-        copied = false;
-      }
-    }
-    if (!copied) {
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = prompt;
-        ta.setAttribute("readonly", "");
-        ta.className = "sr-only";
-        document.body.appendChild(ta);
-        ta.focus({ preventScroll: true });
-        ta.select();
-        copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-      } catch (_) {
-        copied = false;
-      }
-    }
+    const copied = await copyPlainText(prompt, document.body);
     const msg = copied ? t("aiTagsPromptCopied") : t("aiTagsPromptCopyFail");
     setAiTagsStatus(msg);
     showToast(msg);
@@ -3822,16 +3947,8 @@
     if (state.filtered.length === 0) return;
     const catLabels = Array.from(state.selectedCats).map((cid) => getCategoryLabel(cid));
     const md = Parser.formatCompactMarkdown(state.filtered, state.query, state.scope, catLabels);
-    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `threads-archive-${state.scope}.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(t("downloadedMsg")(state.filtered.length));
+    const filename = `threads-archive-${state.scope}.md`;
+    exportMarkdownFile(md, filename, { count: state.filtered.length, source: "data" });
   }
 
   async function handleClearAll() {
@@ -4025,6 +4142,9 @@
   }
   if (els.aiTagsCopyBtn) {
     els.aiTagsCopyBtn.addEventListener("click", copyAiTagPrompt);
+  }
+  if (els.aiTagsCopyDigestBtn) {
+    els.aiTagsCopyDigestBtn.addEventListener("click", copySafeAiDigest);
   }
   if (els.aiTagsPickBtn && els.aiTagsFileInput) {
     els.aiTagsPickBtn.addEventListener("click", () => els.aiTagsFileInput.click());
@@ -4376,6 +4496,8 @@
       hasTransitioningClass: document.documentElement.classList.contains("theme-transitioning"),
       swRegistered,
       isStandalone: isStandalonePwa(),
+      isInAppWebView: isInAppWebView(),
+      canShareMarkdownFile: canShareMarkdownFile(),
     }),
     avatarGlyph,
     runSearch,

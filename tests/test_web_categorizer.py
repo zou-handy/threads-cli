@@ -109,11 +109,15 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     clear_fn = app_js.split("async function clearDb", 1)[1].split("function hydrateSearchIndex", 1)[0]
     assert "STORE_COLLECTIONS" in clear_fn and ".clear()" in clear_fn
 
-    # Service worker bumped to v11-2 & strict CSP / zero XSS / zero overflow-x:hidden cheat
-    assert 'const CACHE_NAME = "threads-cli-shell-v11-2";' in sw_js
+    # Service worker bumped to v11-3 & strict CSP / zero XSS / zero overflow-x:hidden cheat
+    assert 'const CACHE_NAME = "threads-cli-shell-v11-3";' in sw_js
+    assert "Threads 离线搜藏" not in index_html and "Threads 离线搜藏" not in app_js
     assert 'accept=".json,application/json,application/octet-stream,.txt"' in index_html
     assert "if (touchedIds.length === 1 && covered > 0)" in app_js
     assert "aiTagsZeroMatchToast" in app_js
+    assert "function exportMarkdownFile(" in app_js
+    assert "navigator.share({ files: [file] })" in app_js
+    assert "maxItems: 150" in app_js and "maxTotalChars: 32000" in app_js
     assert "connect-src 'none'" in index_html
     assert "style-src 'self'" in index_html
     assert "style=" not in index_html
@@ -301,3 +305,59 @@ console.log(JSON.stringify({ zhMd, enMd, emptyMd }));
     assert "threads_memory_tags" in en_md
     assert "Total 2 posts with text" in en_md
     assert len([ln for ln in en_md.splitlines() if ln.startswith("- `")]) == 2
+
+
+def test_web_ai_digest_emoji_codepoint_slicing_and_iab_150_cap() -> None:
+    """Verify 4-byte emoji at boundary 159 never produces lone UTF-16 surrogates, and safe copy caps <=150 & <=32000 chars."""
+    script = r"""
+const P = require("./web/parser.js");
+
+// Place 4-byte emoji right at code-point index 158..162 so naive UTF-16 .slice(0, 159) would cut a surrogate pair in half
+const emojiBoundaryText = "a".repeat(158) + "🚀🔥🎉✨💯" + "tail";
+const emojiMd = P.formatAiTagDigestMarkdown([{ code: "C_EMOJI", text: emojiBoundaryText }], { lang: "zh" });
+
+// Check for any lone UTF-16 high/low surrogate code unit
+let hasLoneSurrogate = false;
+for (let i = 0; i < emojiMd.length; i++) {
+  const cu = emojiMd.charCodeAt(i);
+  if (cu >= 0xd800 && cu <= 0xdbff) {
+    const next = i + 1 < emojiMd.length ? emojiMd.charCodeAt(i + 1) : 0;
+    if (next < 0xdc00 || next > 0xdfff) hasLoneSurrogate = true;
+    else i++;
+  } else if (cu >= 0xdc00 && cu <= 0xdfff) {
+    hasLoneSurrogate = true;
+  }
+}
+
+// 220 long posts (~160 chars each) -> safe clipboard cap must stay <=150 items AND <=32000 chars
+const bigPosts = [];
+for (let i = 0; i < 220; i++) {
+  bigPosts.push({ code: "BIG_" + i, text: "这是一段测试长文本内容".repeat(20) + " 🚀" });
+}
+const capped150 = P.buildAiTagDigest(bigPosts, { lang: "zh", maxItems: 150, maxTotalChars: 32000 });
+
+// Very dense 180 posts with 260-char lines (~46KB full) -> maxTotalChars=32000 must cap cleanly below 32000
+const densePosts = [];
+for (let i = 0; i < 180; i++) {
+  densePosts.push({ code: "DENSE_" + i, text: "A".repeat(260) });
+}
+const capped32k = P.buildAiTagDigest(densePosts, { lang: "en", maxChars: 240, maxItems: 150, maxTotalChars: 32000 });
+
+console.log(JSON.stringify({
+  emojiLine: emojiMd.splitlines ? "" : emojiMd.split("\n").find((l) => l.startsWith("- `C_EMOJI`")),
+  hasLoneSurrogate,
+  capped150: { count: capped150.count, total: capped150.totalTextPosts, len: capped150.markdown.length, truncated: capped150.truncated },
+  capped32k: { count: capped32k.count, total: capped32k.totalTextPosts, len: capped32k.markdown.length, truncated: capped32k.truncated },
+}));
+"""
+    data = _run_node(script)
+    assert data["hasLoneSurrogate"] is False
+    assert "🚀…" in data["emojiLine"]
+    assert data["capped150"]["count"] == 150
+    assert data["capped150"]["total"] == 220
+    assert data["capped150"]["truncated"] is True
+    assert data["capped150"]["len"] <= 32000
+    assert data["capped32k"]["count"] <= 150
+    assert data["capped32k"]["count"] >= 100
+    assert data["capped32k"]["truncated"] is True
+    assert data["capped32k"]["len"] <= 32000

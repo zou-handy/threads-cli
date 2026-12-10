@@ -66,7 +66,7 @@
     <div class="nav-inner">
       <button type="button" id="brand-top-btn" class="nav-title-btn" aria-label="回到顶部" title="回到顶部">
         <span class="brand-mark" aria-hidden="true"><svg class="ic ic-thin"><use href="#i-at-mouse"/></svg></span>
-        <h1 class="nav-title" id="profile-title" data-i18n="appTitle">Threads 离线搜藏</h1>
+        <h1 class="nav-title" id="profile-title" data-i18n="appTitle">Threads 记忆</h1>
       </button>
       <div class="nav-actions">
         <button type="button" id="data-mgr-btn" class="icon-btn" aria-label="数据管理" title="数据管理">
@@ -200,6 +200,9 @@
                 </button>
                 <button type="button" id="ai-tags-copy-btn" class="filter-tool-btn ai-tags-top-btn">
                   <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span data-i18n="aiTagsCopyPromptBtn">② 复制指令</span>
+                </button>
+                <button type="button" id="ai-tags-copy-digest-btn" class="filter-tool-btn ai-tags-top-btn hidden">
+                  <svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span id="ai-tags-copy-digest-label">安全复制前 150 条清单</span>
                 </button>
               </div>
               <p id="ai-tags-batch-hint" class="ai-tags-batch-hint hidden"></p>
@@ -407,6 +410,7 @@
         <button type="button" id="download-md-btn" class="btn btn-primary data-btn-full" disabled>
           <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span id="download-md-label" data-i18n="downloadMd">导出 Markdown (.md)</span>
         </button>
+        <p id="data-export-hint" class="pwa-install-hint hidden" role="status" aria-live="polite"></p>
         <div id="pwa-install-wrap" class="pwa-install-wrap">
           <button type="button" id="pwa-install-btn" class="btn btn-quiet-neutral data-btn-full">
             <svg class="ic" aria-hidden="true"><use href="#i-smartphone"/></svg><span data-i18n="pwaInstallBtn">安装到手机桌面</span>
