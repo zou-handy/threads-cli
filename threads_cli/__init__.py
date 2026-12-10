@@ -10,7 +10,7 @@ try:
 
     __version__ = version("threads-cli")
 except Exception:
-    __version__ = "0.1.0"
+    __version__ = "0.2.0"
 
 if TYPE_CHECKING:
     from .archive import ArchiveStore

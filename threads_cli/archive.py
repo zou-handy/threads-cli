@@ -406,16 +406,20 @@ class ArchiveStore:
             )
 
     def _scopes_for_codes(self, codes: list[str]) -> dict[str, list[str]]:
-        if not codes:
+        unique_codes = list(dict.fromkeys(codes))
+        if not unique_codes:
             return {}
-        placeholders = ",".join("?" for _ in codes)
-        rows = self._conn.execute(
-            f"SELECT code, scope FROM post_scopes WHERE code IN ({placeholders}) ORDER BY scope",
-            codes,
-        ).fetchall()
         mapping: dict[str, list[str]] = {}
-        for row in rows:
-            mapping.setdefault(str(row["code"]), []).append(str(row["scope"]))
+        chunk_size = 500
+        for start in range(0, len(unique_codes), chunk_size):
+            chunk = unique_codes[start : start + chunk_size]
+            placeholders = ",".join("?" for _ in chunk)
+            rows = self._conn.execute(
+                f"SELECT code, scope FROM post_scopes WHERE code IN ({placeholders}) ORDER BY scope",
+                chunk,
+            ).fetchall()
+            for row in rows:
+                mapping.setdefault(str(row["code"]), []).append(str(row["scope"]))
         return mapping
 
     def _run_search_query(

@@ -871,3 +871,40 @@ def test_url_validation_symlink_defense_and_rerank_retry(tmp_path: Path, monkeyp
     stats_env = json.loads(r_stats.output)
     assert stats_env["data"]["embeddings"]["text-embedding-3-small"] == 1
 
+
+def test_v020_boundary_guards_scopes_chunking_and_gemini_subchunking(tmp_path: Path) -> None:
+    """Verify #157 defensive guards: >500 codes SQLite chunking & >100 Gemini batch sub-chunking."""
+    # 1. > 1,000 posts in archive -> _scopes_for_codes chunks at 500 cleanly without SQLite param limit errors
+    db_path = tmp_path / "large_archive.db"
+    groups = [_make_group(f"C_{i:04d}", "bulk", f"Post #{i}") for i in range(1050)]
+    with ArchiveStore(db_path) as store:
+        store.upsert_groups(groups, scope="saved", source="live")
+        all_posts = store.list_posts_in_scope(scope="all")
+        assert len(all_posts) == 1050
+        assert all(p["scopes"] == ["saved"] for p in all_posts)
+        # Also verify duplicate codes input still yields unique scopes cleanly
+        scope_map = store._scopes_for_codes([f"C_{i:04d}" for i in range(1050)] + ["C_0000", "C_0500"])
+        assert len(scope_map) == 1050
+        assert scope_map["C_0000"] == ["saved"]
+
+    # 2. Gemini _embed_gemini with 125 texts must sub-chunk into 100 + 25 (<= 100 per API request)
+    chunk_sizes: list[int] = []
+
+    def fake_gemini_batch(
+        url: str, headers: dict[str, str], payload: dict[str, Any], timeout: int, proxy: str
+    ) -> HttpResponse:
+        reqs = payload["requests"]
+        chunk_sizes.append(len(reqs))
+        assert len(reqs) <= 100
+        return HttpResponse(
+            status_code=200,
+            text=json.dumps({"embeddings": [{"values": [1.0, float(i)]} for i in range(len(reqs))]}),
+            headers={},
+        )
+
+    client = EmbeddingClient(provider="gemini", api_key="TEST_KEY", http_post=fake_gemini_batch)
+    vecs = client.embed_texts([f"text-{i}" for i in range(125)], task_type="RETRIEVAL_DOCUMENT")
+    assert len(vecs) == 125
+    assert chunk_sizes == [100, 25]
+
+

@@ -77,6 +77,7 @@ DEFAULT_RERANK_MODEL = "BAAI/bge-reranker-v2-m3"
 DEFAULT_TAG_THRESHOLD = 0.62
 DEFAULT_TAG_MARGIN = 0.0
 DEFAULT_BATCH_SIZE = 24
+GEMINI_MAX_BATCH_SIZE = 100
 DEFAULT_RERANK_CANDIDATES = 30
 DEFAULT_HTTP_TIMEOUT = 60
 DEFAULT_MAX_RETRIES = 5
@@ -902,43 +903,46 @@ class EmbeddingClient:
         if eff_dim is None and "gemini-embedding-2" in self.model:
             eff_dim = DEFAULT_GEMINI_DIM
 
-        requests_list: list[dict[str, Any]] = []
-        for text in texts:
-            item: dict[str, Any] = {
-                "model": self.model,
-                "content": {"parts": [{"text": text}]},
-                "taskType": task_type,
-            }
-            if eff_dim is not None:
-                item["outputDimensionality"] = eff_dim
-            requests_list.append(item)
-
-        body = _post_json_with_retry(
-            url=url,
-            headers={"x-goog-api-key": api_key},
-            payload={"requests": requests_list},
-            secrets=(api_key,),
-            service_label="Gemini Embeddings",
-            timeout=self.timeout,
-            proxy=self.proxy,
-            max_retries=self.max_retries,
-            http_post=self._http_post,
-            sleep_fn=self._sleep_fn,
-        )
-        embeddings = body.get("embeddings")
-        if not isinstance(embeddings, list) or len(embeddings) != len(texts):
-            raise SchemaChangedError(
-                f"Gemini Embeddings returned {len(embeddings) if isinstance(embeddings, list) else 'invalid'} "
-                f"vectors for batch of {len(texts)}."
-            )
         out: list[list[float]] = []
-        for entry in embeddings:
-            if not isinstance(entry, dict) or not isinstance(entry.get("values"), list):
-                raise SchemaChangedError("Gemini Embeddings entry missing 'values' float list.")
-            vals = entry["values"]
-            if not vals:
-                raise SchemaChangedError("Gemini Embeddings returned an empty vector.")
-            out.append(l2_normalize(vals))
+        # Enforce Google's hard 100-item limit per batchEmbedContents request
+        for start in range(0, len(texts), GEMINI_MAX_BATCH_SIZE):
+            chunk = texts[start : start + GEMINI_MAX_BATCH_SIZE]
+            requests_list: list[dict[str, Any]] = []
+            for text in chunk:
+                item: dict[str, Any] = {
+                    "model": self.model,
+                    "content": {"parts": [{"text": text}]},
+                    "taskType": task_type,
+                }
+                if eff_dim is not None:
+                    item["outputDimensionality"] = eff_dim
+                requests_list.append(item)
+
+            body = _post_json_with_retry(
+                url=url,
+                headers={"x-goog-api-key": api_key},
+                payload={"requests": requests_list},
+                secrets=(api_key,),
+                service_label="Gemini Embeddings",
+                timeout=self.timeout,
+                proxy=self.proxy,
+                max_retries=self.max_retries,
+                http_post=self._http_post,
+                sleep_fn=self._sleep_fn,
+            )
+            embeddings = body.get("embeddings")
+            if not isinstance(embeddings, list) or len(embeddings) != len(chunk):
+                raise SchemaChangedError(
+                    f"Gemini Embeddings returned {len(embeddings) if isinstance(embeddings, list) else 'invalid'} "
+                    f"vectors for batch of {len(chunk)}."
+                )
+            for entry in embeddings:
+                if not isinstance(entry, dict) or not isinstance(entry.get("values"), list):
+                    raise SchemaChangedError("Gemini Embeddings entry missing 'values' float list.")
+                vals = entry["values"]
+                if not vals:
+                    raise SchemaChangedError("Gemini Embeddings returned an empty vector.")
+                out.append(l2_normalize(vals))
         return out
 
     def _embed_openai(self, texts: Sequence[str]) -> list[list[float]]:
