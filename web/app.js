@@ -3105,7 +3105,7 @@
         overlay.classList.remove("is-playing", "is-exiting");
         overlay.setAttribute("aria-hidden", "true");
         splashDoneResolve();
-      }, 180);
+      }, 390);
     }
 
     function onSkip() {

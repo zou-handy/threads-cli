@@ -348,9 +348,24 @@ body.chrome-compact .nav {
   background: var(--col);
   color: var(--text);
   opacity: 1;
-  transition: opacity 180ms ease;
+  transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
   touch-action: manipulation;
+  overflow: hidden;
+}
+
+.splash-overlay::before,
+.splash-overlay::after {
+  content: "";
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  border: 1.25px solid currentColor;
+  opacity: 0;
+  transform: scale(0.7);
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .splash-overlay.is-exiting {
@@ -358,11 +373,32 @@ body.chrome-compact .nav {
   pointer-events: none;
 }
 
+.splash-overlay.is-exiting::before {
+  animation: splash-ripple-outer 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-overlay.is-exiting::after {
+  animation: splash-ripple-inner 360ms cubic-bezier(0.16, 1, 0.3, 1) 45ms forwards;
+}
+
 .splash-mark {
+  position: relative;
+  z-index: 1;
   width: 76px;
   height: 76px;
   display: block;
   overflow: visible;
+  transform: scale(0.94);
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+.splash-overlay.is-playing .splash-mark {
+  animation: splash-mark-settle 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.splash-overlay.is-exiting .splash-mark {
+  animation: splash-mark-bloom 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .splash-stroke {
@@ -376,7 +412,7 @@ body.chrome-compact .nav {
 }
 
 .splash-overlay.is-playing .splash-stroke {
-  animation: splash-draw 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: splash-draw 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes splash-draw {
@@ -385,6 +421,48 @@ body.chrome-compact .nav {
   }
   100% {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes splash-mark-settle {
+  0% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes splash-mark-bloom {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(3.25);
+    opacity: 0;
+  }
+}
+
+@keyframes splash-ripple-outer {
+  0% {
+    transform: scale(0.78);
+    opacity: 0.28;
+  }
+  100% {
+    transform: scale(4.8);
+    opacity: 0;
+  }
+}
+
+@keyframes splash-ripple-inner {
+  0% {
+    transform: scale(0.68);
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(3.4);
+    opacity: 0;
   }
 }
 
@@ -2898,6 +2976,9 @@ body.sheet-open .fab-guide-btn {
   .fab-top-btn,
   .return-deck-pill,
   .splash-overlay,
+  .splash-overlay::before,
+  .splash-overlay::after,
+  .splash-mark,
   .splash-stroke,
   .month-divider,
   .tab-indicator,
