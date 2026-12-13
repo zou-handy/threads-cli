@@ -1646,6 +1646,18 @@ html.theme-transitioning .liquid-glass {
   padding: 6px 0 2px;
 }
 
+.liked-scope-notice {
+  margin: 6px 0 2px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--elev);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 .active-tag {
   display: inline-flex;
   align-items: center;

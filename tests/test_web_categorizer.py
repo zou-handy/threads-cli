@@ -112,8 +112,8 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     clear_fn = app_js.split("async function clearDb", 1)[1].split("function applyOverridesToPost", 1)[0]
     assert "STORE_COLLECTIONS" in clear_fn and "STORE_OVERRIDES" in clear_fn and ".clear()" in clear_fn
 
-    # Service worker bumped to v11-5 with ETag no-cache shell fetch + real Android DocumentsUI path + WebView sync copy
-    assert 'const CACHE_NAME = "threads-cli-shell-v11-5";' in sw_js
+    # Service worker bumped to v11-6 with plain-language liked clarity + smart default saved tab
+    assert 'const CACHE_NAME = "threads-cli-shell-v11-6";' in sw_js
     assert 'cache: "no-cache"' in sw_js
     assert "Threads 离线搜藏" not in index_html and "Threads 离线搜藏" not in app_js
     assert "文件管理" not in index_html and "文件管理" not in app_js
@@ -465,3 +465,77 @@ console.log(JSON.stringify({
     assert data["pinEffectiveAfterEdit"] is True
     assert data["normConflict"]["addCats"] == ["food"]
     assert data["normConflict"]["removeCats"] == ["tech"]
+
+
+def test_web_v11_6_liked_clarity_copy_and_first_import_default_scope() -> None:
+    """Verify v11-6 removes programmer jargon, renders liked-only notice copy & smart-defaults first import to saved."""
+    app_js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+    index_html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    styles_css = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
+    parser_js = (WEB_DIR / "parser.js").read_text(encoding="utf-8")
+
+    # 1. Zero programmer jargon ("元数据" / "Like metadata only")
+    for text in (app_js, index_html, parser_js):
+        assert "元数据" not in text
+        assert "Like metadata only" not in text
+
+    # 2. Plain-language ZH & EN copy for textless liked cards and liked-scope notice bar
+    assert 'noTextMetaOnly: "官方导出的点赞记录不含正文，点右侧「原帖」查看"' in app_js
+    assert 'noTextMetaOnly: "Official Meta like exports omit post text — tap Open to view"' in app_js
+    assert (
+        'likedScopeNotice: "Meta 官方导出包仅对「收藏 / 原创」附带正文；纯点赞仅含作者、时间与链接，支持搜 @作者、按月翻阅或点右侧跳原帖。"'
+        in app_js
+    )
+    assert (
+        'likedScopeNotice: "Official Meta exports include post text only for Saved & Authored items. Like-only rows support @author search, month jump, and opening the original post."'
+        in app_js
+    )
+    assert 'id="liked-scope-notice"' in index_html
+    assert ".liked-scope-notice {" in styles_css
+
+    # 3. Verify first-import smart default logic & textless-liked detector directly in Node
+    fn_block = app_js.split("function hasTextlessLikedPosts(posts)", 1)[1].split(
+        "function syncLikedScopeNotice()", 1
+    )[0]
+    script = (
+        "function hasTextlessLikedPosts(posts)"
+        + fn_block
+        + r"""
+console.log(JSON.stringify({
+  mixedRichSavedAndTextlessLiked: shouldDefaultToSavedOnFirstImport([
+    { scopes: ["saved"], text: "有正文的收藏帖" },
+    { scopes: ["liked"], text: "" },
+  ]),
+  savedMediaOnlyAndTextlessLiked: shouldDefaultToSavedOnFirstImport([
+    { scopes: ["saved"], text: "", mediaUris: ["media/1.jpg"] },
+    { scopes: ["liked"], text: "" },
+  ]),
+  savedOnlyNoLiked: shouldDefaultToSavedOnFirstImport([
+    { scopes: ["saved"], text: "只有收藏" },
+  ]),
+  likedOnlyNoSaved: shouldDefaultToSavedOnFirstImport([
+    { scopes: ["liked"], text: "" },
+  ]),
+  savedAndTextfulLiked: shouldDefaultToSavedOnFirstImport([
+    { scopes: ["saved"], text: "收藏" },
+    { scopes: ["liked"], text: "带正文的点赞" },
+  ]),
+  overlapOnlyNoPureLiked: shouldDefaultToSavedOnFirstImport([
+    { scopes: ["saved", "liked"], text: "" },
+    { scopes: ["saved"], text: "收藏正文" },
+  ]),
+  detectTextlessLikedTrue: hasTextlessLikedPosts([{ scopes: ["liked"], text: "" }]),
+  detectTextlessLikedFalse: hasTextlessLikedPosts([{ scopes: ["liked"], text: "有正文" }]),
+}));
+"""
+    )
+    res = _run_node(script)
+    assert res["mixedRichSavedAndTextlessLiked"] is True
+    assert res["savedMediaOnlyAndTextlessLiked"] is True
+    assert res["savedOnlyNoLiked"] is False
+    assert res["likedOnlyNoSaved"] is False
+    assert res["savedAndTextfulLiked"] is False
+    assert res["overlapOnlyNoPureLiked"] is False
+    assert res["detectTextlessLikedTrue"] is True
+    assert res["detectTextlessLikedFalse"] is False
+

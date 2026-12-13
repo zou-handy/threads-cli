@@ -225,7 +225,8 @@
         `已导出 ${filename || "threads-archive.md"}（${n} 条，已存入「下载 / Download」目录）`,
       metaMatches: () => " 条结果",
       openOriginal: "原帖",
-      noTextMetaOnly: "（仅点赞元数据，官方导出未包含正文）",
+      noTextMetaOnly: "官方导出的点赞记录不含正文，点右侧「原帖」查看",
+      likedScopeNotice: "Meta 官方导出包仅对「收藏 / 原创」附带正文；纯点赞仅含作者、时间与链接，支持搜 @作者、按月翻阅或点右侧跳原帖。",
       scopeLabel: { saved: "收藏", liked: "点赞", threads: "原创" },
       selfName: "我发布的",
       excerptName: "收藏摘录",
@@ -445,7 +446,8 @@
         `Saved ${filename || "threads-archive.md"} (${n} items) to Downloads folder.`,
       metaMatches: (n) => (n === 1 ? " match" : " matches"),
       openOriginal: "Open",
-      noTextMetaOnly: "(Like metadata only — official Meta export omits caption text)",
+      noTextMetaOnly: "Official Meta like exports omit post text — tap Open to view",
+      likedScopeNotice: "Official Meta exports include post text only for Saved & Authored items. Like-only rows support @author search, month jump, and opening the original post.",
       scopeLabel: { saved: "Saved", liked: "Liked", threads: "Authored" },
       selfName: "My thread",
       excerptName: "Saved excerpt",
@@ -509,6 +511,7 @@
     posts: [],
     filtered: [],
     scope: "all",
+    userTouchedScope: false,
     query: "",
     customCollections: [],
     customMatchedMap: new Map(),
@@ -593,6 +596,7 @@
     searchStatusBar: document.getElementById("search-status-bar"),
     resultMeta: document.getElementById("result-meta"),
     saveSearchCatBtn: document.getElementById("save-search-cat-btn"),
+    likedScopeNotice: document.getElementById("liked-scope-notice"),
     filterCardNav: document.getElementById("filter-card-nav"),
     filterToggleBtn: document.getElementById("filter-toggle-btn"),
     filterToggleLabel: document.getElementById("filter-toggle-label"),
@@ -1072,6 +1076,64 @@
     positionLiquidIndicator(els.scopeTabs, els.scopeIndicator, active, animate);
   }
 
+  function setActiveScopeUi(nextScope, animate) {
+    state.scope = nextScope || "all";
+    for (const b of els.scopeButtons) {
+      const active = b.getAttribute("data-scope") === state.scope;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    }
+    syncScopeIndicator(Boolean(animate));
+  }
+
+  function hasTextlessLikedPosts(posts) {
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      const scopes = Array.isArray(p.scopes) ? p.scopes : [];
+      if (scopes.includes("liked") && !(p.text && String(p.text).trim())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function shouldDefaultToSavedOnFirstImport(posts) {
+    let hasRichSaved = false;
+    let hasTextlessLikedOnly = false;
+    for (let i = 0; i < posts.length; i++) {
+      const p = posts[i];
+      const scopes = Array.isArray(p.scopes) ? p.scopes : [];
+      const hasText = Boolean(p.text && String(p.text).trim());
+      const hasMedia = Array.isArray(p.mediaUris) && p.mediaUris.length > 0;
+      if (!hasRichSaved && scopes.includes("saved") && (hasText || hasMedia)) {
+        hasRichSaved = true;
+      }
+      if (
+        !hasTextlessLikedOnly &&
+        scopes.includes("liked") &&
+        !scopes.includes("saved") &&
+        !scopes.includes("threads") &&
+        !hasText
+      ) {
+        hasTextlessLikedOnly = true;
+      }
+      if (hasRichSaved && hasTextlessLikedOnly) return true;
+    }
+    return false;
+  }
+
+  function syncLikedScopeNotice() {
+    if (!els.likedScopeNotice) return;
+    const show =
+      state.posts.length > 0 &&
+      state.scope === "liked" &&
+      hasTextlessLikedPosts(state.posts);
+    els.likedScopeNotice.classList.toggle("hidden", !show);
+    if (show) {
+      els.likedScopeNotice.textContent = t("likedScopeNotice");
+    }
+  }
+
   function syncViewIndicator(animate) {
     if (!els.viewSwitch || els.viewSwitch.classList.contains("hidden")) return;
     const active = els.viewButtons.find((b) => b.classList.contains("active")) || els.viewButtons[0];
@@ -1502,6 +1564,7 @@
       els.downloadMdLabel.textContent = n > 0 ? t("downloadMdCount")(n) : t("downloadMd");
     }
     renderOnboardingStep(state.obStep, false);
+    syncLikedScopeNotice();
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
     if (state.timeJumpOpen) renderTimeJumpSheet();
@@ -4402,6 +4465,7 @@
     state.lastSearchMs = performance.now() - t0;
     state.deckIndex = 0;
     syncAiTagsExportUi();
+    syncLikedScopeNotice();
     renderResults(false);
     if (state.viewMode === "deck") renderDeckCard();
     return {
@@ -4410,9 +4474,17 @@
     };
   }
 
-  function onArchiveLoaded(posts, summary) {
+  function onArchiveLoaded(posts, summary, opts) {
+    const options = opts || {};
     state.posts = hydrateSearchIndex(posts);
     state.lastSummary = summary;
+    if (
+      options.isFirstImportFromEmpty &&
+      !state.userTouchedScope &&
+      shouldDefaultToSavedOnFirstImport(state.posts)
+    ) {
+      setActiveScopeUi("saved", false);
+    }
     rebuildCustomCollectionCache();
     updateStatsUi();
     renderCategoryChips(true);
@@ -4424,6 +4496,7 @@
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
 
+    const wasEmptyLibrary = state.posts.length === 0;
     const mySeq = ++state.importSeq;
     if (els.onboardingDialog && els.onboardingDialog.open) {
       closeOnboardingModal(false);
@@ -4454,7 +4527,7 @@
         if (mediaBlobs && mediaBlobs.size > 0) {
           registerMediaBlobs(mediaBlobs);
         }
-        onArchiveLoaded(posts, summary);
+        onArchiveLoaded(posts, summary, { isFirstImportFromEmpty: wasEmptyLibrary });
         await savePostsToDb(state.posts, summary, mediaBlobs);
         if (mySeq !== state.importSeq) return;
       }
@@ -4513,18 +4586,14 @@
     state.pendingCuratePostCode = "";
     state.selectedCats.clear();
     state.query = "";
-    state.scope = "all";
+    state.userTouchedScope = false;
     state.deckIndex = 0;
     closePostCurateDialog(false);
     closeFilterDrawer(false);
     els.searchInput.value = "";
     els.clearQueryBtn.classList.add("hidden");
-    for (const btn of els.scopeButtons) {
-      const isAll = btn.getAttribute("data-scope") === "all";
-      btn.classList.toggle("active", isAll);
-      btn.setAttribute("aria-selected", isAll ? "true" : "false");
-    }
-    syncScopeIndicator(false);
+    setActiveScopeUi("all", false);
+    syncLikedScopeNotice();
     setStatusMessage(t("clearedMsg"));
     setChromeState("expanded");
     updateStatsUi();
@@ -4671,13 +4740,8 @@
 
   for (const btn of els.scopeButtons) {
     btn.addEventListener("click", () => {
-      state.scope = btn.getAttribute("data-scope") || "all";
-      for (const b of els.scopeButtons) {
-        const active = b === btn;
-        b.classList.toggle("active", active);
-        b.setAttribute("aria-selected", active ? "true" : "false");
-      }
-      syncScopeIndicator(true);
+      state.userTouchedScope = true;
+      setActiveScopeUi(btn.getAttribute("data-scope") || "all", true);
       renderCategoryChips(true);
       renderActiveTagsBar();
       updateNewCatPreview();
@@ -5031,6 +5095,8 @@
   window.__threadsOfflineDebug = {
     getStats: () => ({
       totalPosts: state.posts.length,
+      scope: state.scope,
+      likedNoticeVisible: Boolean(els.likedScopeNotice && !els.likedScopeNotice.classList.contains("hidden")),
       filteredCount: state.filtered.length,
       renderedCount: state.renderedCount,
       lastSearchMs: state.lastSearchMs,
