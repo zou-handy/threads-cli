@@ -101,6 +101,27 @@ threads find "SQLite" --author @alice --md -o notes.md
 threads archive stats
 ```
 
+### Semantic Search, Rerank & AI Tag Pack (Opt-In Network)
+
+Default `find` is pure offline FTS5. Semantic search and tagging reuse cached embeddings stored in `archive.db`, but send data to the selected embedding provider: `find --semantic` sends the query and uncached in-scope post text; `tag` also sends category prototypes. Use `--provider ollama` to keep everything local.
+
+```bash
+# Cached-embedding cosine search (Gemini by default)
+threads find "agent memory" --semantic --scope saved --limit 10 --json
+
+# Stage 2: rerank coarse candidates with a POST /rerank cross-encoder
+threads find "agent memory" --semantic --rerank --limit 10 --json
+
+# Providers: gemini | openai | siliconflow | ollama
+threads find "本地语义检索" --semantic --provider ollama --model nomic-embed-text --json
+
+# Zero-shot classification into a web-compatible AI tag pack
+threads tag --scope all --dry-run --json
+threads tag --scope saved -o threads_memory_tags.json --json
+```
+
+Provider keys come from environment variables (`GEMINI_API_KEY` / `GOOGLE_API_KEY`, `OPENAI_API_KEY`, `SILICONFLOW_API_KEY`, and `RERANK_API_KEY` for rerank) and are never printed or stored in the archive. `threads tag --out <file>` writes `{"threads_memory_tags": {"category": ["postCode", ...]}}` for the offline web app's tag-pack parser; `--categories-file` supplies custom JSON/YAML prototypes, and `--threshold` / `--margin` control classification strictness. Run `threads find --help` and `threads tag --help` for all options.
+
 ### Opt-In Session Reuse (`saved` / `liked` / `sync` / `search --auth`)
 
 Only needed when fetching live personal `/saved`, `/liked`, incremental `sync`, or authenticated search. Public commands never read your local session file.
@@ -241,6 +262,27 @@ threads sync --scope saved,liked --max-pages 3 --delay 1.5
 threads search "长尾关键词" --auth --limit 15
 threads auth clear
 ```
+
+### 语义搜索、重排与 AI 标签包（按需联网）
+
+默认 `threads find` 是纯离线 FTS5 搜索。语义搜索与标签分类会复用 `archive.db` 中缓存的向量，但会向所选向量服务商发送数据：`find --semantic` 发送查询词与所选范围内未缓存的帖子文本，`tag` 还会发送分类原型。使用 `--provider ollama` 可全部留在本地。
+
+```bash
+# 基于缓存向量的余弦语义检索（默认 Gemini）
+threads find "agent memory" --semantic --scope saved --limit 10 --json
+
+# 第二阶段：用 POST /rerank 交叉编码器重排粗排候选
+threads find "agent memory" --semantic --rerank --limit 10 --json
+
+# 支持服务商：gemini | openai | siliconflow | ollama
+threads find "本地语义检索" --semantic --provider ollama --model nomic-embed-text --json
+
+# 零样本分类并导出网页版兼容的 AI 标签包
+threads tag --scope all --dry-run --json
+threads tag --scope saved -o threads_memory_tags.json --json
+```
+
+服务商密钥通过环境变量读取（`GEMINI_API_KEY` / `GOOGLE_API_KEY`、`OPENAI_API_KEY`、`SILICONFLOW_API_KEY`，重排使用 `RERANK_API_KEY`），不会打印或写入归档库。`threads tag --out <file>` 输出 `{"threads_memory_tags": {"分类名": ["postCode", ...]}}`，可被离线网页版的标签包解析器导入；`--categories-file` 支持自定义 JSON/YAML 分类原型，`--threshold` / `--margin` 控制分类严格度。完整参数见 `threads find --help` 与 `threads tag --help`。
 
 ### 合规与安全边界
 
