@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Threads 记忆 · Offline Archive</title>
+  <title>Threads 记忆 · 公开帖搜索与本机归档</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/icon-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
@@ -94,9 +94,28 @@
     <input type="file" id="file-input" accept=".zip,.json,application/zip,application/x-zip-compressed,application/octet-stream,application/json" multiple class="sr-only">
 
     <section class="profile" id="profile" aria-label="Search">
+      <div class="public-start">
+        <h2 class="search-heading">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+          <span data-i18n="publicTitle">搜 Threads 公开帖</span>
+        </h2>
+        <form id="public-start-form" class="public-form" role="search">
+          <label class="public-field">
+            <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <span class="sr-only" data-i18n="publicTitle">搜 Threads 公开帖</span>
+            <input type="search" id="public-keyword" maxlength="100" required enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="输入话题或关键词" data-i18n-placeholder="publicPlaceholder">
+          </label>
+          <button type="submit" class="btn btn-primary" data-i18n="publicGo">搜索</button>
+        </form>
+        <p class="public-hint" data-i18n="publicHint">无需登录或导入文件。仅在提交时联网搜索公开帖。</p>
+      </div>
+      <div class="local-head">
+        <h2 class="search-heading" data-i18n="localTitle">本机归档</h2>
+        <a href="./search.html" class="public-switch"><span data-i18n="publicLink">搜公开帖</span><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
+      </div>
       <div class="search-box-wrap">
         <svg class="ic search-ic" aria-hidden="true"><use href="#i-search"/></svg>
-        <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜索关键词或 @作者（支持简繁）…" data-i18n-placeholder="searchPlaceholder">
+        <input type="search" id="search-input" class="search-input" autocomplete="off" spellcheck="false" placeholder="搜本机内容或 @作者" data-i18n-placeholder="searchPlaceholder">
         <button type="button" id="clear-query-btn" class="icon-clear hidden" aria-label="Clear query">
           <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
         </button>
@@ -104,7 +123,10 @@
     </section>
 
     <section class="import-card" id="drop-zone">
-      <p class="import-lead" data-i18n="emptyLead">把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找记忆。</p>
+      <h2 class="search-heading">
+        <svg class="ic" aria-hidden="true"><use href="#i-archive"/></svg><span data-i18n="localTitle">本机归档</span>
+      </h2>
+      <p class="import-lead" data-i18n="emptyLead">导入自己的 Threads 导出包，离线搜索收藏、点赞和原创。</p>
       <div class="import-main">
         <button type="button" id="pick-file-btn" class="btn btn-primary">
           <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span data-i18n="pickFile">选择 Threads 导出 ZIP</span>
@@ -261,7 +283,7 @@
     </div>
 
     <footer class="footer">
-      <p data-i18n="footerNote">纯本地离线阅读，数据仅保存在你的浏览器中。</p>
+      <p data-i18n="footerNote">本机归档仅保存在这个浏览器中，不会上传。</p>
       <p class="footer-cli">
         <span data-i18n="footerCliPrefix">终端或 AI Agent 用户可搭配 </span><a class="footer-link" href="https://github.com/zou-handy/threads-cli" target="_blank" rel="noopener noreferrer">threads-cli (GitHub) ↗</a>
       </p>
@@ -376,7 +398,6 @@
       </div>
       <div class="ob-sub-links">
         <button type="button" id="ob-direct-pick" class="ob-link-strong" data-i18n="obDirectPick">已下好 ZIP？立即选择文件</button>
-        <button type="button" id="ob-mute-btn" class="ob-link-muted" data-i18n="obMute">下次不再自动弹出</button>
       </div>
     </div>
   </dialog>

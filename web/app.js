@@ -14,8 +14,6 @@
 
   const THEME_KEY = "threads-cli-theme";
   const LANG_KEY = "threads-cli-lang";
-  const OB_SEEN_KEY = "threads_onboarding_seen_v1";
-  const OB_MUTE_KEY = "threads_onboarding_mute_v1";
   const SPLASH_SEEN_KEY = "threads_splash_seen_v1";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
@@ -57,7 +55,14 @@
       pwaInstallBtn: "安装到手机桌面",
       pwaInstallHint: "若在 Threads 内置页打开，请先点右上角「⋯ → 在浏览器中打开」；iOS Safari 点「分享 → 添加到主屏幕」，安卓浏览器点菜单 →「添加到主屏幕 / 安装应用」。",
       dataPrivacyNote: "100% 本地离线处理，自动跳过私信，随时可一键清空。",
-      emptyLead: "把 Meta 官方导出的 Threads ZIP 选进来，随时离线翻找记忆。",
+      publicTitle: "搜 Threads 公开帖",
+      publicLink: "搜公开帖",
+      publicPlaceholder: "输入话题或关键词",
+      publicGo: "搜索",
+      publicHint: "无需登录或导入文件。仅在提交时联网搜索公开帖。",
+      publicOffline: "公开搜索需要联网。本机归档可以离线使用。",
+      localTitle: "本机归档",
+      emptyLead: "导入自己的 Threads 导出包，离线搜索收藏、点赞和原创。",
       iabZipTip: "脆内置页不会自动筛出 .zip，点右上角「⋯ → 在浏览器中打开」更好找文件。",
       iabStep6Warn: "脆内置页不自动筛出 .zip，点右上角「⋯ → 在浏览器中打开」更好找；若直接选：安卓点左上角 ☰ →「下载」（若看不到，点「手机型号」→「Download」文件夹），iOS 点「浏览 → 下载项」。",
       zipFindTip: "找不到刚下的 ZIP？安卓点左上角 ☰ →「下载」（若看不到，点「手机型号」→「Download」文件夹）；iOS 点「浏览 → 下载项」。",
@@ -104,8 +109,6 @@
       obNext: "下一步",
       obFinishPick: "选择导出 ZIP",
       obDirectPick: "已下好 ZIP？立即选择文件",
-      obMute: "下次不再自动弹出",
-      obMutedToast: "已设置不再自动弹出，可随时点右下角「+」重开教程。",
       closeLightbox: "关闭",
       pickFile: "选择 Threads 导出 ZIP",
       clearAll: "清空本地数据",
@@ -120,7 +123,7 @@
       statAuthors: "作者",
       statPhotos: "本地附图",
       spanLine: (from, to, months) => `${from} — ${to} · 跨越 ${months} 个月`,
-      searchPlaceholder: "搜索关键词或 @作者（支持简繁）…",
+      searchPlaceholder: "搜本机内容或 @作者",
       quickSearchHint: "搜索关键词或 @作者…",
       scopeAll: "全部",
       scopeSaved: "收藏",
@@ -206,10 +209,9 @@
       downloadMd: "导出 Markdown (.md)",
       downloadMdCount: (n) => `导出当前筛选 (.md · ${n} 条)`,
       loadMore: "加载更多",
-      footerNote: "纯本地离线阅读，数据仅保存在你的浏览器中。",
+      footerNote: "本机归档仅保存在这个浏览器中，不会上传。",
       footerCliPrefix: "终端或 AI Agent 用户可搭配 ",
       dataCliHint: "终端或 AI Agent 搭配",
-      emptyNoArchive: "尚未导入数据。选择 Threads 官方导出 ZIP，即可在本地展开记忆时间轴。",
       emptyNoMatch: "当前筛选条件下没有匹配的帖子，试试更短的关键词或切换上方范围。",
       parsing: "正在本地离线解析 ZIP/JSON…",
       importDone: (s) =>
@@ -275,7 +277,14 @@
       pwaInstallBtn: "Install to Home Screen",
       pwaInstallHint: "If opened inside Threads, tap ⋯ → Open in Browser first. iOS Safari: Share → Add to Home Screen; Android browser: Menu → Add to Home screen / Install app.",
       dataPrivacyNote: "100% offline on this device. DMs are automatically skipped and data can be cleared anytime.",
-      emptyLead: "Pick your official Meta Threads export ZIP to browse and search offline.",
+      publicTitle: "Search public Threads posts",
+      publicLink: "Search public posts",
+      publicPlaceholder: "Topic or keyword",
+      publicGo: "Search",
+      publicHint: "No login or ZIP needed. Only submitted searches go online.",
+      publicOffline: "Public search needs a connection. Your archive works offline.",
+      localTitle: "Local archive",
+      emptyLead: "Import a Threads export to search your saves, likes and posts offline.",
       iabZipTip: "Threads' in-app page won't filter .zip files — tap ⋯ → Open in Browser for easier picking.",
       iabStep6Warn: "In-app page won't filter .zip — tap ⋯ → Open in Browser for easier picking, or pick directly: Android tap ☰ → Downloads (or your phone model → Download folder); iOS tap Browse → Downloads.",
       zipFindTip: "Can't find your ZIP? Android: tap ☰ (top-left) → Downloads (or your phone model → Download folder). iOS: Browse → Downloads.",
@@ -322,8 +331,6 @@
       obNext: "Next",
       obFinishPick: "Select Export ZIP",
       obDirectPick: "Already have the ZIP? Pick file now",
-      obMute: "Don't show automatically",
-      obMutedToast: 'Auto-popup muted. Tap the bottom-right "+" button anytime.',
       closeLightbox: "Close",
       pickFile: "Select Threads Export ZIP",
       clearAll: "Clear Local Data",
@@ -427,10 +434,9 @@
       downloadMd: "Export Markdown (.md)",
       downloadMdCount: (n) => `Export Filtered (.md · ${n})`,
       loadMore: "Load More",
-      footerNote: "100% local offline reader — your data never leaves this browser.",
+      footerNote: "Archive files stay in this browser and are never uploaded.",
       footerCliPrefix: "Prefer a terminal or AI Agent workflow? Try the companion ",
       dataCliHint: "Terminal / AI Agent",
-      emptyNoArchive: "No local archive yet. Pick your official Meta Threads JSON ZIP to start browsing offline.",
       emptyNoMatch: "No archived posts match your current query or scope filter.",
       parsing: "Parsing ZIP/JSON locally offline…",
       importDone: (s) =>
@@ -675,7 +681,6 @@
     obPrevBtn: document.getElementById("ob-prev-btn"),
     obNextBtn: document.getElementById("ob-next-btn"),
     obDirectPick: document.getElementById("ob-direct-pick"),
-    obMuteBtn: document.getElementById("ob-mute-btn"),
     toast: document.getElementById("toast"),
     lightboxDialog: document.getElementById("lightbox-dialog"),
     lightboxImg: document.getElementById("lightbox-img"),
@@ -1310,7 +1315,6 @@
   function openOnboardingModal(step, triggerEl) {
     if (!els.onboardingDialog) return;
     lastOnboardingTrigger = triggerEl || document.activeElement;
-    storageSet("sessionStorage", OB_SEEN_KEY, "1");
     renderOnboardingStep(typeof step === "number" ? step : 0, false);
     setChromeState("expanded");
     if (typeof els.onboardingDialog.showModal === "function") {
@@ -3895,7 +3899,6 @@
       els.loadMoreWrap.classList.add("hidden");
       els.vineCursor.classList.remove("is-visible");
       syncLoadMoreObserver();
-      renderEmpty("i-at-mouse", t("emptyNoArchive"));
       return;
     }
 
@@ -4862,16 +4865,8 @@
     else triggerFilePick();
   });
   els.obDirectPick.addEventListener("click", () => triggerFilePick());
-  els.obMuteBtn.addEventListener("click", (ev) => {
-    storageSet("localStorage", OB_MUTE_KEY, "1");
-    closeOnboardingModal(ev.detail === 0);
-    showToast(t("obMutedToast"));
-  });
   els.onboardingDialog.addEventListener("click", (ev) => {
     if (ev.target === els.onboardingDialog) closeOnboardingModal(false);
-  });
-  els.onboardingDialog.addEventListener("cancel", () => {
-    storageSet("sessionStorage", OB_SEEN_KEY, "1");
   });
 
   for (const zoomBtn of document.querySelectorAll(".ob-img-zoom")) {
@@ -5032,23 +5027,17 @@
 
   // ---------- Cold-Start Single-Stroke Splash (SPT 13.7 + 01.1) ----------
 
-  let splashDoneResolve = null;
-  const splashDonePromise = new Promise((resolve) => {
-    splashDoneResolve = resolve;
-  });
   let splashActive = false;
 
   function initSplash() {
     const overlay = els.splashOverlay;
     if (!overlay) {
-      splashDoneResolve();
       return;
     }
     const skip = storageGet("sessionStorage", SPLASH_SEEN_KEY) === "1" || prefersReducedMotion();
     if (skip) {
       overlay.classList.add("hidden");
       overlay.setAttribute("aria-hidden", "true");
-      splashDoneResolve();
       return;
     }
 
@@ -5070,7 +5059,6 @@
         overlay.classList.add("hidden");
         overlay.classList.remove("is-playing", "is-exiting");
         overlay.setAttribute("aria-hidden", "true");
-        splashDoneResolve();
         return;
       }
       overlay.classList.add("is-exiting");
@@ -5078,7 +5066,6 @@
         overlay.classList.add("hidden");
         overlay.classList.remove("is-playing", "is-exiting");
         overlay.setAttribute("aria-hidden", "true");
-        splashDoneResolve();
       }, 390);
     }
 
@@ -5149,21 +5136,26 @@
     getCategoryCounts: () => computeCategoryCountsForScope(),
   };
 
-  function maybeOpenOnboardingAfterSplash() {
-    if (
-      storageGet("sessionStorage", OB_SEEN_KEY) === "1" ||
-      storageGet("localStorage", OB_MUTE_KEY) === "1"
-    ) {
+  // Only a deliberate public search crosses pages. Local queries never use this path.
+  document.getElementById("public-start-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = document.getElementById("public-keyword");
+    const query = input.value.trim();
+    if (!query) {
+      input.value = "";
+      input.focus();
       return;
     }
-    splashDonePromise.then(() => {
-      setTimeout(() => {
-        if (state.posts.length === 0 && !els.onboardingDialog.open) {
-          openOnboardingModal(0, els.fabGuideBtn);
-        }
-      }, 120);
-    });
-  }
+    if (navigator.onLine === false) {
+      showToast(t("publicOffline"));
+      return;
+    }
+    // One-time handoff in this tab. Keep the term out of URLs and server logs.
+    storageSet("sessionStorage", "threads-public-pending", query);
+    const hash = storageGet("sessionStorage", "threads-public-pending") === query
+      ? "submit" : "q=" + encodeURIComponent(query);
+    window.location.assign("./search.html#" + hash);
+  });
 
   // Boot
   initTheme();
@@ -5189,11 +5181,9 @@
         if (summary) {
           setStatusMessage(t("importDone")(summary));
         }
-      } else {
-        maybeOpenOnboardingAfterSplash();
       }
     })
     .catch(() => {
-      maybeOpenOnboardingAfterSplash();
+      // Storage may be blocked. Public search and manual import stay available.
     });
 })();

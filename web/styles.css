@@ -3145,8 +3145,7 @@ mark {
   gap: 6px 12px;
 }
 
-.ob-link-strong,
-.ob-link-muted {
+.ob-link-strong {
   border: 0;
   background: transparent;
   padding: 2px 0;
@@ -3159,13 +3158,7 @@ mark {
   font-weight: 600;
 }
 
-.ob-link-muted {
-  color: var(--muted);
-  margin-left: auto;
-}
-
-.ob-link-strong:hover,
-.ob-link-muted:hover {
+.ob-link-strong:hover {
   text-decoration: underline;
 }
 
@@ -3978,4 +3971,129 @@ body.sheet-open .fab-guide-btn {
   .vine-mouse-cursor {
     display: none !important;
   }
+}
+
+/* Public search uses its own document, separate from the archive filter. */
+.profile:not(.is-loaded) .local-head,
+.profile:not(.is-loaded) .search-box-wrap,
+.profile.is-loaded .public-start,
+.results-list:empty {
+  display: none;
+}
+
+.public-nav { display: grid; grid-template-columns: 1fr auto 1fr; }
+.public-nav .public-switch { justify-self: start; font-size: 13px; }
+.public-nav .nav-lang-btn { justify-self: end; }
+.public-start { padding: 4px 2px 12px; }
+.search-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.local-head, .public-meta, .public-author {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.local-head { margin: -6px 0 6px; }
+.public-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.public-switch .ic { width: 16px; }
+.public-start .public-form { margin: 14px 0 9px; }
+.public-form { display: flex; gap: 8px; }
+.public-field {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  background: var(--input);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  padding: 0 12px;
+  gap: 8px;
+  border-radius: 14px;
+}
+.public-field:focus-within { border-color: var(--text-2); }
+.public-field input {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 16px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+}
+.public-form .btn { height: 46px; border-radius: 14px; min-width: 74px; }
+.public-hint { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.public-sort { display: flex; border-bottom: 1px solid var(--line); }
+.public-sort button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  width: 50%;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.public-sort [aria-pressed="true"] { color: var(--text); border-bottom-color: currentColor; }
+.public-meta { font-size: 13px; color: var(--text-2); }
+.public-meta a { flex-shrink: 0; font-weight: 600; }
+.public-meta a::after, .public-content a::after {
+  content: "";
+  display: inline-block;
+  height: 0.9em;
+  width: 0.9em;
+  vertical-align: -0.05em;
+  background: currentColor;
+  margin-left: 0.25em;
+  clip-path: polygon(20% 5%, 95% 5%, 95% 80%, 81% 80%, 81% 29%, 14% 96%, 4% 86%, 71% 19%, 20% 19%);
+}
+.public-page a { text-underline-offset: 3px; }
+.public-post {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.public-post:first-child { padding-top: 6px; }
+.public-post:last-child { border-bottom: 0; }
+.public-avatar {
+  flex: 0 0 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 700;
+  color: var(--text-2);
+  background-color: var(--elev);
+}
+.public-content { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.public-author time { flex-shrink: 0; color: var(--muted); font-size: 12px; }
+.public-content p { margin: 4px 0 8px; white-space: pre-wrap; line-height: 1.5; }
+.public-content a { font-size: 13px; font-weight: 600; text-decoration: none; padding: 8px 0; }
+.public-switch:hover, .public-content a:hover { text-decoration: underline; }
+#posts[aria-busy="true"] {
+  min-height: 156px;
+  background: repeating-linear-gradient(var(--elev) 0 12px, transparent 12px 27px);
+  mask-image: linear-gradient(black, transparent);
 }
