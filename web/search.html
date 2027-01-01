@@ -9,6 +9,8 @@
   <title>搜 Threads 公开帖</title>
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./styles.css">
+  <script defer src="./han.js"></script>
+  <script defer src="./phrase.js"></script>
   <script defer src="./search.js"></script>
 </head>
 <body>
@@ -26,11 +28,11 @@
     <form class="public-form" id="public-form" role="search">
       <label class="public-field">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-        <input type="search" id="public-keyword" aria-label="公开帖关键词" maxlength="100" required enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="输入话题或关键词">
+        <input type="search" id="public-keyword" aria-label="公开帖关键词" maxlength="100" required enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="输入关键词或一句话">
       </label>
       <button id="submit" type="submit" class="btn btn-primary">搜索</button>
     </form>
-    <p class="public-hint" id="notice">仅发送提交的搜索词，不读取本机归档。</p>
+    <p class="public-hint" id="notice">长句无完整匹配时，最多补搜两个关键词。本机归档保持离线。</p>
     <div class="public-sort">
       <button type="button" id="top" aria-pressed="true">综合</button>
       <button type="button" id="recent" aria-pressed="false">最新</button>

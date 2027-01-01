@@ -103,11 +103,11 @@
           <label class="public-field">
             <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
             <span class="sr-only" data-i18n="publicTitle">搜 Threads 公开帖</span>
-            <input type="search" id="public-keyword" maxlength="100" required enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="输入话题或关键词" data-i18n-placeholder="publicPlaceholder">
+            <input type="search" id="public-keyword" maxlength="100" required enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="输入关键词或一句话" data-i18n-placeholder="publicPlaceholder">
           </label>
           <button type="submit" class="btn btn-primary" data-i18n="publicGo">搜索</button>
         </form>
-        <p class="public-hint" data-i18n="publicHint">无需登录或导入文件。仅在提交时联网搜索公开帖。</p>
+        <p class="public-hint" data-i18n="publicHint">无需登录或导入文件。搜不到原句时，会再用关键词联网补搜。</p>
       </div>
       <div class="local-head">
         <h2 class="search-heading" data-i18n="localTitle">本机归档</h2>
@@ -492,6 +492,7 @@
     </div>
   </dialog>
 
+  <script src="./han.js"></script>
   <script src="./parser.js"></script>
   <script src="./app.js"></script>
 </body>

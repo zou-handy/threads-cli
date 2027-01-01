@@ -4092,8 +4092,38 @@ body.sheet-open .fab-guide-btn {
 .public-content p { margin: 4px 0 8px; white-space: pre-wrap; line-height: 1.5; }
 .public-content a { font-size: 13px; font-weight: 600; text-decoration: none; padding: 8px 0; }
 .public-switch:hover, .public-content a:hover { text-decoration: underline; }
-#posts[aria-busy="true"] {
+#posts[aria-busy="true"]:empty {
   min-height: 156px;
   background: repeating-linear-gradient(var(--elev) 0 12px, transparent 12px 27px);
   mask-image: linear-gradient(black, transparent);
+}
+
+.public-meta #status, .public-tried { overflow-wrap: anywhere; }
+.public-tried { color: var(--text-2); font-size: 13px; margin: 0 0 12px; }
+.public-group + .public-group { margin-top: 16px; }
+.public-group h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+}
+.public-group h2 span {
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 12px;
+  background: var(--elev);
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.public-group[data-match="full"] h2 span { color: var(--primary-text); background: var(--primary); }
+.public-group h2 + .public-post { padding-top: 4px; }
+.public-content mark {
+  color: var(--mark-text);
+  background: var(--mark-bg);
+  border-radius: 3px;
+  font-weight: 650;
 }

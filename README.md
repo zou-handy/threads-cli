@@ -27,7 +27,9 @@ A read-only, terminal-first Meta Threads CLI and Python library for humans and A
 
 ### Mobile search without a terminal
 
-[**Search public Threads posts**](https://zou-handy.github.io/threads-cli/search.html) by keyword, switch between Top and Recent and open the original post. No login, ZIP or CLI is needed. The [search service](./search_service/) forwards submitted queries to Threads. Anonymous results are limited to 12 posts per search and may differ from signed-in results.
+[**Search public Threads posts**](https://zou-handy.github.io/threads-cli/search.html) by keyword, switch between Top and Recent and open the original post. No login, ZIP or CLI is needed. For longer queries, the browser checks returned post text for the full phrase. If no full match appears, it tries up to two keywords, then groups full matches above partial matches and highlights the matching text. Recent sorts each group separately.
+
+The [search service](./search_service/) sends the submitted phrase and any follow-up terms to Threads anonymously. Each lookup returns up to 12 candidates. Results are deduplicated by post code. Matching accounts for case, common Simplified/Traditional Chinese characters and spacing or punctuation between Chinese characters. Only returned text can be checked. Signed-in results may differ.
 
 **Local archive** — Import your own export separately to search saved, liked and authored posts offline.
 
@@ -202,7 +204,9 @@ with ArchiveStore(get_archive_db_path()) as store:
 
 ### 手机网页搜索（免命令行）
 
-[**搜 Threads 公开帖**](https://zou-handy.github.io/threads-cli/search.html)可以直接输入关键词，切换「综合」和「最新」，点「查看原帖」进入 Threads。无需登录或导入 ZIP。提交的关键词会经[搜索服务](./search_service/)发送给 Threads。每次最多显示 12 条，免登录结果可能与登录后不同。
+[**搜 Threads 公开帖**](https://zou-handy.github.io/threads-cli/search.html)可以直接输入关键词，切换「综合」和「最新」，点「查看原帖」进入 Threads。无需登录或导入 ZIP。长句先查整句，未找到完整匹配时最多补搜两个关键词。网页会按帖子编号去重，核对正文并高亮命中片段。「完整匹配」排在「部分匹配」前面，选择「最新」时分别按时间排序。
+
+提交的原句和补搜词会经[搜索服务](./search_service/)匿名发送给 Threads。每次查询最多取 12 条候选帖。核对时兼容大小写、常用简繁字及汉字之间的空格和常见标点。只能核对实际返回的正文，结果可能与登录后的 App 不同。
 
 **本机归档**可单独导入个人导出包，离线检索收藏、点赞和原创。公开搜索不会读取导入文件或本地搜索记录。
 
