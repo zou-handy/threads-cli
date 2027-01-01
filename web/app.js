@@ -123,7 +123,7 @@
       statAuthors: "作者",
       statPhotos: "本地附图",
       spanLine: (from, to, months) => `${from} — ${to} · 跨越 ${months} 个月`,
-      searchPlaceholder: "搜本机内容或 @作者",
+      searchPlaceholder: "多词用空格，-排除词 或 @作者",
       quickSearchHint: "搜索关键词或 @作者…",
       scopeAll: "全部",
       scopeSaved: "收藏",
@@ -345,7 +345,7 @@
       statAuthors: "authors",
       statPhotos: "photos",
       spanLine: (from, to, months) => `${from} — ${to} · ${months} ${months === 1 ? "month" : "months"}`,
-      searchPlaceholder: "Search keywords or @handle locally…",
+      searchPlaceholder: "Terms, -exclude or @handle",
       quickSearchHint: "Search memory…",
       scopeAll: "All",
       scopeSaved: "Saved",
@@ -965,54 +965,14 @@
   // ---------- Highlighting (text nodes + <mark> only, zero innerHTML) ----------
 
   function highlightTerms() {
-    const q = String(state.query || "").trim().toLowerCase();
-    if (!q) return [];
-    const out = new Set();
-    for (const raw of q.split(/\s+/)) {
-      const term = raw.startsWith("@") ? raw.slice(1) : raw;
-      if (!term) continue;
-      out.add(term);
-      if (Parser && typeof Parser.toTraditionalHint === "function") {
-        const trad = Parser.toTraditionalHint(term).toLowerCase();
-        if (trad && trad !== term) out.add(trad);
-      }
-    }
-    return Array.from(out);
+    return LocalSearch.parse(state.query || "");
   }
 
-  function appendHighlighted(parent, text, terms) {
-    if (!terms.length) {
+  function appendHighlighted(parent, text, terms, author = false) {
+    const merged = LocalSearch.ranges(text, terms, author);
+    if (!merged.length) {
       parent.textContent = text;
       return;
-    }
-    const lower = text.toLowerCase();
-    if (lower.length !== text.length) {
-      parent.textContent = text;
-      return;
-    }
-    const ranges = [];
-    for (const term of terms) {
-      let from = 0;
-      while (from <= lower.length - term.length) {
-        const idx = lower.indexOf(term, from);
-        if (idx === -1) break;
-        ranges.push([idx, idx + term.length]);
-        from = idx + term.length;
-      }
-    }
-    if (!ranges.length) {
-      parent.textContent = text;
-      return;
-    }
-    ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-    const merged = [];
-    for (const r of ranges) {
-      const last = merged[merged.length - 1];
-      if (last && r[0] <= last[1]) {
-        last[1] = Math.max(last[1], r[1]);
-      } else {
-        merged.push([r[0], r[1]]);
-      }
     }
     let cursor = 0;
     for (const [s, e] of merged) {
@@ -2030,7 +1990,9 @@
     }
     if (els.searchStatusBar) els.searchStatusBar.classList.remove("hidden");
     els.resultMeta.classList.remove("hidden");
-    if (els.saveSearchCatBtn) els.saveSearchCatBtn.classList.remove("hidden");
+    // Categories use a separate, inclusive keyword syntax.
+    if (els.saveSearchCatBtn) els.saveSearchCatBtn.classList.toggle("hidden",
+      /["“”「」『』]|(?:^|\s)-\S/u.test(state.query));
     const suffix = t("metaMatches")(total);
     if (!metaCountSlot || !els.resultMeta.contains(metaCountSlot)) {
       els.resultMeta.textContent = "";
@@ -3730,7 +3692,7 @@
     const authorClass = id.kind === "self" ? "post-author is-self" : id.kind === "excerpt" ? "post-author is-excerpt" : "post-author";
     const authorEl = el("span", authorClass);
     if (id.kind === "author") {
-      appendHighlighted(authorEl, id.label, terms);
+      appendHighlighted(authorEl, id.label, terms, true);
     } else {
       authorEl.textContent = id.label;
     }

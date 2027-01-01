@@ -4127,3 +4127,15 @@ body.sheet-open .fab-guide-btn {
   border-radius: 3px;
   font-weight: 650;
 }
+
+#refine[hidden] { display: none; }
+#refine .public-field { border-radius: 12px; }
+#refine-title {
+  flex: none;
+  font-size: 13px;
+  font-weight: 650;
+  padding-right: 10px;
+  border-right: 1px solid var(--line-strong);
+}
+#refine-help { margin: 6px 2px 0; font-size: 12px; }
+.public-author strong { overflow-wrap: anywhere; }

@@ -112,8 +112,8 @@ def test_web_idb_v3_collections_isolation_and_security_invariants() -> None:
     clear_fn = app_js.split("async function clearDb", 1)[1].split("function applyOverridesToPost", 1)[0]
     assert "STORE_COLLECTIONS" in clear_fn and "STORE_OVERRIDES" in clear_fn and ".clear()" in clear_fn
 
-    # Service worker bumped to v11-8 to cache the public search UI alongside the offline archive
-    assert 'const CACHE_NAME = "threads-cli-shell-v11-8";' in sw_js
+    # Service worker bumped to v11-9 to cache the public search UI alongside the offline archive
+    assert 'const CACHE_NAME = "threads-cli-shell-v11-9";' in sw_js
     assert 'cache: "no-cache"' in sw_js
     assert "Threads 离线搜藏" not in index_html and "Threads 离线搜藏" not in app_js
     assert "文件管理" not in index_html and "文件管理" not in app_js

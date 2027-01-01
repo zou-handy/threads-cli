@@ -1,12 +1,13 @@
 /* Offline shell Service Worker for threads-cli (strictly same-origin GET, network-first with cache fallback). */
 "use strict";
 
-const CACHE_NAME = "threads-cli-shell-v11-8";
+const CACHE_NAME = "threads-cli-shell-v11-9";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./search.html",
   "./han.js",
+  "./local.js",
   "./phrase.js",
   "./search.js",
   "./styles.css",
@@ -16,7 +17,7 @@ const PRECACHE_URLS = [
   "./assets/icon-192.png",
   "./assets/icon-512.png",
 ];
-const SHELL_SUFFIXES = ["/", "/index.html", "/search.html", "/search.js", "/han.js", "/phrase.js", "/styles.css", "/app.js", "/parser.js", "/manifest.webmanifest"];
+const SHELL_SUFFIXES = ["/", "/index.html", "/search.html", "/search.js", "/han.js", "/local.js", "/phrase.js", "/styles.css", "/app.js", "/parser.js", "/manifest.webmanifest"];
 
 function isShellAsset(req, url) {
   if (req && req.mode === "navigate") return true;

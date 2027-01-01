@@ -4,11 +4,17 @@
   const endpoint = "https://threads-search-zou-handy.vercel.app/api/search";
   const byId = (id) => document.getElementById(id);
   const field = byId("public-keyword");
+  const refine = byId("refine-keyword");
   const posts = byId("posts");
   const official = byId("official");
   const messages = {
     zh: {
       title: "搜公开帖", back: "本机归档", submit: "搜索", lang: "EN", top: "综合", recent: "最新",
+      refineTitle: "本机筛选", refinePlaceholder: "只查这批结果，不联网",
+      refineHelp: '空格联搜 · “完整短语” · -排除词 · @作者',
+      filtered: (count, total) => "本机命中 " + count + " / " + total + " 条",
+      noLocal: "本批没有符合条件的帖子。清空筛选可恢复原结果。",
+      other: "其他候选中命中", related: "平台推荐 · 正文未命中",
       placeholder: "输入关键词或一句话", official: "去 Threads 搜", open: "查看原帖",
       notice: "原句和补搜词会发给搜索服务和 Threads，不读取归档。",
       start: "输入一句话试试。先查整句，未命中时最多补搜两个关键词。",
@@ -22,6 +28,11 @@
     },
     en: {
       title: "Public posts", back: "Archive", submit: "Search", lang: "中", top: "Top", recent: "Recent",
+      refineTitle: "Filter locally", refinePlaceholder: "Within results · offline",
+      refineHelp: 'All terms · “phrase” · -exclude · @author',
+      filtered: (count, total) => count + " of " + total + " on device",
+      noLocal: "No local match. Clear the filter to restore the original results.",
+      other: "Matches in other candidates", related: "Other results from Threads",
       placeholder: "Keyword or phrase", official: "Search on Threads", open: "View post",
       notice: "Searches and follow-up keywords go to the search service and Threads. Your archive stays offline.",
       start: "Try a phrase. If it isn’t found, we try up to two keywords.",
@@ -58,8 +69,42 @@
   let spec = null;
   let extra = [];
   let groups = { full: [], partial: [] };
+  let batch = new Map();
+  const prepared = new WeakMap();
+
+  function localHit(hit, terms) {
+    const { post } = hit;
+    if (!prepared.has(post)) prepared.set(post, LocalSearch.index(post.text, post.user));
+    if (!LocalSearch.matches(prepared.get(post), terms)) return null;
+    const ranges = LocalSearch.ranges(post.text, terms);
+    return { post, ranges: ranges.length ? ranges : hit.ranges,
+      authorRanges: LocalSearch.ranges(post.user, terms, true) };
+  }
+
+  function filteredGroups(terms) {
+    const result = { full: [], partial: [], other: [], related: [] };
+    const seen = new Set();
+    for (const type of ["full", "partial"]) {
+      for (const hit of groups[type]) {
+        seen.add(hit.post.code);
+        const found = terms.length ? localHit(hit, terms) : hit;
+        if (found) result[hit.exact === undefined ? "related" : type].push(found);
+      }
+    }
+    // A filter can recover other candidates that did not match the online phrase.
+    if (terms.length) {
+      for (const post of batch.values()) {
+        if (seen.has(post.code)) continue;
+        const hit = localHit({ post, ranges: [] }, terms);
+        if (hit) result.other.push(hit);
+      }
+    }
+    return result;
+  }
 
   function resetResults() {
+    refine.value = "";
+    batch = new Map();
     spec = null;
     extra = [];
     groups = { full: [], partial: [] };
@@ -72,14 +117,25 @@
     return el;
   }
 
-  function renderPost({ post, ranges }) {
+  function highlight(parent, text, ranges) {
+    let cursor = 0;
+    for (const [from, to] of ranges) {
+      parent.append(text.slice(cursor, from), node("mark", text.slice(from, to)));
+      cursor = to;
+    }
+    parent.append(text.slice(cursor));
+  }
+
+  function renderPost({ post, ranges, authorRanges = [] }) {
     const row = document.createElement("article");
     row.className = "public-post";
     const avatar = node("span", post.user[0].toUpperCase(), "public-avatar");
     avatar.setAttribute("aria-hidden", "true");
     const body = node("div", "", "public-content");
     const heading = node("div", "", "public-author");
-    heading.append(node("strong", "@" + post.user));
+    const handle = node("strong", "@");
+    highlight(handle, post.user, authorRanges);
+    heading.append(handle);
     const date = new Date(post.time.replace(" ", "T").replace(" UTC", ":00Z"));
     if (Number.isFinite(date.getTime())) {
       const timestamp = node("time", date.toLocaleDateString(lang === "zh" ? "zh-CN" : "en", {
@@ -90,12 +146,7 @@
     }
     const text = node("p", "");
     text.dir = "auto";
-    let cursor = 0;
-    for (const [from, to] of ranges) {
-      text.append(post.text.slice(cursor, from), node("mark", post.text.slice(from, to)));
-      cursor = to;
-    }
-    text.append(post.text ? post.text.slice(cursor) : messages[lang].media);
+    highlight(text, post.text || messages[lang].media, ranges);
     const link = node("a", messages[lang].open);
     link.href = "https://www.threads.com/@" + post.user + "/post/" + post.code;
     link.rel = "noopener noreferrer";
@@ -116,10 +167,21 @@
     field.setAttribute("aria-label", t.title);
     byId("top").setAttribute("aria-pressed", String(!recent));
     byId("recent").setAttribute("aria-pressed", String(recent));
-    const total = groups.full.length + groups.partial.length;
     const loading = state === "loading";
+    byId("refine").hidden = loading || !batch.size;
+    byId("refine-title").textContent = t.refineTitle;
+    byId("refine-help").textContent = t.refineHelp;
+    refine.placeholder = t.refinePlaceholder;
+    const terms = LocalSearch.parse(refine.value);
+    const shown = filteredGroups(terms);
+    const total = Object.values(shown).reduce((n, hits) => n + hits.length, 0);
     let status = state === "count" ? t.count(total) : t[state];
     if (loading && extra.length) status = t.looking(extra[extra.length - 1]);
+    if (state === "count" && total < batch.size) {
+      status = lang === "zh" ? "显示 " + total + " 条 · 候选 " + batch.size + " 条"
+        : total + " shown · " + batch.size + " fetched";
+    }
+    if (terms.length) status = t.filtered(total, batch.size);
     byId("status").textContent = status;
     official.hidden = !query || loading || state === "offline";
     if (!official.hidden) {
@@ -133,14 +195,17 @@
     if (extra.length && !loading && (state === "count" || state === "empty")) {
       posts.append(node("p", t.tried(extra), "public-tried"));
     }
-    if (!total) return;
-    if (!spec.terms.length) {
-      posts.append(...groups.full.map(renderPost));
+    if (!total) {
+      if (terms.length) posts.append(node("p", t.noLocal, "public-hint"));
       return;
     }
-    for (const type of ["full", "partial"]) {
-      const hits = groups[type];
-      if (!hits.length && (type === "partial" || loading)) continue;
+    if (!spec.terms.length && !shown.related.length && !shown.other.length) {
+      posts.append(...shown.full.map(renderPost));
+      return;
+    }
+    for (const type of ["full", "partial", "other", "related"]) {
+      const hits = shown[type];
+      if (!hits.length && (type !== "full" || loading || terms.length || !spec.terms.length)) continue;
       const section = node("section", "", "public-group");
       section.dataset.match = type;
       const title = node("h2", t[type]);
@@ -180,7 +245,7 @@
     draw();
     field.blur();
     const timeout = setTimeout(() => controller.abort(), 36000);
-    const candidates = [];
+    const candidates = batch;
     try {
       // One shared deadline, no parallel requests or retries. Only a successful
       // response without a full match permits the next keyword lookup.
@@ -203,8 +268,10 @@
         const data = await response.json();
         if (current !== controller) return;
         if (!Array.isArray(data.posts)) throw new Error();
-        candidates.push(...data.posts.slice(0, 12).filter(validPost));
-        groups = PublicPhrase.group(candidates, spec, recent);
+        for (const post of data.posts.slice(0, 12).filter(validPost)) {
+          if (!candidates.has(post.code)) candidates.set(post.code, post);
+        }
+        groups = PublicPhrase.group(candidates.values(), spec, recent);
         if (groups.full.length) break;
       }
       state = groups.full.length || groups.partial.length ? "count" : "empty";
@@ -218,6 +285,13 @@
       }
     }
   }
+
+  // Separate from the online form, including for Enter and IME completion.
+  refine.addEventListener("input", event => { if (!event.isComposing) draw(); });
+  refine.addEventListener("compositionend", draw);
+  refine.addEventListener("keydown", event => {
+    if (!event.isComposing && event.key === "Enter") refine.blur();
+  });
 
   byId("public-form").addEventListener("submit", event => {
     event.preventDefault();

@@ -4,61 +4,51 @@
   const { toSimplifiedNorm, toTraditionalHint } =
     typeof module !== "undefined" && module.exports ? require("./han.js") : root.ThreadsHan;
   const han = /\p{Script=Han}/u;
-  const separator = /[\s\u200b，。！？、；：…“”‘’「」『』,.!?;:"]/u;
-  const stop = new Set(("我们 你们 他们 这个 那个 一个 事情 我的 你的 我在 真的 非常 特别 有点 就是 " +
+  const { normalize, merge } =
+    typeof module !== "undefined" && module.exports ? require("./local.js") : root.LocalSearch;
+  const stop = new Set(("这事 那事 也太 我们 你们 他们 这个 那个 一个 事情 我的 你的 我在 真的 非常 特别 有点 就是 " +
     "什么 怎么 觉得 可以 还是 但是 已经 时候 这样 那样 不是 因为 " +
     "the and that this are with how for have from you your is of to in on it an at or as by").split(" "));
 
-  // Keep an offset map so highlighting never changes the original spelling.
-  function normalize(text) {
-    const start = [], end = [];
-    let key = "", offset = 0, gap = false;
-    for (const original of text) {
-      const part = toSimplifiedNorm(original.normalize("NFKC").toLowerCase());
-      for (const c of part) {
-        if (separator.test(c)) {
-          gap = true;
-          continue;
-        }
-        if (gap && key && !(han.test(key[key.length - 1]) && han.test(c))) {
-          key += " ";
-          start.push(offset);
-          end.push(offset);
-        }
-        gap = false;
-        key += c;
-        for (let i = 0; i < c.length; i++) {
-          start.push(offset);
-          end.push(offset + original.length);
-        }
-      }
-      offset += original.length;
-    }
-    return { key, start, end };
-  }
-
-  function termsFor(q) {
+  function termsFor(key) {
+    const segmenter = typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+      ? new Intl.Segmenter("zh", { granularity: "word" }) : null;
     const words = [];
-    if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
-      const split = new Intl.Segmenter("zh", { granularity: "word" });
-      for (const word of split.segment(q)) {
-        if (word.isWordLike) words.push(word.segment);
+    // Keep adjacent Latin product names together in mixed-language searches.
+    // A Han run may contain important two-character words split into singletons.
+    for (const run of key.match(/\p{Script=Han}+|[^\p{Script=Han}]+/gu) || []) {
+      if (!han.test(run)) {
+        const parts = run.match(/[\p{L}\p{N}]+(?:[.+#_-][\p{L}\p{N}]+)*/gu) || [];
+        if (han.test(key) && parts.length > 1) words.push(parts.join(" "));
+        else words.push(...parts);
+        continue;
       }
-    } else {
-      // Older WebViews may not have a word segmenter.
-      for (const part of q.match(/\p{Script=Han}+|[\p{L}\p{N}]+/gu) || []) {
-        if (han.test(part) && part.length >= 4) words.push(part.slice(0, 2), part.slice(-2));
-        else words.push(part);
+      if (run.length <= 3) { words.push(run); continue; }
+      if (!segmenter) {
+        const chars = [...run];
+        words.push(chars.slice(0, 2).join(""), chars.slice(-2).join(""));
+        continue;
       }
+      let singles = "";
+      function flush() {
+        if (singles.length > 3) {
+          const chars = [...singles];
+          words.push(chars.slice(0, 2).join(""), chars.slice(-2).join(""));
+        } else if (singles.length >= 2) words.push(singles);
+        singles = "";
+      }
+      for (const { segment } of segmenter.segment(run)) {
+        if (segment.length === 1) {
+          if (/[了的啊吗吧呀呢和与在又也太很就]/u.test(segment)) flush();
+          else singles += segment;
+        } else {
+          flush();
+          words.push(segment);
+        }
+      }
+      flush();
     }
-    const useful = words.filter(w => w.length >= 2 && !stop.has(w));
-    // Some Chinese sentences are segmented entirely into single characters.
-    if (!useful.length) {
-      for (const run of q.match(/\p{Script=Han}{4,}/gu) || []) {
-        useful.push(run.slice(0, 2), run.slice(-2));
-      }
-    }
-    return [...new Set(useful)];
+    return [...new Set(words.filter(w => w.length >= 2 && !stop.has(w)))];
   }
 
   function plan(input) {
@@ -72,10 +62,17 @@
     // If there is just one short anchor, also try its other Chinese spelling.
     const trad = toSimplifiedNorm(q) !== q;
     const spell = term => trad ? toTraditionalHint(term) : term;
-    const ranked = terms.slice().reverse().sort((a, b) => b.length - a.length);
+    const ranked = terms.slice().reverse().sort((a, b) =>
+      Number(han.test(b)) - Number(han.test(a)) || b.length - a.length);
+    // Avoid dropping either half of a mixed CJK/product query.
+    const product = ranked.find(t => !han.test(t));
+    if (product && han.test(ranked[0])) {
+      ranked.splice(ranked.indexOf(product), 1);
+      ranked.splice(1, 0, product);
+    }
     const extra = [];
     for (const term of ranked) {
-      if (term !== key) extra.push(spell(term));
+      if (term !== key && !extra.includes(spell(term))) extra.push(spell(term));
       if (extra.length === 2) break;
     }
     if (extra.length < 2) {
@@ -99,6 +96,7 @@
     const { key: phrase, terms } = spec;
     const ranges = [];
     let score = 0;
+    let covered = 0, hanCount = 0;
     // Check the whole phrase before testing any individual keyword.
     for (const term of [phrase, ...terms]) {
       if (!term) continue;
@@ -118,16 +116,15 @@
         best = Math.max(best, to - from);
         ranges.push([start[from], end[to - 1]]);
       }
-      score += best;
+      if (best) {
+        covered++;
+        // A short Chinese qualifier such as 闪退 often carries the intent.
+        if (han.test(term)) hanCount++;
+        score += best;
+      }
     }
     if (!score) return null;
-    const merged = [];
-    for (const range of ranges.sort((a, b) => a[0] - b[0])) {
-      const prev = merged[merged.length - 1];
-      if (prev && prev[1] >= range[0]) prev[1] = Math.max(prev[1], range[1]);
-      else merged.push(range);
-    }
-    return { post, exact: false, score, ranges: merged };
+    return { post, exact: false, covered, hanCount, score, ranges: merge(ranges) };
   }
 
   function group(candidates, spec, recent) {
@@ -143,7 +140,8 @@
     }
     const latest = (a, b) => b.post.time.localeCompare(a.post.time);
     if (recent) full.sort(latest);
-    partial.sort(recent ? latest : (a, b) => b.score - a.score);
+    partial.sort(recent ? latest : (a, b) =>
+      b.covered - a.covered || b.hanCount - a.hanCount || b.score - a.score);
     return { full, partial };
   }
 

@@ -29,6 +29,8 @@ A read-only, terminal-first Meta Threads CLI and Python library for humans and A
 
 [**Search public Threads posts**](https://zou-handy.github.io/threads-cli/search.html) by keyword, switch between Top and Recent and open the original post. No login, ZIP or CLI is needed. For longer queries, the browser checks returned post text for the full phrase. If no full match appears, it tries up to two keywords, then groups full matches above partial matches and highlights the matching text. Recent sorts each group separately.
 
+**Filter locally** searches the current batch on the device, including candidates outside the first two groups. Try `"Claude Code" 闪退 -广告` or `@author`. Spaces require every term. Common Chinese variants, full-width characters and one- or two-character substrings work in both the filter and the offline archive. Local filters make no requests. A new public search, switching Top/Recent, or reloading replaces the in-memory batch.
+
 The [search service](./search_service/) sends the submitted phrase and any follow-up terms to Threads anonymously. Each lookup returns up to 12 candidates. Results are deduplicated by post code. Matching accounts for case, common Simplified/Traditional Chinese characters and spacing or punctuation between Chinese characters. Only returned text can be checked. Signed-in results may differ.
 
 **Local archive** — Import your own export separately to search saved, liked and authored posts offline.
@@ -205,6 +207,8 @@ with ArchiveStore(get_archive_db_path()) as store:
 ### 手机网页搜索（免命令行）
 
 [**搜 Threads 公开帖**](https://zou-handy.github.io/threads-cli/search.html)可以直接输入关键词，切换「综合」和「最新」，点「查看原帖」进入 Threads。无需登录或导入 ZIP。长句先查整句，未找到完整匹配时最多补搜两个关键词。网页会按帖子编号去重，核对正文并高亮命中片段。「完整匹配」排在「部分匹配」前面，选择「最新」时分别按时间排序。
+
+**本机筛选**只在当前页已取回的候选帖里查找，也能找回未进入前两组的候选。输入 `"Claude Code" 闪退 -广告`，会同时查找短语和「闪退」，排除「广告」。支持单字、两字、常用简繁字、全半角、空格多词联搜和 `@作者`，本机归档也可使用。筛选不会联网。重新提交公开搜索、切换「综合 / 最新」或刷新页面会替换或清空这批临时结果。
 
 提交的原句和补搜词会经[搜索服务](./search_service/)匿名发送给 Threads。每次查询最多取 12 条候选帖。核对时兼容大小写、常用简繁字及汉字之间的空格和常见标点。只能核对实际返回的正文，结果可能与登录后的 App 不同。
 

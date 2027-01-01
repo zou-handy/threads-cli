@@ -33,6 +33,10 @@
   const { toTraditionalHint, toSimplifiedNorm } =
     typeof module !== "undefined" && module.exports ? require("./han.js") : root.ThreadsHan;
 
+  const Local = typeof module !== "undefined" && module.exports ? require("./local.js") : root.LocalSearch;
+  // Cache only derived fields. Never serialize these into the archive.
+  const keys = new WeakMap();
+
   const UTF8_FATAL_DECODER = new TextDecoder("utf-8", { fatal: true });
   const UTF8_LENIENT_DECODER = new TextDecoder("utf-8", { fatal: false });
   const UTF8_ENCODER = new TextEncoder();
@@ -1611,9 +1615,7 @@
   function searchPosts(posts, query, scope, activeCatIds, customMatchedMap) {
     const q = String(query || "").trim();
     const sc = scope || "all";
-    const terms = q ? q.toLowerCase().split(/\s+/).filter(Boolean) : [];
-    const simpTerms = terms.map((t) => toSimplifiedNorm(t).toLowerCase());
-    const tradTerms = terms.map((t) => toTraditionalHint(t).toLowerCase());
+    const terms = Local.parse(q);
     const hasCats = Boolean(activeCatIds && activeCatIds.size > 0);
 
     let builtinMask = 0;
@@ -1655,21 +1657,9 @@
         if (!catOk) continue;
       }
 
-      if (terms.length > 0) {
-        const hay = p._hay || `${p.username} ${p.text} ${p.code}`.toLowerCase();
-        const normHay = p._normHay || toSimplifiedNorm(hay);
-        let ok = true;
-        for (let j = 0; j < terms.length; j++) {
-          const t = terms[j];
-          const cleanT = t.startsWith("@") ? t.slice(1) : t;
-          const st = simpTerms[j].startsWith("@") ? simpTerms[j].slice(1) : simpTerms[j];
-          const tt = tradTerms[j].startsWith("@") ? tradTerms[j].slice(1) : tradTerms[j];
-          if (!hay.includes(cleanT) && !normHay.includes(st) && (tt === cleanT || !hay.includes(tt))) {
-            ok = false;
-            break;
-          }
-        }
-        if (!ok) continue;
+      if (terms.length) {
+        if (!keys.has(p)) keys.set(p, Local.index(p.text || "", p.username || "", p.code || ""));
+        if (!Local.matches(keys.get(p), terms)) continue;
       }
       matched.push(p);
     }

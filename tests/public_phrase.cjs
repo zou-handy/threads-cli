@@ -44,3 +44,44 @@ try {
 } finally {
   Intl.Segmenter = segmenter;
 }
+
+// A Chinese qualifier must not be lost to two larger Latin tokens.
+const mixed = plan("Claude Code 闪退");
+assert.deepEqual(mixed.extra, ["闪退", "claude code"]);
+assert.ok(plan("安卓手机闪退").terms.includes("闪退"));
+const mixedPosts = [
+  {code:"p", text:"Claude Code 使用小技巧"},
+  {code:"q", text:"别的软件闪退"},
+  {code:"r", text:"我的 Claude Code 一启动就閃退"},
+  {code:"s", text:"📱Ｃｌａｕｄｅ Code，閃退了"}
+];
+const multi = group(mixedPosts, mixed, false);
+assert.deepEqual(codes(multi.full), ["s"]);
+assert.deepEqual(codes(multi.partial), ["r", "q", "p"]);
+assert.deepEqual(highlighted(multi.full[0]), ["Ｃｌａｕｄｅ Code，閃退"]);
+
+const local = require("../web/local.js");
+const archive = require("../web/parser.js");
+const samples = [
+  { code: "A1", username: "dev", text: "☕ 這事，特別離譜！手機懸浮球閃退", scopes: ["saved"] },
+  { code: "B2", username: "ads", text: "这事真的特别离谱 广告 @dev", scopes: ["saved"] },
+  { code: "C3", username: "tester", text: "Ｃｌａｕｄｅ Code 频繁闪退", scopes: ["threads"] }
+];
+const find = (q, scope = "all") => archive.searchPosts(samples, q, scope).map(p => p.code);
+assert.deepEqual(find("谱"), ["A1","B2"]);
+assert.deepEqual(find("離譜 -廣告"), ["A1"]);
+assert.deepEqual(find("这事 离谱"), ["A1", "B2"]);
+assert.deepEqual(find("「这事特别离谱」"), ["A1"]);
+assert.deepEqual(find("閃退 悬浮球"), ["A1"]);
+assert.deepEqual(find("闪退", "threads"), ["C3"]);
+assert.deepEqual(find("@dev"), ["A1"]);
+assert.deepEqual(find("離譜 -@dev"), ["B2"]);
+assert.deepEqual(find('"claude code" 闪退'), ["C3"]);
+assert.deepEqual(find('"claude code 闪退"'), []);
+assert.deepEqual(find("-闪退"), ["B2"]);
+const raw = samples[0].text;
+assert.deepEqual(local.ranges(raw, local.parse("这事特别离谱 闪退 -广告"))
+  .map(([a,b]) => raw.slice(a,b)), ["這事，特別離譜","閃退"]);
+for (const sample of [raw, "中 文 ÉＡＢＣ", "V1.5 C++", "line\nbreak", "ＡＩ，开发", "𠀋 文📱"]) {
+  assert.equal(local.keyOf(sample), local.normalize(sample).key);
+}

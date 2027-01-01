@@ -10,6 +10,7 @@
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./han.js"></script>
+  <script defer src="./local.js"></script>
   <script defer src="./phrase.js"></script>
   <script defer src="./search.js"></script>
 </head>
@@ -37,6 +38,14 @@
       <button type="button" id="top" aria-pressed="true">综合</button>
       <button type="button" id="recent" aria-pressed="false">最新</button>
     </div>
+    <section id="refine" hidden aria-labelledby="refine-title">
+      <label class="public-field" for="refine-keyword">
+        <span id="refine-title">本机筛选</span>
+        <input type="search" id="refine-keyword" aria-describedby="refine-help" maxlength="160"
+               autocomplete="off" enterkeyhint="done" spellcheck="false" placeholder="只查这批结果，不联网">
+      </label>
+      <p class="public-hint" id="refine-help"></p>
+    </section>
     <div class="public-meta">
       <span id="status" role="status" aria-live="polite"></span>
       <a id="official" href="https://www.threads.com/search" target="_blank" rel="noopener noreferrer" hidden>去 Threads 搜</a>
